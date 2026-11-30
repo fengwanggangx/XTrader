@@ -331,7 +331,7 @@ bool CStrategyService::ValidateStrategy(const request::StrategyInfo& strategy, s
 			}
 			else if ((::strategy::Kind::DualMaCross == settings.m_kind) &&
 					 (subscription.channel() ==
-						 ("1m" == settings.m_barPeriod ? "bar_1m" : "bar_1d")))
+						 ("1m" == settings.m_bar_period ? "bar_1m" : "bar_1d")))
 			{
 				bar = true;
 			}

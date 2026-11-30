@@ -340,6 +340,7 @@ void CViewHQMarket::RefreshQuotes(const CDataTableView& view)
 	{
 		label->setText("--");
 	}
+	double turnover = 0.0;
 	int nRising = 0;
 	int nFalling = 0;
 	int nFlat = 0;
@@ -370,6 +371,7 @@ void CViewHQMarket::RefreshQuotes(const CDataTableView& view)
 		{
 			continue;
 		}
+		turnover += model.index(nRow, static_cast<int>(MarketQuoteColumn::Turnover) - 1).data().toDouble();
 		if (0.0 < fPercent)
 		{
 			++nRising;
@@ -386,6 +388,8 @@ void CViewHQMarket::RefreshQuotes(const CDataTableView& view)
 		++distribution[nBucket];
 	}
 	bool bHasQuotes = 0 < (nRising + nFalling + nFlat);
+	m_ui->metric0Value->setText(0.0 < turnover ? QString("%1 亿").arg(turnover / 10000000000.0, 0, 'f', 2) : "--");
+	m_ui->metric0Value->setToolTip("按当前已收到的沪深 A 股报价汇总");
 	m_ui->metric1Value->setText(bHasQuotes ? QString::number(nRising) : "--");
 	m_ui->metric2Value->setText(bHasQuotes ? QString::number(nFalling) : "--");
 	m_ui->metric3Value->setText(bHasQuotes ? QString::number(nFlat) : "--");

@@ -20,6 +20,7 @@ struct CQuote
 	std::uint64_t m_nSequence{ 0 }; // 行情序列号
 	double m_fLastPrice{ 0.0 };		// 最新成交价
 	double m_fPreClose{ 0.0 };		// 前收盘价
+	std::int64_t m_turnover{ 0 }; // 成交额，单位为分
 	std::int64_t m_nVolume{ 0 };	// 成交量
 	bool m_bStale{ false };			// 是否为延迟行情
 };
@@ -38,7 +39,8 @@ enum class MarketQuoteColumn : _TyDataColumnId
 	ListingStatus,
 	Market,
 	PinyinFullAliases,
-	PinyinShortAliases
+	PinyinShortAliases,
+	Turnover
 };
 
 enum class MarketBarPeriod

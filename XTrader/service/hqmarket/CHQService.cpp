@@ -163,6 +163,7 @@ CHQService::CHQService()
 	m_quoteTable.AddColumn(CDataColumnSchema{ static_cast<_TyDataColumnId>(MarketQuoteColumn::Market), "市场", DataType::String });
 	m_quoteTable.AddColumn(CDataColumnSchema{ static_cast<_TyDataColumnId>(MarketQuoteColumn::PinyinFullAliases), "拼音全称", DataType::String });
 	m_quoteTable.AddColumn(CDataColumnSchema{ static_cast<_TyDataColumnId>(MarketQuoteColumn::PinyinShortAliases), "拼音简称", DataType::String });
+	m_quoteTable.AddColumn(CDataColumnSchema{ static_cast<_TyDataColumnId>(MarketQuoteColumn::Turnover), "成交额", DataType::Int64 });
 }
 
 CHQService::~CHQService()
@@ -759,7 +760,7 @@ void CHQService::FlushQuotes(std::unordered_map<std::string, CQuote>& quotes)
 			}
 			double fChange = quote.m_fLastPrice - quote.m_fPreClose;
 			double fPercent = 0.0 == quote.m_fPreClose ? 0.0 : fChange * 100.0 / quote.m_fPreClose;
-			writer.AddRow(rowId, { strSecurity, strName, quote.m_fLastPrice, fChange, fPercent, quote.m_fPreClose, quote.m_nVolume, std::string(quote.m_bStale ? "已延迟" : "交易中"), quote.m_nSequence, strListingStatus, MarketCategory(strSecurity), strPinyinFullAliases, strPinyinShortAliases });
+			writer.AddRow(rowId, { strSecurity, strName, quote.m_fLastPrice, fChange, fPercent, quote.m_fPreClose, quote.m_nVolume, std::string(quote.m_bStale ? "已延迟" : "交易中"), quote.m_nSequence, strListingStatus, MarketCategory(strSecurity), strPinyinFullAliases, strPinyinShortAliases, quote.m_turnover });
 			continue;
 		}
 
@@ -793,6 +794,7 @@ void CHQService::FlushQuotes(std::unordered_map<std::string, CQuote>& quotes)
 			writer.SetValue(rowId, static_cast<_TyDataColumnId>(MarketQuoteColumn::PinyinFullAliases), strPinyinFullAliases);
 			writer.SetValue(rowId, static_cast<_TyDataColumnId>(MarketQuoteColumn::PinyinShortAliases), strPinyinShortAliases);
 		}
+		writer.SetValue(rowId, static_cast<_TyDataColumnId>(MarketQuoteColumn::Turnover), quote.m_turnover);
 		writer.SetValue(rowId, static_cast<_TyDataColumnId>(MarketQuoteColumn::LastPrice), quote.m_fLastPrice);
 		writer.SetValue(rowId, static_cast<_TyDataColumnId>(MarketQuoteColumn::Change), fChange);
 		writer.SetValue(rowId, static_cast<_TyDataColumnId>(MarketQuoteColumn::Percent), fPercent);
@@ -1053,6 +1055,7 @@ bool CHQService::OnQuoteReply(const CRequest& req)
 	value.m_fLastPrice = static_cast<double>(quote.last_price()) / fScale;
 	value.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
 	value.m_nVolume = quote.volume();
+	value.m_turnover = quote.turnover();
 	value.m_bStale = quote.stale();
 	++m_runtimeMetrics.m_nQuoteAccepted;
 	EnqueueQuote(value);
