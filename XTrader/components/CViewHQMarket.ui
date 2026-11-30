@@ -256,7 +256,7 @@
 												<item>
 													<widget class="QLabel" name="summaryTitle">
 														<property name="text">
-															<string>市场概况（已接收行情）</string>
+															<string>沪深全市场概况</string>
 														</property>
 														<property name="overviewHeading" stdset="0">
 															<bool>true</bool>
@@ -266,7 +266,7 @@
 												<item>
 													<widget class="QLabel" name="summaryBadge">
 														<property name="text">
-															<string>实时报价</string>
+															<string>准备中</string>
 														</property>
 														<property name="overviewBadge" stdset="0">
 															<bool>true</bool>

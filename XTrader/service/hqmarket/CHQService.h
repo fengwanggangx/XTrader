@@ -43,6 +43,7 @@ public:
 	using _TyHistoryHandler = std::function<void(_TyRequestId, const std::string&, MarketBarPeriod, const std::vector<CMarketBar>&, const std::string&)>;
 	using _TyQuoteTableHandler = std::function<void(const CDataTableView&, const CDataChangeSet&)>;
 	using _TySecurityListHandler = std::function<void(const CSecurityListEvent&)>;
+	using _TyMarketOverviewHandler = std::function<void(const std::string&)>;
 	using _TySectorListHandler = std::function<void(const CSectorListEvent&)>;
 	using _TySectorConstituentsHandler = std::function<void(const CSectorConstituentsEvent&)>;
 
@@ -58,6 +59,8 @@ public:
 	void RemoveQuoteTableHandler(_TyHandlerToken token);
 	_TyHandlerToken AddSecurityListHandler(_TySecurityListHandler&& handler);
 	void RemoveSecurityListHandler(_TyHandlerToken token);
+	void RemoveMarketOverviewHandler(_TyHandlerToken token);
+	_TyHandlerToken AddMarketOverviewHandler(_TyMarketOverviewHandler&& handler);
 	_TyHandlerToken AddSectorListHandler(_TySectorListHandler&& handler);
 	void RemoveSectorListHandler(_TyHandlerToken token);
 	_TyHandlerToken AddSectorConstituentsHandler(_TySectorConstituentsHandler&& handler);
@@ -73,6 +76,7 @@ public:
 
 	bool QueryHistory(const CSecurity& info, MarketBarPeriod period, std::int64_t nBeginTime, std::int64_t nEndTime, _TyRequestId* requestId = nullptr);
 	bool QuerySecurities();
+	bool QueryMarketOverview();
 	bool QuerySectors(SectorType type);
 	bool QuerySectorConstituents(SectorType type, const std::string& strSectorCode);
 
@@ -92,6 +96,7 @@ public:
 private:
 	bool SendRequest(const CRequest& request);
 	bool OnRequestReply(const CRequest& req);
+	bool OnMarketOverviewReply(const CRequest& req);
 	bool OnSectorListReply(const CRequest& req);
 	bool OnSectorConstituentsReply(const CRequest& req);
 	bool OnSecurityListReply(const CRequest& req);
@@ -142,6 +147,7 @@ private:
 
 	mutable std::shared_mutex m_mtx_sectors;
 	std::vector<CSectorInfo> m_sectors;
+	std::atomic_uint64_t m_latest_market_overview_request{ 0 };
 	std::atomic_uint64_t m_nLatestSectorListRequest{ 0 };
 	std::atomic_uint64_t m_nLatestSectorConstituentsRequest{ 0 };
 
@@ -171,6 +177,7 @@ private:
 	TMessagePump<CMarketHistoryEvent> m_pump_history;	   // 历史行情事件分发器
 	TMessagePump<CQuoteTableEvent> m_pump_quote_table;	   // 行情表变更事件分发器
 	TMessagePump<CSecurityListEvent> m_pump_security_list; // 证券列表事件分发器
+	TMessagePump<std::string> m_pump_market_overview;
 	TMessagePump<CSectorListEvent> m_pump_sector_list;
 	TMessagePump<CSectorConstituentsEvent> m_pump_sector_constituents;
 	// Borrowed from CBootLoader; detached after network callbacks drain.

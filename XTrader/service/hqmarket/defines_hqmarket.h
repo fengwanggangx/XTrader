@@ -116,6 +116,7 @@ struct CSectorInfo
 	std::string m_strCode;
 	std::string m_strName;
 	double m_fChangePercent{ 0.0 };
+	bool m_change_available{ true };
 	int m_nRisingCount{ 0 };
 	int m_nFallingCount{ 0 };
 	int m_nFlatCount{ 0 };

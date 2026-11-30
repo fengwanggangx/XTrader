@@ -29,6 +29,9 @@ public:
 	~CViewHQMarket() override;
 	void OpenSecurityTab(const CSecurity& security);
 
+protected:
+	void showEvent(QShowEvent* ev) override;
+
 private:
 	static void OnSectorListUpdate(QPointer<CViewHQMarket> pInstance, const CSectorListEvent& ev);
 	static void OnSectorConstituentsUpdate(QPointer<CViewHQMarket> pInstance, const CSectorConstituentsEvent& ev);
@@ -42,11 +45,14 @@ private:
 	void OnSectorButtonClicked();
 	void RefreshQuotes(const CDataTableView& view);
 	void RequestSectors();
+	void RequestMarketOverview();
+	void RefreshMarketOverview(const std::string& payload);
 	void RefreshSectors(const CSectorListEvent& ev);
 	void RefreshConstituents(const CSectorConstituentsEvent& ev);
 	void SelectSector(const QString& strSectorCode);
 
 private:
+	CHQService::_TyHandlerToken m_market_overview_token{ 0 };
 	CHQService::_TyHandlerToken m_nQuoteTableToken{ 0 };
 	CHQService::_TyHandlerToken m_nSectorListToken{ 0 };
 	CHQService::_TyHandlerToken m_nSectorConstituentsToken{ 0 };

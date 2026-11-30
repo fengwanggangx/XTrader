@@ -126,7 +126,8 @@ namespace
 		sector.m_type = type;
 		sector.m_strCode = value.code();
 		sector.m_strName = value.name();
-		sector.m_fChangePercent = ScaledPrice(value.change_percent(), value.percent_scale());
+		sector.m_change_available = 0 <= value.percent_scale();
+		sector.m_fChangePercent = sector.m_change_available ? ScaledPrice(value.change_percent(), value.percent_scale()) : 0.0;
 		sector.m_nRisingCount = value.rising_count();
 		sector.m_nFallingCount = value.falling_count();
 		sector.m_nFlatCount = value.flat_count();
@@ -141,6 +142,7 @@ namespace
 CHQService::CHQService()
 {
 	m_request_handler = {
+		{ _TyRequest::MARKET_QUOTE_QUERY, std::bind_front(&CHQService::OnMarketOverviewReply, this) },
 		{ _TyRequest::MARKET_SECTORS_QUERY, std::bind_front(&CHQService::OnSectorListReply, this) },
 		{ _TyRequest::MARKET_SECTOR_CONSTITUENTS_QUERY, std::bind_front(&CHQService::OnSectorConstituentsReply, this) },
 		{ _TyRequest::MARKET_SECURITIES_QUERY, std::bind_front(&CHQService::OnSecurityListReply, this) },
@@ -277,6 +279,16 @@ CHQService::_TyHandlerToken CHQService::AddSecurityListHandler(_TySecurityListHa
 void CHQService::RemoveSecurityListHandler(_TyHandlerToken token)
 {
 	m_pump_security_list.Unsubscribe(token);
+}
+
+CHQService::_TyHandlerToken CHQService::AddMarketOverviewHandler(_TyMarketOverviewHandler&& handler)
+{
+	return m_pump_market_overview.Subscribe(std::move(handler));
+}
+
+void CHQService::RemoveMarketOverviewHandler(_TyHandlerToken token)
+{
+	m_pump_market_overview.Unsubscribe(token);
 }
 
 CHQService::_TyHandlerToken CHQService::AddSectorListHandler(_TySectorListHandler&& handler)
@@ -439,6 +451,20 @@ bool CHQService::QueryHistory(const CSecurity& info, MarketBarPeriod period, std
 bool CHQService::QuerySecurities()
 {
 	return SendRequest(request::QueryMarketSecurities());
+}
+
+bool CHQService::QueryMarketOverview()
+{
+	CRequest req;
+	req.SetType(_TyRequest::MARKET_QUOTE_QUERY);
+	req.SetExtraData("view", "market_overview");
+	m_latest_market_overview_request.store(req.GetId());
+	if (SendRequest(req))
+	{
+		return true;
+	}
+	OnMarketOverviewReply(req);
+	return false;
 }
 
 bool CHQService::QuerySectors(SectorType type)
@@ -816,6 +842,17 @@ bool CHQService::OnRequestReply(const CRequest& req)
 		return mIter->second(req);
 	}
 	return false;
+}
+
+bool CHQService::OnMarketOverviewReply(const CRequest& req)
+{
+	std::uint64_t requestId = req.GetId();
+	if (0 == requestId || !m_latest_market_overview_request.compare_exchange_strong(requestId, 0))
+	{
+		return false;
+	}
+	m_pump_market_overview.Notify(req.GetExtraData("market_overview"));
+	return true;
 }
 
 bool CHQService::OnSectorListReply(const CRequest& req)
