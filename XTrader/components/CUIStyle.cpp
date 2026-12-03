@@ -3,6 +3,8 @@
 #include <QDebug>
 #include <QFile>
 #include <QHash>
+#include <QIcon>
+#include <QLineEdit>
 #include <QStyle>
 #include <QWidget>
 
@@ -47,5 +49,13 @@ namespace UIStyle
 			child->style()->polish(child);
 			child->update();
 		}
+	}
+
+	void SetupSearchField(QLineEdit& field)
+	{
+		field.setProperty("searchField", true);
+		field.setFixedHeight(32);
+		field.setClearButtonEnabled(true);
+		field.addAction(QIcon(QStringLiteral(":/market/search.svg")), QLineEdit::LeadingPosition);
 	}
 } // namespace UIStyle

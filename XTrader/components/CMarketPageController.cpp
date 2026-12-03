@@ -135,7 +135,7 @@ CMarketPageController::CMarketPageController(CTraderServices& services, MarketTa
 		headerTable = QStringLiteral("market_a_share");
 		break;
 	case MarketTableMode::Constituents:
-		headerTable = QStringLiteral("market_constituents");
+		headerTable = QStringLiteral("sector_constituents");
 		break;
 	case MarketTableMode::Index:
 		headerTable = QStringLiteral("market_index");
@@ -145,9 +145,10 @@ CMarketPageController::CMarketPageController(CTraderServices& services, MarketTa
 		break;
 	}
 	QList<_TyTableColumnId> hiddenColumns{ 6, 8, 9, 10, 11, 12, 13 };
+	hiddenColumns.append({ 4, 7 });
 	if (MarketTableMode::Constituents != mode)
 	{
-		hiddenColumns.append({ 4, 7 });
+		hiddenColumns.append(static_cast<_TyTableColumnId>(MarketQuoteColumn::Turnover));
 	}
 	m_table->SetHeaderTable(headerTable, std::move(hiddenColumns));
 	m_quoteUpdateState = std::make_shared<CQuoteTableUpdateState>();
@@ -580,18 +581,32 @@ void CMarketPageController::RefreshPresentation(const CDataTableView& view, cons
 		cells[{ row, 1 }].m_display = QString::fromStdString(std::get<std::string>(code)).section('.', 0, 0);
 		double lastPrice = std::get<double>(price);
 		QBrush color(QColor(0.0 <= std::get<double>(percent) ? "#f04455" : "#00b987"));
-		for (_TyTableColumnId column = 3; column <= 6; ++column)
+		for (_TyTableColumnId column = 3; column <= (MarketTableMode::Constituents == m_mode ? 7 : 6); ++column)
 		{
 			CTableCell cell;
 			if (0.0 >= lastPrice)
 			{
-				cell.m_display = "--";
+				cell.m_display = MarketTableMode::Constituents == m_mode ? "—" : "--";
 			}
 			if (5 >= column)
 			{
 				cell.m_foreground = color;
 			}
 			cells.emplace(std::make_pair(row, column), std::move(cell));
+		}
+		if (MarketTableMode::Constituents == m_mode)
+		{
+			_TyTableColumnId turnoverColumn = static_cast<_TyTableColumnId>(MarketQuoteColumn::Turnover);
+			_TyDataValue turnover;
+			CTableCell& cell = cells[{ row, turnoverColumn }];
+			cell.m_display = "—";
+			if (0.0 < lastPrice && view.GetValueById(row, turnoverColumn, turnover))
+			{
+				double cents = static_cast<double>(std::get<std::int64_t>(turnover));
+				cell.m_display = 10000000000.0 <= cents
+					? QStringLiteral("%1亿").arg(cents / 10000000000.0, 0, 'f', 2)
+					: QStringLiteral("%1万").arg(cents / 1000000.0, 0, 'f', 2);
+			}
 		}
 	}
 	m_model->SetCells(std::move(cells));

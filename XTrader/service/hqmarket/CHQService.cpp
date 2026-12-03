@@ -480,9 +480,13 @@ bool CHQService::QuerySectors(SectorType type)
 	return false;
 }
 
-bool CHQService::QuerySectorConstituents(SectorType type, const std::string& strSectorCode)
+bool CHQService::QuerySectorConstituents(SectorType type, const std::string& strSectorCode, std::uint64_t* pRequestId)
 {
 	CRequest req = request::QueryMarketSectorConstituents(type, strSectorCode);
+	if (nullptr != pRequestId)
+	{
+		*pRequestId = req.GetId();
+	}
 	m_nLatestSectorConstituentsRequest.store(req.GetId());
 	if (SendRequest(req))
 	{

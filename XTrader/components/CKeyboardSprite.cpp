@@ -1,4 +1,5 @@
 #include "CKeyboardSprite.h"
+#include "CUIStyle.h"
 
 #include <QApplication>
 #include <QHeaderView>
@@ -59,7 +60,8 @@ CKeyboardSprite::CKeyboardSprite(QWidget* pParent) : QWidget(pParent, Qt::Tool |
 	pLayout->addWidget(pTitle);
 	m_pSearch = new QLineEdit(this);
 	m_pSearch->setObjectName("keyboardSpriteSearch");
-	m_pSearch->setFixedHeight(31);
+	UIStyle::SetupSearchField(*m_pSearch);
+	m_pSearch->setPlaceholderText(QStringLiteral("搜索代码 / 名称 / 拼音"));
 	m_pSearch->installEventFilter(this);
 	connect(m_pSearch, &QLineEdit::textChanged, this, &CKeyboardSprite::Refresh);
 	pLayout->addWidget(m_pSearch);

@@ -78,7 +78,7 @@ public:
 	bool QuerySecurities();
 	bool QueryMarketOverview();
 	bool QuerySectors(SectorType type);
-	bool QuerySectorConstituents(SectorType type, const std::string& strSectorCode);
+	bool QuerySectorConstituents(SectorType type, const std::string& strSectorCode, std::uint64_t* pRequestId = nullptr);
 
 	bool FindQuote(const CSecurity& info, CQuote& result) const;
 	bool FindDepth(const CSecurity& info, CMarketDepth& result) const;

@@ -19,15 +19,17 @@ class CMarketPageController;
 class CViewConstituents final : public QWidget
 {
 public:
+	void RefreshQuoteStatus();
 	void Initialize(CTraderServices& services);
+	void SetStatus(const QString& sector, const QString& status);
 	explicit CViewConstituents(QWidget* pParent = nullptr);
 	~CViewConstituents() override;
 	void SetSector(const CSectorInfo& sector, const std::vector<CSecurity>& securities);
 
 private:
 	std::unique_ptr<Ui::CViewConstituentsClass> m_ui;
-	QString m_strSector;
 	std::unique_ptr<CMarketPageController> m_controller;
+	std::vector<CSecurity> m_waiting_for_quotes;
 
 private:
 	CTraderServices* m_pServices{ nullptr };

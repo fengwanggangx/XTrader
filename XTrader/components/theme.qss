@@ -24,7 +24,6 @@ QComboBox#statusCombo { background: #ffffff; color: #162033; border: 1px solid #
 QComboBox#statusCombo QAbstractItemView { border: 1px solid #cbd7e8; border-radius: 0px; outline: none; color: #162033; background: #ffffff; selection-background-color: #edf5fd; selection-color: #162033; }
 QComboBox#statusCombo::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 32px; border: none; background: transparent; }
 QComboBox#statusCombo::down-arrow { image: url(:/trade/chevron.svg); width: 16px; height: 16px; }
-QLineEdit#searchEdit { padding: 0px 9px; }
 QScrollBar:vertical { width: 12px; margin: 0; }
 QScrollBar:horizontal { height: 12px; margin: 0; }
 QScrollBar::handle { border-radius: 4px; min-width: 12px; min-height: 12px; }
@@ -106,6 +105,7 @@ QWidget[marketPage="true"] QFrame#intradayFrame, QWidget[marketPage="true"] QFra
 QWidget[marketPage="true"] QFrame#intradayFrame { border-bottom: 0; }
 QWidget[marketPage="true"] QFrame#candleFrame { border-top: 0; }
 QLabel[marketHeading="true"] { font-size: 15px; font-weight: 600; }
+QLabel[sectorHeading="true"] { font-family: "Microsoft YaHei UI"; font-size: 14px; font-weight: 600; }
 QLabel[marketMuted="true"] { color: #68778c; }
 CMainWindow[darkTheme="true"] QLabel[marketMuted="true"] { color: #8c9db6; }
 QLabel#priceLabel { font-size: 20px; font-weight: 600; color: #00b987; }
@@ -117,13 +117,12 @@ QWidget#keyboardSprite { background: #ffffff; border: 1px solid #969696; }
 QWidget#keyboardSpriteTitle { background: #444444; color: #ffffff; }
 QWidget#keyboardSpriteTitle QLabel { color: #ffffff; }
 QPushButton#keyboardSpriteClose { background: transparent; color: #bcbcbc; border: 0; font-size: 21px; }
-QLineEdit#keyboardSpriteSearch { background: #ffffff; color: #101010; border: 0; border-bottom: 2px solid #aaaaaa; padding: 0 8px; font-size: 19px; }
 QTableView#keyboardSpriteResults { background: #ffffff; color: #101010; border: 0; font-size: 18px; }
 QTableView#keyboardSpriteResults::item { padding: 0 5px; }
 QTableView#keyboardSpriteResults::item:selected { background: #8dd5fa; color: #101010; }
 QLabel#keyboardSpriteMessage { background: #ffffff; color: #8b8b8b; font-size: 16px; }
 QWidget#keyboardSprite[darkTheme="true"] { background: #191919; border-color: #666666; }
-QWidget#keyboardSprite[darkTheme="true"] QLineEdit#keyboardSpriteSearch, QWidget#keyboardSprite[darkTheme="true"] QTableView#keyboardSpriteResults, QWidget#keyboardSprite[darkTheme="true"] QLabel#keyboardSpriteMessage { background: #191919; color: #eeeeee; }
+QWidget#keyboardSprite[darkTheme="true"] QTableView#keyboardSpriteResults, QWidget#keyboardSprite[darkTheme="true"] QLabel#keyboardSpriteMessage { background: #191919; color: #eeeeee; }
 QWidget[marketPage="true"] QTabWidget#periodTabs { border: 0; }
 QWidget[marketPage="true"] QTabWidget#periodTabs QTabBar::tab { min-width: 48px; max-width: 48px; height: 28px; padding: 0; margin: 0; border-top: 0; border-bottom: 0; border-left: 0; }
 QWidget[marketPage="true"] QWidget#intradayPeriodBar, QWidget[marketPage="true"] QWidget#candlePeriodBar { border: 0; border-top: 1px solid #dce5f0; border-bottom: 1px solid #dce5f0; }
@@ -168,3 +167,44 @@ QLabel[strategyMetric="true"][falling="true"] { color: #00bfa5; }
 CMainWindow[darkTheme="true"] CViewStrategySettings QFrame[summaryCard="true"] { background: #131f32; border-color: #24334a; }
 
 QWidget#tradeAccountsPage QPushButton#addButton:disabled { background: palette(button); color: palette(button-text); border-color: palette(mid); }
+
+QLineEdit[searchField="true"] {
+    border: 1px solid #cfdced;
+    border-radius: 5px;
+    padding: 0 9px;
+}
+QLineEdit[searchField="true"]:focus { border-color: #3686ff; }
+CMainWindow[darkTheme="true"] QLineEdit[searchField="true"],
+QWidget#keyboardSprite[darkTheme="true"] QLineEdit[searchField="true"] {
+    background: #0f1e2d;
+    border-color: #37546c;
+    color: #dce8f6;
+}
+CMainWindow[darkTheme="true"] QLineEdit[searchField="true"]:focus,
+QWidget#keyboardSprite[darkTheme="true"] QLineEdit[searchField="true"]:focus { border-color: #3686ff; }
+
+CUITable QScrollBar:vertical, CUITable QScrollBar:horizontal {
+    background: #f4f7fb;
+    border-radius: 4px;
+}
+CUITable QScrollBar:vertical { width: 14px; margin: 3px 1px 3px 3px; }
+CUITable QScrollBar:horizontal { height: 14px; margin: 3px 3px 1px 3px; }
+CUITable QScrollBar::handle {
+    border-radius: 4px;
+    background: #b7c2d0;
+}
+CUITable QScrollBar::handle:vertical { min-width: 0; min-height: 24px; margin: 0 1px; }
+CUITable QScrollBar::handle:horizontal { min-width: 24px; min-height: 0; margin: 1px 0; }
+CUITable QScrollBar::handle:hover { background: #8e9fb4; }
+CUITable QScrollBar::sub-line, CUITable QScrollBar::add-line {
+    width: 0;
+    height: 0;
+    border: 0;
+    background: transparent;
+}
+CUITable QScrollBar::up-arrow, CUITable QScrollBar::down-arrow,
+CUITable QScrollBar::left-arrow, CUITable QScrollBar::right-arrow { image: none; }
+CMainWindow[darkTheme="true"] CUITable QScrollBar:vertical,
+CMainWindow[darkTheme="true"] CUITable QScrollBar:horizontal { background: #172638; }
+CMainWindow[darkTheme="true"] CUITable QScrollBar::handle { background: #4d6882; }
+CMainWindow[darkTheme="true"] CUITable QScrollBar::handle:hover { background: #6987a1; }

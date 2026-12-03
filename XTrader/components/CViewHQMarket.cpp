@@ -8,7 +8,7 @@
 
 #include <QDateTime>
 #include <QHeaderView>
-#include <QJsonArray>
+#include <QScrollBar>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QShowEvent>
@@ -33,11 +33,12 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 	}
 	m_pServices = &services;
 	m_ui->setupUi(this);
-	DefineTable(m_rankingData, { { 1, "排名", DataType::UInt64 }, { 2, "行业板块", DataType::String }, { 3, "涨跌幅", DataType::String } });
-	PublishTable(m_rankingData, *m_ui->rankingTable, {});
+	UIStyle::SetupSearchField(*m_ui->sectorSearch);
+	DefineTable(m_sector_table_data, { { 1, "板块名称", DataType::String }, { 2, "涨跌幅", DataType::String } });
+	PublishTable(m_sector_table_data, *m_ui->sectorTable, {});
 	CTablePresentation presentation;
-	presentation.m_columns = { { 1, "排名" }, { 2, "行业板块" }, { 3, "涨跌幅", Qt::AlignRight | Qt::AlignVCenter } };
-	m_ui->rankingTable->DataModel()->SetPresentation(std::move(presentation));
+	presentation.m_columns = { { 1, "板块名称" }, { 2, "涨跌幅 ↓", Qt::AlignRight | Qt::AlignVCenter } };
+	m_ui->sectorTable->DataModel()->SetPresentation(std::move(presentation));
 	m_ui->watchlistPage->Initialize(services);
 	m_ui->indexPage->Initialize(services, MarketTableMode::Index);
 	m_ui->asharePage->Initialize(services, MarketTableMode::AShare);
@@ -62,9 +63,13 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 			m_ui->marketTabs->setCurrentIndex(m_ui->marketTabs->count() > m_nFixedTabCount ? (std::min)(nIndex, m_ui->marketTabs->count() - 1) : 3);
 		}
 	});
-	m_ui->rankingTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-	m_ui->rankingTable->horizontalHeader()->setFixedHeight(24);
-	m_ui->rankingTable->SetHeaderTable(QStringLiteral("market_ranking"));
+	m_ui->sectorTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+	m_ui->sectorTable->horizontalHeader()->setFixedHeight(24);
+	m_ui->sectorTable->sortByColumn(-1, Qt::AscendingOrder);
+	connect(m_ui->sectorSearch, &QLineEdit::textChanged, this, [this]()
+	{
+		PublishSectors();
+	});
 
 	CHQService& service = m_pServices->m_hq;
 	service.Initialize();
@@ -87,6 +92,7 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 		if (m_quoteUpdateState->Take(view, changes))
 		{
 			RefreshQuotes(view);
+			m_ui->constituentsPage->RefreshQuoteStatus();
 		}
 	});
 	pQuoteTimer->start();
@@ -123,7 +129,7 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 	m_pServices->m_login.RegisterStateHandler(std::bind_front(&CViewHQMarket::OnSessionStateChanged, pInstance));
 
 	connect(m_ui->marketTabs, &QTabWidget::currentChanged, this, &CViewHQMarket::OnTabChanged);
-	connect(m_ui->rankingTable, &CUITable::OperationRequested, this, &CViewHQMarket::OnRankingOperation);
+	connect(m_ui->sectorTable, &CUITable::OperationRequested, this, &CViewHQMarket::OnSectorOperation);
 	OnTabChanged(m_ui->marketTabs->currentIndex());
 }
 
@@ -173,8 +179,11 @@ void CViewHQMarket::OnSessionStateChanged(QPointer<CViewHQMarket> pInstance, Ses
 		if (0 == nIndex)
 		{
 			pInstance->m_bOverviewRequested = false;
-			pInstance->RequestSectors();
-			pInstance->RequestMarketOverview();
+			pInstance->OnTabChanged(0);
+			if (pInstance->m_sector_query_failed)
+			{
+				pInstance->SelectSector(pInstance->m_strSelectedSectorCode);
+			}
 		}
 		else if ((1 == nIndex) || (2 == nIndex) || (3 == nIndex) || (4 == nIndex))
 		{
@@ -201,6 +210,10 @@ void CViewHQMarket::OnTabChanged(int idx)
 	if (0 == idx) // 概览
 	{
 		RequestMarketOverview();
+		if (!m_bSecuritiesRequested)
+		{
+			m_bSecuritiesRequested = m_pServices->m_hq.QuerySecurities();
+		}
 		if (!m_bIndicesRequested)
 		{
 			m_bIndicesRequested = true;
@@ -225,13 +238,13 @@ void CViewHQMarket::OnTabChanged(int idx)
 	}
 }
 
-void CViewHQMarket::OnRankingOperation(const CTableOperation& operation)
+void CViewHQMarket::OnSectorOperation(const CTableOperation& operation)
 {
 	if (TableOperationKind::Click != operation.m_kind && TableOperationKind::Activate != operation.m_kind)
 	{
 		return;
 	}
-	if (m_rankingData.GetView().GetSourceId() != operation.m_generation)
+	if (m_sector_table_data.GetView().GetSourceId() != operation.m_generation)
 	{
 		return;
 	}
@@ -243,15 +256,6 @@ void CViewHQMarket::OnRankingOperation(const CTableOperation& operation)
 			SelectSector(QString::fromStdString(sector.m_strCode));
 			return;
 		}
-	}
-}
-
-void CViewHQMarket::OnSectorButtonClicked()
-{
-	QPushButton* pButton = qobject_cast<QPushButton*>(sender());
-	if (nullptr != pButton)
-	{
-		SelectSector(pButton->property("sectorCode").toString());
 	}
 }
 
@@ -283,17 +287,6 @@ void CViewHQMarket::RefreshMarketOverview(const std::string& payload)
 	}
 	QJsonValue turnover = data.value("turnover_cents");
 	m_ui->metric0Value->setText(available && turnover.isDouble() ? QString("%1 亿").arg(turnover.toDouble() / 10000000000.0, 0, 'f', 2) : "--");
-	QVector<int> distribution;
-	QJsonArray bins = data.value("distribution").toArray();
-	if (available && 13 == bins.size())
-	{
-		distribution.reserve(13);
-		for (const auto& value : bins)
-		{
-			distribution.push_back(value.toInt());
-		}
-	}
-	m_ui->distributionChart->SetValues(distribution);
 	QString label = "行情概况不可用";
 	if (available)
 	{
@@ -318,102 +311,139 @@ void CViewHQMarket::RequestSectors()
 	if (!m_pServices->m_login.IsAuthenticated())
 	{
 		m_ui->sectorState->setText("等待行情服务连接");
+		m_ui->sectorState->show();
 		return;
 	}
 	m_bOverviewRequested = true;
-	m_ui->sectorState->setText("正在加载行业板块…");
+	if (m_sectors.empty())
+	{
+		m_ui->sectorState->setText("正在加载行业板块…");
+		m_ui->sectorState->show();
+	}
 	m_pServices->m_hq.QuerySectors(SectorType::industry);
 }
 
 void CViewHQMarket::RefreshSectors(const CSectorListEvent& ev)
 {
-	while (nullptr != m_ui->sectorGrid->itemAt(0))
-	{
-		QLayoutItem* pItem = m_ui->sectorGrid->takeAt(0);
-		delete pItem->widget();
-		delete pItem;
-	}
-	PublishTable(m_rankingData, *m_ui->rankingTable, {});
 	if (!ev.m_strError.empty())
 	{
 		m_bOverviewRequested = false;
 		m_ui->sectorState->setText(QString::fromStdString(ev.m_strError));
+		m_ui->sectorState->show();
 		return;
 	}
+
 	m_sectors = ev.m_sectors;
-	std::sort(m_sectors.begin(), m_sectors.end(), [](const CSectorInfo& left, const CSectorInfo& right)
+	std::stable_sort(m_sectors.begin(), m_sectors.end(), [](const CSectorInfo& left, const CSectorInfo& right)
 	{
 		return left.m_change_available != right.m_change_available ? left.m_change_available : left.m_fChangePercent > right.m_fChangePercent;
 	});
+	PublishSectors();
 	if (m_sectors.empty())
 	{
-		m_ui->sectorState->setText("暂无行业板块数据");
+		m_strSelectedSectorCode.clear();
+		m_sector_request_id = 0;
+		m_ui->constituentsPage->SetStatus({}, QStringLiteral("暂无行业板块数据"));
 		return;
 	}
-	m_ui->sectorState->setText(QString("共%1个行业").arg(m_sectors.size()));
-	int nTileCount = (std::min)(9, static_cast<int>(m_sectors.size()));
-	for (int nIndex = 0; nTileCount > nIndex; ++nIndex)
+	const auto vIter = std::find_if(m_sectors.begin(), m_sectors.end(), [this](const CSectorInfo& sector)
 	{
-		const CSectorInfo& sector = m_sectors[static_cast<std::size_t>(nIndex)];
-		QPushButton* pButton = new QPushButton(QString("%1\n%2").arg(QString::fromStdString(sector.m_strName), sector.m_change_available ? QString("%1%2%").arg(0.0 <= sector.m_fChangePercent ? "+" : "", QString::number(sector.m_fChangePercent, 'f', 2)) : "--"), this);
-		pButton->setCheckable(true);
-		pButton->setProperty("sectorTile", true);
-		pButton->setProperty("negative", 0.0 > sector.m_fChangePercent);
-		pButton->setProperty("sectorCode", QString::fromStdString(sector.m_strCode));
-		connect(pButton, &QPushButton::clicked, this, &CViewHQMarket::OnSectorButtonClicked);
-		m_ui->sectorGrid->addWidget(pButton, nIndex / 5, nIndex % 5);
-	}
-	int nRankingCount = (std::min)(5, static_cast<int>(m_sectors.size()));
-	std::vector<CTableRow> rows;
-	for (int rank = 0; rank < nRankingCount; ++rank)
+		return m_strSelectedSectorCode == QString::fromStdString(sector.m_strCode);
+	});
+	if (m_sectors.end() == vIter)
 	{
-		const CSectorInfo& sector = m_sectors[rank];
-		const auto mIter = m_sectorIds.find(sector.m_strCode);
-		if (m_sectorIds.end() == mIter)
-		{
-			m_sectorIds.emplace(sector.m_strCode, m_nextSectorId++);
-		}
-		rows.push_back({ m_sectorIds.at(sector.m_strCode), { static_cast<std::uint64_t>(rank + 1), sector.m_strName, sector.m_change_available ? QString::number(sector.m_fChangePercent, 'f', 2).append('%').toStdString() : std::string("--") } });
+		SelectSector(QString::fromStdString(m_sectors.front().m_strCode));
 	}
-	PublishTable(m_rankingData, *m_ui->rankingTable, rows);
-	SelectSector(m_strSelectedSectorCode.isEmpty() ? QString::fromStdString(m_sectors.front().m_strCode) : m_strSelectedSectorCode);
 }
 
-void CViewHQMarket::SelectSector(const QString& strSectorCode)
+void CViewHQMarket::PublishSectors()
 {
-	if (strSectorCode.isEmpty())
+	QString query = m_ui->sectorSearch->text().trimmed();
+	std::vector<CTableRow> rows;
+	std::map<std::pair<_TyDataRowId, _TyTableColumnId>, CTableCell> cells;
+	rows.reserve(m_sectors.size());
+	_TyDataRowId selectedId = 0;
+	for (const auto& sector : m_sectors)
+	{
+		QString name = QString::fromStdString(sector.m_strName);
+		QString code = QString::fromStdString(sector.m_strCode);
+		if (!name.contains(query, Qt::CaseInsensitive) && !code.contains(query, Qt::CaseInsensitive))
+		{
+			continue;
+		}
+		const auto [mIter, inserted] = m_sectorIds.try_emplace(sector.m_strCode, m_nextSectorId);
+		if (inserted)
+		{
+			++m_nextSectorId;
+		}
+		if (m_strSelectedSectorCode == code)
+		{
+			selectedId = mIter->second;
+		}
+		QString percent = "—";
+		CTableCell& cell = cells[{ mIter->second, 2 }];
+		if (sector.m_change_available)
+		{
+			percent = QStringLiteral("%1%2%").arg(0.0 < sector.m_fChangePercent ? "+" : "", QString::number(sector.m_fChangePercent, 'f', 2));
+			if (0.0 != sector.m_fChangePercent)
+			{
+				cell.m_foreground = QBrush(QColor(0.0 < sector.m_fChangePercent ? "#f04455" : "#00b987"));
+			}
+		}
+		rows.push_back({ mIter->second, { sector.m_strName, percent.toStdString() } });
+	}
+	QScrollBar* scrollBar = m_ui->sectorTable->verticalScrollBar();
+	int scrollPosition = scrollBar->value();
+	PublishTable(m_sector_table_data, *m_ui->sectorTable, rows);
+	m_ui->sectorTable->DataModel()->SetCells(std::move(cells));
+	m_ui->sectorTable->SelectRowId(selectedId);
+	scrollBar->setValue(scrollPosition);
+	m_ui->sectorState->setText(rows.empty() ? QStringLiteral("暂无匹配的行业板块") : QString());
+	m_ui->sectorState->setVisible(rows.empty());
+}
+
+void CViewHQMarket::SelectSector(const QString& code)
+{
+	if (m_strSelectedSectorCode == code && !m_sector_query_failed)
 	{
 		return;
 	}
-	m_strSelectedSectorCode = strSectorCode;
-	const auto mIter = m_sectorIds.find(strSectorCode.toStdString());
-	m_ui->rankingTable->SelectRowId(m_sectorIds.end() == mIter ? 0 : mIter->second);
-	for (int nIndex = 0; m_ui->sectorGrid->count() > nIndex; ++nIndex)
+	const auto vIter = std::find_if(m_sectors.begin(), m_sectors.end(), [&code](const CSectorInfo& sector)
 	{
-		QPushButton* pButton = qobject_cast<QPushButton*>(m_ui->sectorGrid->itemAt(nIndex)->widget());
-		if (nullptr != pButton)
-		{
-			pButton->setChecked(strSectorCode == pButton->property("sectorCode").toString());
-		}
+		return code == QString::fromStdString(sector.m_strCode);
+	});
+	if (m_sectors.end() == vIter)
+	{
+		return;
 	}
-	m_ui->sectorState->setText("正在加载成分股…");
-	m_pServices->m_hq.QuerySectorConstituents(SectorType::industry, strSectorCode.toStdString());
+	m_strSelectedSectorCode = code;
+	m_sector_query_failed = false;
+	PublishSectors();
+	m_ui->constituentsPage->SetStatus(QString::fromStdString(vIter->m_strName), QStringLiteral("正在加载成分股…"));
+	m_pServices->m_hq.QuerySectorConstituents(SectorType::industry, vIter->m_strCode, &m_sector_request_id);
 }
 
 void CViewHQMarket::RefreshConstituents(const CSectorConstituentsEvent& ev)
 {
+	if (m_sector_request_id != ev.m_nRequestId)
+	{
+		return;
+	}
 	if (!ev.m_strError.empty())
 	{
-		m_ui->sectorState->setText(QString::fromStdString(ev.m_strError));
+		m_sector_query_failed = true;
+		m_ui->constituentsPage->SetStatus({}, QString::fromStdString(ev.m_strError));
 		return;
 	}
 	if (m_strSelectedSectorCode != QString::fromStdString(ev.m_sector.m_strCode))
 	{
 		return;
 	}
-	m_ui->sectorState->setText(QString("%1 · %2只成分股").arg(QString::fromStdString(ev.m_sector.m_strName)).arg(ev.m_securities.size()));
+	for (const auto& security : ev.m_securities)
+	{
+		m_pServices->m_hq.RegisterSecurity(security);
+	}
 	m_ui->constituentsPage->SetSector(ev.m_sector, ev.m_securities);
-	m_pServices->m_hq.SubscribeQuotes(ev.m_securities);
 }
 
 void CViewHQMarket::RefreshQuotes(const CDataTableView& view)

@@ -1,4 +1,5 @@
 #include "CViewStrategySettings.h"
+#include "CUIStyle.h"
 #include "../system/CSession.h"
 #include "CStrategyEditDialog.h"
 #include "CViewTradeAccounts.h"
@@ -233,6 +234,7 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	m_pInstances->setModel(m_instanceFilter);
 	m_pDetails = m_ui->detailsLabel;
 	m_pSearch = m_ui->searchEdit;
+	UIStyle::SetupSearchField(*m_pSearch);
 	m_pStatus = m_ui->statusCombo;
 	m_pStatus->clear();
 	m_pStatus->addItems({ "全部状态", "已创建", "已初始化", "启动中", "运行中",

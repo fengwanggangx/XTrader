@@ -1,4 +1,5 @@
 #include "CViewWatchlist.h"
+#include "CUIStyle.h"
 #include "CMarketPageController.h"
 #include "ui_CViewWatchlist.h"
 #include "../service/watchlist/CWatchlistService.h"
@@ -52,15 +53,12 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 	}
 	m_pServices = &services;
 	m_ui->setupUi(this);
+	UIStyle::SetupSearchField(*m_ui->searchEdit);
 	m_ui->table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 	m_ui->table->sortByColumn(-1, Qt::AscendingOrder);
 	m_ui->table->SetSearchColumns({ 0, 1, static_cast<int>(MarketQuoteColumn::PinyinFullAliases) - 1, static_cast<int>(MarketQuoteColumn::PinyinShortAliases) - 1 });
 	connect(m_ui->searchEdit, &QLineEdit::textChanged, m_ui->table, &CUITable::Search);
 	connect(m_ui->searchEdit, &QLineEdit::returnPressed, this, [this]()
-	{
-		m_ui->table->Search(m_ui->searchEdit->text());
-	});
-	connect(m_ui->searchButton, &QPushButton::clicked, this, [this]()
 	{
 		m_ui->table->Search(m_ui->searchEdit->text());
 	});

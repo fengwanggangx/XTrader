@@ -39,17 +39,17 @@ private:
 
 private:
 	void OnTabChanged(int nIndex);
-	void OnRankingOperation(const CTableOperation& operation);
+	void OnSectorOperation(const CTableOperation& operation);
 
 private:
-	void OnSectorButtonClicked();
+	void PublishSectors();
 	void RefreshQuotes(const CDataTableView& view);
 	void RequestSectors();
 	void RequestMarketOverview();
 	void RefreshMarketOverview(const std::string& payload);
 	void RefreshSectors(const CSectorListEvent& ev);
 	void RefreshConstituents(const CSectorConstituentsEvent& ev);
-	void SelectSector(const QString& strSectorCode);
+	void SelectSector(const QString& code);
 
 private:
 	CHQService::_TyHandlerToken m_market_overview_token{ 0 };
@@ -57,7 +57,9 @@ private:
 	CHQService::_TyHandlerToken m_nSectorListToken{ 0 };
 	CHQService::_TyHandlerToken m_nSectorConstituentsToken{ 0 };
 	std::shared_ptr<class CQuoteTableUpdateState> m_quoteUpdateState;
-	CDataTable m_rankingData;
+	CDataTable m_sector_table_data;
+	std::uint64_t m_sector_request_id{ 0 };
+	bool m_sector_query_failed{ false };
 	std::map<std::string, _TyDataRowId> m_sectorIds;
 	_TyDataRowId m_nextSectorId{ 1 };
 	std::vector<CSectorInfo> m_sectors;

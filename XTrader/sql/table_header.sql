@@ -30,9 +30,6 @@ WITH defaults(c_table, c_name, c_caption, c_colid, c_pos, c_show, c_width_mode, 
 ('trade_account_strategies', 'strategy', '关联策略', 1, 0, 1, 'stretch', NULL, 1),
 	('trade_account_strategies', 'strategy_type', '策略类型', 2, 1, 1, 'stretch', NULL, 1),
 
-('market_ranking', 'rank', '排名', 1, 0, 1, 'stretch', NULL, 2),
-	('market_ranking', 'sector', '行业板块', 2, 1, 1, 'stretch', NULL, 1),
-	('market_ranking', 'percent', '涨跌幅', 3, 2, 1, 'stretch', NULL, 2),
 
 ('strategy_instances', 'instance', '实例名称', 1, 0, 1, 'contents', NULL, 1),
 	('strategy_instances', 'template', '策略模板', 2, 1, 1, 'contents', NULL, 1),
@@ -65,7 +62,7 @@ WITH defaults(c_table, c_name, c_caption, c_colid, c_pos, c_show, c_width_mode, 
 ),
 tables(c_table) AS
 (
-	VALUES ('market_a_share'), ('market_watchlist'), ('market_constituents'), ('market_index'), ('market_hong_kong')
+	VALUES ('market_a_share'), ('market_watchlist'), ('sector_constituents'), ('market_index'), ('market_hong_kong')
 ),
 columns(c_colid, c_name, c_caption, c_align) AS
 (
@@ -82,14 +79,15 @@ columns(c_colid, c_name, c_caption, c_align) AS
 		(10, 'listing_status', '证券状态', 1),
 		(11, 'market', '市场', 1),
 		(12, 'pinyin_full', '拼音全称', 1),
-		(13, 'pinyin_short', '拼音简称', 1)
+		(13, 'pinyin_short', '拼音简称', 1),
+		(14, 'turnover', '成交额', 2)
 )
 INSERT OR IGNORE INTO table_header (c_table, c_name, c_caption, c_colid, c_pos, c_show, c_width_mode, c_width, c_align)
 SELECT * FROM defaults
 UNION ALL
 SELECT c_table, c_name, c_caption, c_colid, c_colid - 1,
 	CASE
-		WHEN c_table = 'market_constituents' THEN c_colid IN (1, 2, 3, 4, 5, 7)
+		WHEN c_table = 'sector_constituents' THEN c_colid IN (1, 2, 3, 5, 14)
 		ELSE c_colid IN (1, 2, 3, 5)
 	END,
 	'stretch', NULL, c_align
