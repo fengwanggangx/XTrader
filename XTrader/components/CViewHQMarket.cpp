@@ -439,10 +439,6 @@ void CViewHQMarket::RefreshConstituents(const CSectorConstituentsEvent& ev)
 	{
 		return;
 	}
-	for (const auto& security : ev.m_securities)
-	{
-		m_pServices->m_hq.RegisterSecurity(security);
-	}
 	m_ui->constituentsPage->SetSector(ev.m_sector, ev.m_securities);
 }
 

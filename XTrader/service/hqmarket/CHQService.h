@@ -66,7 +66,7 @@ public:
 	_TyHandlerToken AddSectorConstituentsHandler(_TySectorConstituentsHandler&& handler);
 	void RemoveSectorConstituentsHandler(_TyHandlerToken token);
 
-	void RegisterSecurity(const CSecurity& info);
+	void RegisterSecurity(const CSecurity& info, const CQuote* pInitialQuote = nullptr);
 	bool SubscribeQuote(const CSecurity& info);
 	bool UnsubscribeQuote(const CSecurity& info);
 	bool SubscribeQuotes(const std::vector<CSecurity>& securities);

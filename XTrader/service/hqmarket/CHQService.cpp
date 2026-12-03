@@ -311,7 +311,7 @@ void CHQService::RemoveSectorConstituentsHandler(_TyHandlerToken token)
 	m_pump_sector_constituents.Unsubscribe(token);
 }
 
-void CHQService::RegisterSecurity(const CSecurity& info)
+void CHQService::RegisterSecurity(const CSecurity& info, const CQuote* pInitialQuote)
 {
 	std::string strKey = info.String();
 	if (strKey.empty())
@@ -327,7 +327,19 @@ void CHQService::RegisterSecurity(const CSecurity& info)
 		m_securityStatuses.insert_or_assign(strKey, info.m_status);
 		m_pendingSecurityUpdates.emplace(strKey);
 		bRegistered = m_registeredSecurities.emplace(strKey).second;
-		if (bRegistered)
+		if (nullptr != pInitialQuote)
+		{
+			std::unique_lock quoteLock(m_mtx_quotes);
+			const auto mIter = m_quotes.find(strKey);
+			if (m_quotes.end() == mIter || (0 == mIter->second.m_nSequence &&
+				(0.0 < pInitialQuote->m_fLastPrice || 0.0 >= mIter->second.m_fLastPrice)))
+			{
+				m_quotes.insert_or_assign(strKey, *pInitialQuote);
+				m_pendingQuotes.insert_or_assign(strKey, *pInitialQuote);
+				bRegistered = false;
+			}
+		}
+		if (bRegistered && nullptr == pInitialQuote && !container::with(m_pendingQuotes, strKey))
 		{
 			CQuote& quote = container::emplace_back(m_pendingQuotes, strKey, info);
 			quote.m_bStale = true;
@@ -932,7 +944,20 @@ bool CHQService::OnSectorConstituentsReply(const CRequest& req)
 				continue;
 			}
 			ev.m_securities.emplace_back(security);
-			RegisterSecurity(security);
+			CQuote initialQuote{ security };
+			initialQuote.m_fPreClose = static_cast<double>(v.reference_pre_close()) / 10000.0;
+			initialQuote.m_bStale = true;
+			if (v.has_quote())
+			{
+				const _TyQuoteData& quote = v.quote();
+				double fScale = std::pow(10.0, quote.price_scale());
+				initialQuote.m_fLastPrice = static_cast<double>(quote.last_price()) / fScale;
+				initialQuote.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
+				initialQuote.m_nVolume = quote.volume();
+				initialQuote.m_turnover = quote.turnover();
+				initialQuote.m_bStale = quote.stale();
+			}
+			RegisterSecurity(security, 0.0 < initialQuote.m_fLastPrice || 0.0 < initialQuote.m_fPreClose ? &initialQuote : nullptr);
 		}
 	}
 	m_pump_sector_constituents.Notify(ev);
@@ -1099,11 +1124,11 @@ bool CHQService::OnQuoteReply(const CRequest& req)
 	value.m_turnover = quote.turnover();
 	value.m_bStale = quote.stale();
 	++m_runtimeMetrics.m_nQuoteAccepted;
-	EnqueueQuote(value);
 	{
 		std::unique_lock lock(m_mtx_quotes);
 		m_quotes.insert_or_assign(value.m_security.String(), value);
 	}
+	EnqueueQuote(value);
 
 	m_pump_quote.Notify(value);
 	return true;
