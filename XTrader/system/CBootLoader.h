@@ -8,7 +8,9 @@
 #include "../service/hqmarket/CHQService.h"
 #include "../service/account/CAccountService.h"
 #include "../service/watchlist/CWatchlistService.h"
+#include "../service/ai/CAIService.h"
 
+#include <memory>
 #include <string>
 #include <filesystem>
 
@@ -37,6 +39,7 @@ private:
 	CHQService* m_pHQService{ nullptr };
 	CAccountService* m_pAccountService{ nullptr };
 	CWatchlistService* m_pWatchlistService{ nullptr };
+	std::unique_ptr<CAIService> m_ai;
 	CTraderServices* m_pServices{ nullptr };
 	CTraderCenter* m_pTraderCenter{ nullptr };
 	std::filesystem::path m_exec;

@@ -3,6 +3,8 @@
 #include "../system/CSession.h"
 #include "CStrategyEditDialog.h"
 #include "CViewTradeAccounts.h"
+#include "../request/ai.pb.h"
+#include "../service/strategy/StrategySettings.h"
 #include "ui_CViewStrategySettings.h"
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -698,7 +700,33 @@ void CViewStrategySettings::RefreshConnection()
 		(6 == snapshot->m_state) || (8 == snapshot->m_state));
 }
 
-void CViewStrategySettings::EditStrategy(bool bNew)
+void CViewStrategySettings::OpenDraft(const request::ai::StrategyDraft& draft)
+{
+	strategy::_TyParameters parameters(draft.parameters().begin(), draft.parameters().end());
+	strategy::CSettings settings;
+	std::string error;
+	if (("dual_ma_cross" != draft.strategy_type()) ||
+		(6 != draft.security().code().size()) ||
+		(std::string::npos != draft.security().code().find_first_not_of("0123456789")) ||
+		(("SSE" != draft.security().exchange()) && ("SZSE" != draft.security().exchange())) ||
+		!strategy::CSettings::Read(draft.strategy_type(), parameters, settings, error))
+	{
+		QMessageBox::warning(this, "无效策略草稿", error.empty() ? tr("策略草稿包含无效的证券或策略类型。") : QString::fromStdString(error));
+		return;
+	}
+
+	request::StrategyInfo strategy;
+	strategy.set_strategy_type(draft.strategy_type());
+	strategy.set_strategy_name(draft.security().code() + " 双均线");
+	strategy.mutable_parameters()->insert(draft.parameters().begin(), draft.parameters().end());
+	request::StrategySubscription* pQuote = strategy.add_subscriptions();
+	pQuote->set_security(draft.security().code());
+	pQuote->set_exchange(draft.security().exchange());
+	pQuote->set_channel("quote");
+	EditStrategy(true, &strategy);
+}
+
+void CViewStrategySettings::EditStrategy(bool bNew, const request::StrategyInfo* draft)
 {
 	if (!m_pServices->m_strategy.IsAuthenticated())
 	{
@@ -706,6 +734,10 @@ void CViewStrategySettings::EditStrategy(bool bNew)
 	}
 	std::uint64_t generation = m_pServices->m_strategy.GetGeneration();
 	CStrategyEditDialog dialog(*m_pServices, this);
+	if (nullptr != draft)
+	{
+		dialog.SetDraft(*draft);
+	}
 	if (!bNew)
 	{
 		int nRow = SelectedStrategyRow();

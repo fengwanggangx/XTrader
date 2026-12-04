@@ -8,6 +8,7 @@
 #include "CViewHQMarket.h"
 #include "CViewStrategySettings.h"
 #include "../system/CSession.h"
+#include "../service/watchlist/CWatchlistService.h"
 
 #include <QActionGroup>
 #include <QApplication>
@@ -53,6 +54,24 @@ CMainWindow::CMainWindow(CTraderServices& services, QWidget* pParent) : QMainWin
 	m_ui->setupUi(this);
 	m_ui->marketPage->Initialize(services);
 	m_ui->strategyPage->Initialize(services);
+	m_ui->aiPage->Initialize(services.m_ai, services.m_account, [this](const request::ai::StrategyDraft& draft)
+	{
+		m_ui->treeWidget->setCurrentItem(m_ui->treeWidget->topLevelItem(1));
+		m_ui->strategyPage->OpenDraft(draft);
+	}, [this](const request::ai::Security& stock)
+	{
+		CSecurity security(stock.code(), stock.name(), ParseMarket(stock.exchange()));
+		if (!security.IsValid())
+		{
+			return false;
+		}
+		m_ui->treeWidget->setCurrentItem(m_ui->treeWidget->topLevelItem(0));
+		m_ui->marketPage->OpenSecurityTab(security);
+		return true;
+	}, [this](const request::ai::Security& stock)
+	{
+		return m_pServices->m_watchlist.Add({ FmtSecurityString(stock.code(), ParseMarket(stock.exchange())) });
+	});
 	setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
 	setWindowIcon(QIcon(":/branding/xtrader-app-icon.png"));
 	UIInitialized();
@@ -267,6 +286,7 @@ void CMainWindow::UpdateConnectionState(int nState, const QString& strMessage)
 {
 	SessionState state = static_cast<SessionState>(nState);
 	bool bReady = SessionState::Ready == state;
+	m_ui->aiPage->SetConnected(bReady);
 	m_ui->connectionDot->setProperty("ready", bReady);
 	UIStyle::Refresh(*m_ui->connectionDot);
 	if (bReady)

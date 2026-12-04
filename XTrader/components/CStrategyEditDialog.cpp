@@ -271,6 +271,17 @@ void CStrategyEditDialog::SetStrategy(const request::StrategyInfo& strategy)
 	PublishTable(m_subscriptionData, *m_ui->subscriptionTable, m_subscriptions);
 }
 
+void CStrategyEditDialog::SetDraft(const request::StrategyInfo& strategy)
+{
+	SetStrategy(strategy);
+	m_ui->titleLabel->setText("新建策略");
+	setWindowTitle("新建策略");
+	m_ui->enabledCheck->setChecked(false);
+	m_ui->autoStartCheck->setChecked(false);
+	m_ui->enabledCheck->setEnabled(false);
+	m_ui->autoStartCheck->setEnabled(false);
+}
+
 request::StrategyInfo CStrategyEditDialog::GetStrategy() const
 {
 	request::StrategyInfo result;

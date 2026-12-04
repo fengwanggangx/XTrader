@@ -337,7 +337,7 @@
 								<widget class="CViewHQMarket" name="marketPage" />
 								<widget class="CViewStrategySettings" name="strategyPage" />
 								<widget class="CRiskSettings" name="riskPage" />
-								<widget class="QWidget" name="quantPage" />
+								<widget class="CViewAI" name="aiPage" />
 								<widget class="CSystemSettings" name="systemPage" />
 							</widget>
 						</item>
@@ -455,6 +455,11 @@
 			<class>CSystemSettings</class>
 			<extends>QWidget</extends>
 			<header>CSystemSettings.h</header>
+		</customwidget>
+	<customwidget>
+			<class>CViewAI</class>
+			<extends>QWidget</extends>
+			<header>CViewAI.h</header>
 		</customwidget>
 	</customwidgets>
 	<resources>

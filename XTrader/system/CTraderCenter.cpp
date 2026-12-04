@@ -1,4 +1,5 @@
 #include "CTraderCenter.h"
+#include "../service/ai/CAIService.h"
 #include "../service/account/CAccountService.h"
 #include "../service/hqmarket/CHQService.h"
 #include "../service/strategy/CStrategyService.h"
@@ -104,6 +105,8 @@ bool CTraderCenter::OnRequestReply(const CRequest& req)
 	_TyRequest t = req.GetType();
 	switch (t)
 	{
+	case _TyRequest::AI_CHAT:
+		return (nullptr != m_pServices->m_ai) && m_pServices->m_ai->OnRequestReply(req);
 	case _TyRequest::WATCHLIST_QUERY:
 	case _TyRequest::WATCHLIST_ADD:
 	case _TyRequest::WATCHLIST_REMOVE:

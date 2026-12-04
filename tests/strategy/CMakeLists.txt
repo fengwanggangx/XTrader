@@ -23,7 +23,7 @@ add_executable(StrategyManagementTests StrategyManagementTests.cpp
  "${taskRoot}/components/CViewStrategySettings.h"
  "${taskRoot}/service/strategy/CStrategyService.cpp"
  "${taskRoot}/request/request.cpp"
- "${taskRoot}/request/request.pb.cc"
+ "${taskRoot}/request/request.pb.cc" "${taskRoot}/request/ai.pb.cc"
  "${taskRoot}/request/v1/market.pb.cc"
  "${taskRoot}/request/RequestCenter.cpp"
  "${taskRoot}/request/MarketTypes.cpp"
@@ -43,7 +43,7 @@ add_executable(FourStrategyUiTests FourStrategyUiTests.cpp
  "${taskRoot}/components/CDataTableModel.cpp" "${taskRoot}/components/CDataTableModel.h"
  "${taskRoot}/components/CStrategyEditDialog.cpp" "${taskRoot}/components/CStrategyEditDialog.h"
  "${taskRoot}/service/strategy/CStrategyService.cpp"
- "${taskRoot}/request/request.cpp" "${taskRoot}/request/request.pb.cc" "${taskRoot}/request/v1/market.pb.cc"
+ "${taskRoot}/request/request.cpp" "${taskRoot}/request/request.pb.cc" "${taskRoot}/request/ai.pb.cc" "${taskRoot}/request/v1/market.pb.cc"
  "${taskRoot}/request/RequestCenter.cpp" "${taskRoot}/request/MarketTypes.cpp" "${taskRoot}/basic/CDatable.cpp")
 target_compile_definitions(FourStrategyUiTests PRIVATE PROTOBUF_USE_DLLS NOMINMAX)
 target_compile_options(FourStrategyUiTests PRIVATE /utf-8 /w)

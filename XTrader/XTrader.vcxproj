@@ -189,6 +189,8 @@
     <ClCompile Include="network\common_net.cpp" />
     <ClCompile Include="request\request.cpp" />
     <ClCompile Include="request\request.pb.cc" />
+    <ClCompile Include="request\ai.pb.cc" />
+    <ClCompile Include="service\ai\CAIService.cpp" />
     <ClCompile Include="request\v1\market.pb.cc" />
     <ClCompile Include="system\CBootLoader.cpp" />
     <ClCompile Include="thread\CThreadPool.cpp" />

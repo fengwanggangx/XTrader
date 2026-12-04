@@ -17,6 +17,11 @@ namespace Ui
 	class CViewStrategySettingsClass;
 }
 
+namespace request::ai
+{
+	class StrategyDraft;
+}
+
 class CStrategyFilterProxyModel;
 class QLabel;
 class QLineEdit;
@@ -27,6 +32,7 @@ class CViewStrategySettings final : public QWidget
 	Q_OBJECT
 public:
 	void Initialize(CTraderServices& services);
+	void OpenDraft(const request::ai::StrategyDraft& draft);
 	explicit CViewStrategySettings(QWidget* pParent = nullptr);
 	~CViewStrategySettings() override;
 
@@ -38,7 +44,7 @@ private:
 	void RefreshSnapshot();
 	void RefreshRows();
 	void HandleOperation(const CStrategyService::COperationResult& result);
-	void EditStrategy(bool bNew);
+	void EditStrategy(bool bNew, const request::StrategyInfo* draft = nullptr);
 	void DeleteStrategy();
 	void ControlStrategy(_TyRequest type);
 	void RefreshConnection();

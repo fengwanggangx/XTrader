@@ -85,7 +85,8 @@ bool CBootLoader::Initialize()
 		m_pHQService = new CHQService();
 		m_pAccountService = new CAccountService();
 		m_pWatchlistService = new CWatchlistService();
-		m_pServices = new CTraderServices{ *m_pLoginService, *m_pStrategyService, *m_pHQService, *m_pAccountService, *m_pWatchlistService };
+		m_ai = std::make_unique<CAIService>();
+		m_pServices = new CTraderServices{ *m_pLoginService, *m_pStrategyService, *m_pHQService, *m_pAccountService, *m_pWatchlistService, m_ai.get() };
 		m_pTraderCenter = new CTraderCenter();
 		m_pTraderCenter->Initialize(*m_pSession, *m_pServices);
 		m_pLoginService->SetTraderCenter(m_pTraderCenter);
@@ -93,6 +94,7 @@ bool CBootLoader::Initialize()
 		m_pHQService->SetTraderCenter(m_pTraderCenter);
 		m_pAccountService->SetTraderCenter(m_pTraderCenter);
 		m_pWatchlistService->SetTraderCenter(m_pTraderCenter);
+		m_ai->SetTraderCenter(m_pTraderCenter);
 		m_bInitialized = true;
 		return true;
 	}
@@ -157,6 +159,7 @@ void CBootLoader::Finalize()
 		m_pWatchlistService->SetTraderCenter(nullptr);
 	}
 
+	m_ai.reset();
 	delete std::exchange(m_pTraderCenter, nullptr);
 	delete std::exchange(m_pServices, nullptr);
 	delete std::exchange(m_pAccountService, nullptr);

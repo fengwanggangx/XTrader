@@ -205,6 +205,27 @@ int main(int argc, char** argv)
 	record.set_account("000123");
 	record.set_state(request::ACCOUNT_CONNECTED);
 	accounts.push_back(record);
+	{
+		CStrategyEditDialog draftEditor(services);
+		request::StrategyInfo seed;
+		seed.set_strategy_name("AI MA draft");
+		seed.set_strategy_type("dual_ma_cross");
+		seed.set_enabled(true);
+		seed.set_auto_start(true);
+		(*seed.mutable_parameters())["short_window"] = "5";
+		(*seed.mutable_parameters())["long_window"] = "20";
+		(*seed.mutable_parameters())["bar_period"] = "1d";
+		(*seed.mutable_parameters())["buy_value"] = "100";
+		request::StrategySubscription* pQuote = seed.add_subscriptions();
+		pQuote->set_security("600519");
+		pQuote->set_exchange("SSE");
+		pQuote->set_channel("quote");
+		draftEditor.SetDraft(seed);
+		request::StrategyInfo draft = draftEditor.GetStrategy();
+		Check(!draft.enabled() && !draft.auto_start(), "AI draft always opens inactive");
+		Check(2 == draft.subscriptions_size() && "bar_1d" == draft.subscriptions(1).channel(), "AI draft carries its quote and daily bars");
+		Check("100" == draft.parameters().at("buy_value"), "AI draft retains buy quantity");
+	}
 	CStrategyEditDialog dialog(services);
 	QComboBox* types = dialog.findChild<QComboBox*>("typeCombo");
 	Check(nullptr != types && 4 == types->count(),

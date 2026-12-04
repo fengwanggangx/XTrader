@@ -34,6 +34,7 @@ public:
 	explicit CStrategyEditDialog(CTraderServices& services, QWidget* pParent = nullptr);
 	~CStrategyEditDialog() override;
 	void SetStrategy(const request::StrategyInfo& strategy);
+	void SetDraft(const request::StrategyInfo& strategy);
 	void SetAccountLocked(bool locked);
 	request::StrategyInfo GetStrategy() const;
 
