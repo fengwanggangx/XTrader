@@ -30,33 +30,28 @@ class IdentityProtocolTest(unittest.TestCase):
                 self.assertNotIn('account_id',[field.name for field in message.field])
             self.assertNotIn('TradeAccountType',[e.name for f in descriptor.file for e in f.enum_type])
             self.assertNotIn('TradeAccountData',[m.name for m in messages])
-            # Compare the shared contract after removing known service extensions.
-            for file in descriptor.file:
-                if file.name == 'request.proto':
-                    for item in file.enum_type:
-                        if item.name == 'RequestType' and project in ('XTrader', 'XEngine'):
-                            for index in reversed(range(len(item.value))):
-                                if (item.value[index].name, item.value[index].number) in {
-                                    ('WATCHLIST_QUERY', 62), ('WATCHLIST_ADD', 63),
-                                    ('WATCHLIST_REMOVE', 64), ('TRADE_ACCOUNT_ADD', 65),
-                                    ('TRADE_ACCOUNT_REMOVE', 66),
-                                }:
-                                    del item.value[index]
-                    if project == 'HQMarket':
-                        for message in file.message_type:
-                            if message.name == 'RequestData':
-                                for index in reversed(range(len(message.field))):
-                                    if (message.field[index].name, message.field[index].number) in {
-                                        ('market_snapshot_query', 45), ('market_snapshot_page', 46),
-                                    }:
-                                        del message.field[index]
-                if file.name == 'v1/market.proto' and project == 'HQMarket':
-                    for index in reversed(range(len(file.message_type))):
-                        if file.message_type[index].name in ('MarketSnapshotQuery', 'MarketSnapshotPage'):
-                            del file.message_type[index]
             descriptors.append(descriptor)
         for project, descriptor in zip(PROJECTS[1:], descriptors[1:]):
             self.assertEqual(descriptors[0], descriptor, project)
+    def test_snapshot_and_ai_payloads_round_trip(self):
+        cases = (
+            ("MARKET_QUOTE_QUERY", "market_snapshot_query", 45),
+            ("MARKET_QUOTE_QUERY", "market_snapshot_page", 46),
+            ("AI_CHAT", "ai_chat_request", 47),
+            ("AI_CANCEL", "ai_cancel_request", 48),
+            ("AI_CHAT", "ai_chat_response", 49),
+        )
+        for kind, field, number in cases:
+            message = f"type: {kind} {field} {{}}".encode()
+            wire = subprocess.check_output(command("XEngine", "encode"), input=message)
+            # Empty length-delimited oneof member with a two-byte field key.
+            key = (number << 3) | 2
+            self.assertTrue(wire.endswith(bytes([128 | (key & 127), key >> 7, 0])), field)
+            for project in PROJECTS:
+                with self.subTest(project=project, field=field):
+                    decoded = subprocess.check_output(command(project, "decode"), input=wire)
+                    self.assertIn(field + " {", decoded.decode())
+
     def test_leading_zero_and_separate_identity_fields(self):
         text='type: TRADE_ACCOUNT_LIST_QUERY account_list { accounts { broker_id: 2 site: "other" account: "000123" broker_name: "Broker" name: "Name" } }'
         encoded=subprocess.run(command('XBroker','encode'),input=text.encode(),capture_output=True,check=True).stdout

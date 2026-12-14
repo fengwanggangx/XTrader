@@ -1,6 +1,10 @@
 # 请求协议
 
-XTrader、XEngine、HQMarket 使用相同 RequestData 定义，必须一起升级。本次为不兼容的协议调整，旧客户端不再支持。
+XTrader、XEngine、XBroker、HQMarket 使用相同 RequestData 定义，必须一起升级。本次为不兼容的协议调整，旧客户端不再支持。
+
+以 XEngine/XEngine/request 为维护源。在该目录使用 protoc 29.3 执行 `protoc -I. --cpp_out=. request.proto ai.proto v1/market.proto`，将三份协议及六份生成文件同步到其余三仓，更新四端 request.h 枚举，按 [系统计划第 5.2 节](system_plan.md) 复验。
+
+RequestData.payload 中快照查询和分页使用 45、46，AI 对话请求、取消请求及响应使用 47、48、49。RequestType 独立编号，AI_CHAT、AI_CANCEL、MARKET_STOCK_SCREEN_QUERY 分别使用 68、69、70。各服务仅处理自身支持的请求。
 
 - C++ 枚举定义为 `request::types`，通过全局别名 `using _TyRequest = request::types;` 使用。Protobuf 的 RequestType 及其数值保持不变。
 - Type 唯一决定业务操作，不再发送 cmd。删除的字段编号和旧分类枚举编号均保留，不复用。
