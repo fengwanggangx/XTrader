@@ -705,8 +705,7 @@ void CViewStrategySettings::OpenDraft(const request::ai::StrategyDraft& draft)
 	strategy::_TyParameters parameters(draft.parameters().begin(), draft.parameters().end());
 	strategy::CSettings settings;
 	std::string error;
-	if (("dual_ma_cross" != draft.strategy_type()) ||
-		(6 != draft.security().code().size()) ||
+	if ((6 != draft.security().code().size()) ||
 		(std::string::npos != draft.security().code().find_first_not_of("0123456789")) ||
 		(("SSE" != draft.security().exchange()) && ("SZSE" != draft.security().exchange())) ||
 		!strategy::CSettings::Read(draft.strategy_type(), parameters, settings, error))
@@ -717,7 +716,10 @@ void CViewStrategySettings::OpenDraft(const request::ai::StrategyDraft& draft)
 
 	request::StrategyInfo strategy;
 	strategy.set_strategy_type(draft.strategy_type());
-	strategy.set_strategy_name(draft.security().code() + " 双均线");
+	const char* name = draft.strategy_type() == "price_breakout" ? "价格突破" :
+		draft.strategy_type() == "trailing_take_profit" ? "移动止盈" :
+		draft.strategy_type() == "take_profit_stop_loss" ? "止盈止损" : "双均线";
+	strategy.set_strategy_name(draft.security().code() + " " + name);
 	strategy.mutable_parameters()->insert(draft.parameters().begin(), draft.parameters().end());
 	request::StrategySubscription* pQuote = strategy.add_subscriptions();
 	pQuote->set_security(draft.security().code());

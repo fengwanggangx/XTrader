@@ -38,6 +38,7 @@ add_test(NAME StrategyManagementTests COMMAND StrategyManagementTests)
 set_tests_properties(StrategyManagementTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_executable(FourStrategyUiTests FourStrategyUiTests.cpp
+ "${taskRoot}/service/ai/CAIService.cpp"
  "${taskRoot}/components/CUIStyle.cpp"
  "${taskRoot}/components/CUITable.cpp" "${taskRoot}/components/CUITable.h"
  "${taskRoot}/components/CDataTableModel.cpp" "${taskRoot}/components/CDataTableModel.h"

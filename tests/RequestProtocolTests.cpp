@@ -1,5 +1,6 @@
 #include "../XTrader/request/RequestCenter.h"
 #include "../XTrader/request/request.pb.h"
+#include "../XTrader/service/ai/AIConversation.h"
 #include <iostream>
 #include <limits>
 
@@ -17,6 +18,38 @@ namespace
 
 int main()
 {
+	trader::AIConversation context;
+	request::ai::ChatResponse reply;
+	reply.set_conversation_id("first");
+	auto* result = reply.mutable_result();
+	result->set_result_id("screen");
+	result->mutable_stock_list();
+	context.Update(reply);
+	result->set_result_id("detail");
+	result->mutable_quote_detail();
+	context.Update(reply);
+	result->mutable_strategy_draft();
+	context.Update(reply);
+	result->mutable_position_summary();
+	context.Update(reply);
+	if (!Check(context.screen_id == "screen", "non-screen result lost screen context"))
+		return 1;
+	result->mutable_stock_list();
+	result->set_result_id("next");
+	reply.set_status(request::ai::ChatResponse::FAILED);
+	context.Update(reply);
+	if (!Check(context.screen_id == "screen", "failed screen replaced context"))
+		return 1;
+	reply.set_status(request::ai::ChatResponse::COMPLETE);
+	context.Update(reply);
+	if (!Check(context.screen_id == "next", "new screen did not replace context"))
+		return 1;
+	reply.clear_result();
+	reply.set_conversation_id("second");
+	context.Update(reply);
+	if (!Check(context.id == "second" && context.screen_id.empty(), "screen leaked across conversations"))
+		return 1;
+
 	CRequest req;
 	req.SetType(_TyRequest::TRADE_FUNDS_QUERY);
 	std::vector<std::uint64_t> ids{ 1, (std::numeric_limits<std::uint64_t>::max)() };

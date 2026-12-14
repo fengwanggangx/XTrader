@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "../../request/request.h"
+#include "AIConversation.h"
 
 #include <QObject>
 #include <QTimer>
@@ -15,6 +16,7 @@ public:
 
 	CAIService();
 	void Reset();
+	void CancelPending();
 	void SetTraderCenter(CTraderCenter* pCenter);
 	void SetReplyHandler(_TyReplyHandler&& handler);
 	bool Send(const std::string& text, const _TyAccountIndex& account = {});
@@ -22,12 +24,10 @@ public:
 
 private:
 	void Finish(const request::ai::ChatResponse& response);
-	void CancelPending();
 
 	CTraderCenter* m_center{ nullptr };
 	QTimer m_timeout;
 	_TyReplyHandler m_handler;
 	_TyRequestId m_pending{ 0 };
-	std::string m_conversation;
-	std::string m_result;
+	trader::AIConversation m_conversation;
 };

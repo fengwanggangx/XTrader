@@ -43,8 +43,8 @@ bool CAIService::Send(const std::string& text, const _TyAccountIndex& account)
 	}
 	request::ai::ChatRequest chat;
 	chat.set_request_id(std::to_string(req.GetId()));
-	chat.set_conversation_id(m_conversation);
-	chat.set_result_id(m_result);
+	chat.set_conversation_id(m_conversation.id);
+	chat.set_result_id(m_conversation.screen_id);
 	chat.set_text(text);
 	req.SetData(chat);
 	m_pending = req.GetId();
@@ -66,7 +66,7 @@ void CAIService::CancelPending()
 		req.SetType(_TyRequest::AI_CANCEL);
 		request::ai::CancelRequest cancel;
 		cancel.set_request_id(std::to_string(m_pending));
-		cancel.set_conversation_id(m_conversation);
+		cancel.set_conversation_id(m_conversation.id);
 		req.SetData(cancel);
 		m_center->SendRequest(req);
 	}
@@ -77,8 +77,7 @@ void CAIService::CancelPending()
 void CAIService::Reset()
 {
 	CancelPending();
-	m_conversation.clear();
-	m_result.clear();
+	m_conversation = {};
 }
 
 bool CAIService::OnRequestReply(const CRequest& req)
@@ -108,14 +107,7 @@ void CAIService::Finish(const request::ai::ChatResponse& response)
 {
 	m_pending = 0;
 	m_timeout.stop();
-	if (!response.conversation_id().empty())
-	{
-		m_conversation = response.conversation_id();
-	}
-	if (response.has_result())
-	{
-		m_result = response.result().result_id();
-	}
+	m_conversation.Update(response);
 	if (m_handler)
 	{
 		m_handler(response);

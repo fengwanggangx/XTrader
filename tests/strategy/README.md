@@ -28,3 +28,7 @@ ctest --test-dir .build/strategy-management-tests -C Debug -R FourStrategyUiTest
 These checks cover typed parameters, thresholds, generated subscriptions, immutable account/type/security binding, configuration revision and action response routing. They use production dialog/service code with local transport and account fixtures. The older `StrategyManagementTests` target is separate and has not been validated for the new forms.
 
 Cross-service protocol checks are in `../test_strategy_protocol.py`; run with Python protobuf installed and `PROTOC` pointing to protoc 29.3. They compare shared strategy messages across four projects, local request enums and the shared client/engine parameter validator.
+
+### AI interaction regression
+
+FourStrategyUiTests also builds the production AI view and service. It exercises screen references, back navigation, cancellation, late replies, conversation reset and the actual 15-second timeout. Allow at least 17 seconds for the timeout scenario. All four draft types are loaded into the editor with auto-start and enablement disabled. No live account or model is required.

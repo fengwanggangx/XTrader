@@ -7,6 +7,8 @@ namespace net
 	};
 } // namespace net
 #include "components/CStrategyEditDialog.h"
+#include "components/CViewAI.h"
+#include <QEventLoop>
 #include "service/account/CAccountService.h"
 #include "service/hqmarket/CHQService.h"
 #include "service/strategy/CStrategyService.h"
@@ -28,6 +30,7 @@ namespace net
 #include <QTimer>
 #include <cstdlib>
 #include <iostream>
+#include <map>
 
 namespace
 {
@@ -206,6 +209,70 @@ int main(int argc, char** argv)
 	record.set_state(request::ACCOUNT_CONNECTED);
 	accounts.push_back(record);
 	{
+		CAIService ai;
+		ai.SetTraderCenter(&center);
+		CViewAI view;
+		view.Initialize(&ai, account, {}, {}, {});
+		view.SetConnected(true);
+		auto* input = view.findChild<QLineEdit*>();
+		auto button = [&](const QString& title) -> QPushButton*
+		{
+			for (auto* item : view.findChildren<QPushButton*>())
+				if (item->text() == title)
+					return item;
+			return nullptr;
+		};
+		auto* send = button("发送");
+		auto* back = button("返回选股结果");
+		Check(input && send && back && back->isHidden(), "AI composer initial state");
+		auto submit = [&](const QString& text)
+		{
+			input->setText(text);
+			send->click();
+			Check(requests.back().GetType() == _TyRequest::AI_CHAT && send->text() == "取消", "AI send enters pending state");
+			return requests.back().GetId();
+		};
+		auto respond = [&](auto id, bool screen)
+		{
+			CRequest reply;
+			reply.SetType(_TyRequest::AI_CHAT);
+			reply.SetId(id);
+			request::ai::ChatResponse data;
+			data.set_request_id(std::to_string(id));
+			data.set_conversation_id("conversation");
+			data.mutable_result()->set_result_id(std::to_string(id));
+			if (screen)
+				data.mutable_result()->mutable_stock_list()->add_rows()->mutable_security()->set_code("600519");
+			else
+				data.mutable_result()->mutable_quote_detail()->mutable_quote()->mutable_security()->set_code("600519");
+			reply.SetData(data);
+			ai.OnRequestReply(reply);
+			app.processEvents();
+		};
+		auto first = submit("选股");
+		respond(first, true);
+		auto second = submit("查第1只行情");
+		respond(second, false);
+		Check(!back->isHidden(), "AI screen can be reopened after quote");
+		back->click();
+		Check(back->isHidden(), "AI back opens screen");
+		auto third = submit("再看第1只");
+		Check(requests.back().GetData().ai_chat_request().result_id() == std::to_string(first), "AI keeps screen reference");
+		send->click();
+		Check(requests.back().GetType() == _TyRequest::AI_CANCEL &&
+			requests.back().GetData().ai_cancel_request().request_id() == std::to_string(third), "AI cancel targets pending request");
+		respond(third, false);
+		Check(back->isHidden() && input->isEnabled(), "late replies cannot replace screen after cancel");
+		button("新建对话")->click();
+		submit("超时测试");
+		Check(requests.back().GetData().ai_chat_request().result_id().empty(), "AI reset clears screen");
+		QEventLoop loop;
+		QTimer::singleShot(17000, &loop, &QEventLoop::quit);
+		loop.exec();
+		Check(input->isEnabled() && requests.back().GetType() == _TyRequest::AI_CANCEL, "AI timeout restores composer");
+		requests.clear();
+	}
+	{
 		CStrategyEditDialog draftEditor(services);
 		request::StrategyInfo seed;
 		seed.set_strategy_name("AI MA draft");
@@ -225,6 +292,29 @@ int main(int argc, char** argv)
 		Check(!draft.enabled() && !draft.auto_start(), "AI draft always opens inactive");
 		Check(2 == draft.subscriptions_size() && "bar_1d" == draft.subscriptions(1).channel(), "AI draft carries its quote and daily bars");
 		Check("100" == draft.parameters().at("buy_value"), "AI draft retains buy quantity");
+		auto checkPreview = [&](const char* type, std::map<std::string, std::string> values)
+		{
+			CStrategyEditDialog editor(services);
+			seed.set_strategy_type(type);
+			seed.clear_parameters();
+			for (const auto& [key, value] : values)
+				(*seed.mutable_parameters())[key] = value;
+			editor.SetDraft(seed);
+			auto result = editor.GetStrategy();
+			Check(!result.enabled() && !result.auto_start() && result.strategy_type() == type,
+				"preview must retain type and remain inactive");
+			Check(result.subscriptions_size() == 1 && result.subscriptions(0).security() == "600519",
+				"non-MA preview must retain quote subscription only");
+			for (const auto& [key, value] : values)
+				Check(result.parameters().contains(key) && result.parameters().at(key) == value,
+					"AI preview must retain supplied parameters");
+		};
+		checkPreview("take_profit_stop_loss", {{"take_profit_enabled","1"}, {"take_profit_mode","percent"},
+			{"take_profit_value","8.5"}, {"stop_loss_enabled","0"}, {"sell_mode","all"}});
+		checkPreview("trailing_take_profit", {{"activation_mode","price"}, {"activation_value","20"},
+			{"drawdown_mode","amount"}, {"drawdown_value","2"}, {"sell_mode","quantity"}, {"sell_value","100"}});
+		checkPreview("price_breakout", {{"direction","down"}, {"trigger_price","10.25"},
+			{"action","sell"}, {"sell_mode","all"}});
 	}
 	CStrategyEditDialog dialog(services);
 	QComboBox* types = dialog.findChild<QComboBox*>("typeCombo");

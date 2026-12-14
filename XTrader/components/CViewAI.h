@@ -48,6 +48,9 @@ public:
 		QPushButton* pReset = new QPushButton(tr("新建对话"), pConversation);
 		pHeader->addWidget(pReset);
 		pConversationLayout->addLayout(pHeader);
+		m_return_screen = new QPushButton(tr("返回选股结果"), pConversation);
+		m_return_screen->hide();
+		pConversationLayout->addWidget(m_return_screen);
 
 		m_history = new QPlainTextEdit(pConversation);
 		m_history->setReadOnly(true);
@@ -113,6 +116,14 @@ public:
 		pScreenActions->addWidget(pWatchlist);
 		pScreenLayout->addLayout(pScreenActions);
 		m_results->addWidget(pScreenPage);
+		connect(m_return_screen, &QPushButton::clicked, this, [this, pScreenPage]()
+		{
+			m_results->setCurrentWidget(pScreenPage);
+		});
+		connect(m_results, &QStackedWidget::currentChanged, this, [this, pScreenPage](int)
+		{
+			m_return_screen->setVisible(m_screen.rows_size() > 0 && m_results->currentWidget() != pScreenPage);
+		});
 		connect(m_screen_table, &QTableWidget::itemSelectionChanged, this, [this, pOpenQuote, pWatchlist]()
 		{
 			bool selected = !m_screen_table->selectedItems().isEmpty();
@@ -153,7 +164,18 @@ public:
 		{
 			ClearConversation();
 		});
-		connect(m_send, &QPushButton::clicked, this, &CViewAI::Send);
+		connect(m_send, &QPushButton::clicked, this, [this]()
+		{
+			if (!m_pending)
+			{
+				Send();
+				return;
+			}
+			m_service->CancelPending();
+			m_pending = false;
+			m_history->appendPlainText(tr("已取消本次请求。"));
+			UpdateComposer();
+		});
 		connect(m_input, &QLineEdit::returnPressed, this, &CViewAI::Send);
 	}
 
@@ -283,6 +305,7 @@ private:
 		m_quote->clear();
 		m_draft.Clear();
 		m_screen.Clear();
+		m_return_screen->hide();
 		m_screen_table->setRowCount(0);
 		m_position_table->setRowCount(0);
 		m_position_info->clear();
@@ -295,7 +318,8 @@ private:
 	{
 		bool enabled = m_connected && !m_pending;
 		m_input->setEnabled(enabled);
-		m_send->setEnabled(enabled);
+		m_send->setEnabled(m_connected);
+		m_send->setText(m_pending ? tr("取消") : tr("发送"));
 		m_input->setPlaceholderText(!m_connected ? tr("交易服务未连接") :
 			(m_pending ? tr("正在处理…") : tr("输入问题，例如：贵州茅台现在多少钱？")));
 	}
@@ -334,7 +358,7 @@ private:
 		{
 			symbol.prepend(QString::fromStdString(security.name()) + ' ');
 		}
-		m_quote->setText(tr("行情详情\n\n证券  %1\n最新价  %2\n涨跌幅  %3\n数据时间  %4")
+		m_quote->setText(tr("行情详情 · HQMarket\n\n证券  %1\n最新价  %2\n涨跌幅  %3\n数据时间  %4")
 			.arg(symbol,
 				quote.has_last_price() ? QString::number(quote.last_price(), 'f', 2) : tr("暂无"),
 				quote.quote().has_change_percent() ? QString::number(quote.quote().change_percent(), 'f', 2) + '%' : tr("暂无"),
@@ -353,7 +377,7 @@ private:
 		{
 			return 0 < time ? QDateTime::fromMSecsSinceEpoch(time).toString("yyyy-MM-dd HH:mm:ss") : tr("暂无");
 		};
-		QString details = tr("账户 %1 · 持仓 %2 只 · 缺报价 %3 只\n市值 %4 元 · 浮动盈亏 %5 元\n持仓快照 %6 · 最早报价 %7")
+		QString details = tr("账户持仓 · HQMarket 估值\n账户 %1 · 持仓 %2 只 · 缺报价 %3 只\n市值 %4 元 · 浮动盈亏 %5 元\n持仓快照 %6 · 最早报价 %7")
 			.arg(QString::fromStdString(summary.account_label())).arg(summary.rows_size()).arg(summary.unpriced_count())
 			.arg(format(summary.has_market_value(), summary.market_value()), format(summary.has_profit_loss(), summary.profit_loss()),
 				timeText(result.data_time_ms()), timeText(summary.oldest_quote_time_ms()));
@@ -406,7 +430,7 @@ private:
 			details += tr(" · 按量比降序");
 		}
 		QString time = QDateTime::fromMSecsSinceEpoch(result.data_time_ms()).toString("yyyy-MM-dd HH:mm:ss");
-		m_screen_info->setText(tr("%1\n命中 %2 · 显示 %3 · 数据不足 %4 / %5 · %6")
+		m_screen_info->setText(tr("HQMarket 快照 · 可按序号追问，例如：查第 1 只的行情\n%1\n命中 %2 · 显示 %3 · 数据不足 %4 / %5 · %6")
 			.arg(details).arg(m_screen.match_count()).arg(m_screen.rows_size())
 			.arg(m_screen.missing_data_count()).arg(m_screen.universe_count()).arg(time));
 		m_screen_table->clearSelection();
@@ -434,16 +458,49 @@ private:
 		QString sell = "quantity" == value("sell_mode") ? tr("卖出 %1 股").arg(value("sell_value")) : tr("卖出全部持仓");
 		QString symbol = tr("%1 %2 %3").arg(QString::fromStdString(draft.security().name()),
 			QString::fromStdString(draft.security().code()), QString::fromStdString(draft.security().exchange())).trimmed();
-		m_draft_preview->setText(tr("双均线策略草稿\n\n证券  %1\nK 线周期  %2\n均线算法  %3\n短期均线  %4\n长期均线  %5\n上穿时买入  %6 股\n下穿时  %7")
-			.arg(symbol, "1d" == value("bar_period") ? tr("日线") : tr("一分钟"),
-				"ema" == value("ma_type") ? tr("EMA") : tr("SMA"), value("short_window"),
-				value("long_window"), value("buy_value"), sell));
+		auto threshold = [&value](const char* key, const char* mode)
+		{
+			return value(key) + (value(mode) == "percent" ? QStringLiteral("%") : tr(" 元"));
+		};
+		QString preview;
+		if (draft.strategy_type() == "dual_ma_cross")
+		{
+			preview = tr("双均线策略草稿\n\n证券  %1\nK 线周期  %2\n均线算法  %3\n短期均线  %4\n长期均线  %5\n上穿时买入  %6 股\n下穿时  %7")
+				.arg(symbol, "1d" == value("bar_period") ? tr("日线") : tr("一分钟"),
+					"ema" == value("ma_type") ? tr("EMA") : tr("SMA"), value("short_window"),
+					value("long_window"), value("buy_value"), sell);
+		}
+		else if (draft.strategy_type() == "price_breakout")
+		{
+			preview = tr("价格突破草稿\n\n证券  %1\n触发条件  %2 %3 元\n触发后  %4").arg(symbol,
+				value("direction") == "up" ? tr("向上突破") : tr("向下跌破"), value("trigger_price"),
+				value("action") == "buy" ? tr("买入 %1 股").arg(value("buy_value")) : sell);
+		}
+		else if (draft.strategy_type() == "trailing_take_profit")
+		{
+			preview = tr("移动止盈草稿\n\n证券  %1\n启动阈值  %2\n从高点回撤  %3\n触发后  %4").arg(symbol,
+				threshold("activation_value", "activation_mode"), threshold("drawdown_value", "drawdown_mode"), sell);
+		}
+		else if (draft.strategy_type() == "take_profit_stop_loss")
+		{
+			preview = tr("止盈止损草稿\n\n证券  %1\n止盈  %2\n止损  %3\n触发后  %4").arg(symbol,
+				value("take_profit_enabled") == "1" ? threshold("take_profit_value", "take_profit_mode") : tr("关闭"),
+				value("stop_loss_enabled") == "1" ? threshold("stop_loss_value", "stop_loss_mode") : tr("关闭"), sell);
+		}
+		else
+		{
+			m_history->appendPlainText(tr("无法识别策略类型，请重新生成草稿。"));
+			m_results->setCurrentIndex(0);
+			return;
+		}
+		m_draft_preview->setText(preview + tr("\n\n草稿未启用。请在编辑器中选择账户并核对参数。"));
 		m_results->setCurrentWidget(m_draft_preview->parentWidget());
 	}
 
 	_TyOpenDraftHandler m_open_draft;
 	_TyStockHandler m_open_stock;
 	_TyStockHandler m_add_stock;
+	QPushButton* m_return_screen{ nullptr };
 	QLabel* m_screen_info{ nullptr };
 	QTableWidget* m_screen_table{ nullptr };
 	request::ai::StockList m_screen;
