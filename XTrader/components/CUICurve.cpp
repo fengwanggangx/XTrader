@@ -99,8 +99,20 @@ namespace
 		}
 	}
 
-	int SessionMinute(const QTime& time)
+	int SessionMinute(const QTime& time, bool hk)
 	{
+		if (hk)
+		{
+			if (QTime(9, 30) <= time && time <= QTime(12, 0))
+			{
+				return (std::min)(149, QTime(9, 30).secsTo(time) / 60);
+			}
+			if (QTime(13, 0) <= time && time <= QTime(16, 0))
+			{
+				return 150 + (std::min)(179, QTime(13, 0).secsTo(time) / 60);
+			}
+			return -1;
+		}
 		if ((QTime(9, 30) <= time) && (QTime(11, 30) >= time))
 		{
 			return (std::min)(119, QTime(9, 30).secsTo(time) / 60);
@@ -246,7 +258,7 @@ namespace
 					}
 					else if (!previousDate.isValid())
 					{
-						fPreviousClose = bar.m_fOpen;
+						fPreviousClose = bIntraday ? bar.m_fClose : bar.m_fOpen;
 					}
 				}
 				double fComparison = bIntraday ? fPreviousClose : bar.m_fOpen;
@@ -502,6 +514,11 @@ int CUICurve::AvailableTradingDays() const
 	return nDays;
 }
 
+void CUICurve::SetHongKong(bool enabled)
+{
+	m_hong_kong = enabled;
+}
+
 void CUICurve::SetReferencePrice(double fPrice)
 {
 	m_fReferencePrice = fPrice;
@@ -516,9 +533,9 @@ void CUICurve::SetBars(const std::vector<CMarketBar>& bars)
 	std::shared_ptr<std::vector<CMarketBar>> values = std::make_shared<std::vector<CMarketBar>>(bars);
 	if ((CurveMode::Intraday == m_mode) || IsMinuteCurveMode(m_mode))
 	{
-		values->erase(std::remove_if(values->begin(), values->end(), [](const CMarketBar& bar)
+		values->erase(std::remove_if(values->begin(), values->end(), [this](const CMarketBar& bar)
 		{
-			return 0 > SessionMinute(BarDateTime(bar).time());
+			return 0 > SessionMinute(BarDateTime(bar).time(), m_hong_kong);
 		}),
 			values->end());
 	}
@@ -833,7 +850,7 @@ void CUICurve::Refresh()
 			fWeightedValue = 0.0;
 			fTotalVolume = 0.0;
 		}
-		fWeightedValue += bar.m_fClose * static_cast<double>(bar.m_nVolume);
+		fWeightedValue += bIntraday && m_hong_kong && 0 < bar.m_nTurnover ? static_cast<double>(bar.m_nTurnover) / 100.0 : bar.m_fClose * static_cast<double>(bar.m_nVolume);
 		fTotalVolume += static_cast<double>(bar.m_nVolume);
 		pricePoints.emplace_back(static_cast<double>(nIndex), bar.m_fClose);
 		averagePoints.emplace_back(static_cast<double>(nIndex), 0.0 < fTotalVolume ? fWeightedValue / fTotalVolume : bar.m_fClose);
@@ -855,6 +872,15 @@ void CUICurve::Refresh()
 	{
 		QTime times[] = { QTime(9, 30), QTime(10, 30), QTime(13, 0), QTime(14, 0), QTime(15, 0) };
 		QString labels[] = { "09:30", "10:30", "11:30", "14:00", "15:00" };
+		if (m_hong_kong)
+		{
+			times[2] = QTime(12, 0);
+			times[3] = QTime(14, 30);
+			times[4] = QTime(16, 0);
+			labels[2] = "12:00";
+			labels[3] = "14:30";
+			labels[4] = "16:00";
+		}
 		for (int nTarget = 0; 5 > nTarget; ++nTarget)
 		{
 			int nBestIndex = -1;
@@ -926,13 +952,12 @@ void CUICurve::Refresh()
 		m_pVolumePlot->setAxisScale(QwtAxis::YLeft, 0.0, fMaximumVolume, fVolumeStep);
 		if (bIntraday)
 		{
-			double fReference = 0.0 < m_fReferencePrice ? m_fReferencePrice : bars->front().m_fOpen;
+			double fReference = 0.0 < m_fReferencePrice ? m_fReferencePrice : bars->front().m_fClose;
 			static_cast<CPriceScaleDraw*>(m_pPricePlot->axisScaleDraw(QwtAxis::YLeft))->SetReferencePrice(fReference, true);
 			double fDifference = 0.01;
 			for (const CMarketBar& bar : *bars)
 			{
-				fDifference = (std::max)(fDifference, std::abs(bar.m_fHigh - fReference));
-				fDifference = (std::max)(fDifference, std::abs(bar.m_fLow - fReference));
+				fDifference = (std::max)(fDifference, std::abs(bar.m_fClose - fReference));
 			}
 			fDifference *= 1.08;
 			m_pPricePlot->setAxisScale(QwtAxis::YLeft, fReference - fDifference, fReference + fDifference);
@@ -1074,7 +1099,7 @@ std::shared_ptr<const std::vector<CMarketBar>> CUICurve::AggregateMinuteBars(int
 	for (const CMarketBar& bar : *m_bars)
 	{
 		QDateTime dateTime = BarDateTime(bar);
-		int nMinute = SessionMinute(dateTime.time());
+		int nMinute = SessionMinute(dateTime.time(), m_hong_kong);
 		if (0 > nMinute)
 		{
 			continue;

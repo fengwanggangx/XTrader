@@ -59,7 +59,8 @@ enum class Channel
 	trade,
 	bar_1m,
 	bar_1d,
-	market_status
+	market_status,
+	intraday
 };
 
 enum class MarketState

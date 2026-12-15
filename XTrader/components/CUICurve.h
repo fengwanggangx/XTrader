@@ -44,6 +44,7 @@ public:
 	bool IsMinuteMode() const noexcept;
 	void SetIntradayDays(int nDays);
 	int AvailableTradingDays() const;
+	void SetHongKong(bool enabled);
 	void SetReferencePrice(double fPrice);
 	void SetBars(const std::vector<CMarketBar>& bars);
 	void Clear();
@@ -71,6 +72,7 @@ private:
 	bool m_bSynchronizingScale{ false };
 	CurveMode m_mode{ CurveMode::Day };
 	int m_nIntradayDays{ 1 };
+	bool m_hong_kong{ false };
 	double m_fReferencePrice{ 0.0 };
 	std::shared_ptr<const std::vector<CMarketBar>> m_bars;
 	std::shared_ptr<const std::vector<CMarketBar>> m_hoverBars;

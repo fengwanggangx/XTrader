@@ -74,7 +74,7 @@ public:
 	bool SubscribeDepth(const CSecurity& info);
 	bool UnsubscribeDepth(const CSecurity& info);
 
-	bool QueryHistory(const CSecurity& info, MarketBarPeriod period, std::int64_t nBeginTime, std::int64_t nEndTime, _TyRequestId* requestId = nullptr);
+	bool QueryHistory(const CSecurity& info, MarketBarPeriod period, std::int64_t nBeginTime, std::int64_t nEndTime, _TyRequestId* requestId = nullptr, int tradingDays = 0);
 	bool QuerySecurities();
 	bool QueryMarketOverview();
 	bool QuerySectors(SectorType type);

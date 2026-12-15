@@ -52,7 +52,7 @@ namespace
 		}
 	}
 
-	bool IsTradingTime(const QDateTime& value)
+	bool IsTradingTime(const QDateTime& value, bool hk)
 	{
 		int nDay = value.date().dayOfWeek();
 		if ((Qt::Saturday == nDay) || (Qt::Sunday == nDay))
@@ -60,7 +60,7 @@ namespace
 			return false;
 		}
 		QTime time = value.time();
-		return ((QTime(9, 30) <= time) && (QTime(11, 30) >= time)) || ((QTime(13, 0) <= time) && (QTime(15, 0) >= time));
+		return ((QTime(9, 30) <= time) && ((hk ? QTime(12, 1) : QTime(11, 31)) >= time)) || ((QTime(13, 0) <= time) && ((hk ? QTime(16, 1) : QTime(15, 1)) >= time));
 	}
 
 } // namespace
@@ -367,6 +367,10 @@ void CMarketPageController::SetIntradayDays(int nDays)
 	if (nullptr != m_intraday)
 	{
 		m_intraday->SetIntradayDays(m_nIntradayDays);
+		if (m_intraday->AvailableTradingDays() < m_nIntradayDays)
+		{
+			RequestIntraday(false);
+		}
 		UpdateIntradayState();
 	}
 }
@@ -476,6 +480,7 @@ void CMarketPageController::BindService()
 				else if (nullptr != safeThis->m_chartState)
 				{
 					safeThis->SetChartState("连接不可用", QString::fromStdString(strMessage));
+					safeThis->m_intraday_request_id = 0;
 					safeThis->m_minuteRequestId = 0;
 					safeThis->m_dayRequestId = 0;
 					safeThis->m_intraday->Clear();
@@ -652,6 +657,8 @@ void CMarketPageController::RefreshSelection()
 		SetChartState(m_pServices->m_login.IsAuthenticated() ? "暂无证券数据" : "连接不可用");
 		m_intraday->Clear();
 		m_candles->Clear();
+		m_intraday_points.clear();
+		m_intraday_request_id = 0;
 		m_minuteBars.clear();
 		m_dayBars.clear();
 		m_minuteRequestId = 0;
@@ -685,6 +692,12 @@ void CMarketPageController::RefreshSelection()
 		return;
 	}
 	m_selectedSecurity = security.String();
+	m_intraday->SetHongKong(Exchange::hkex == security.m_hq);
+	m_candles->SetHongKong(Exchange::hkex == security.m_hq);
+	m_intraday->Clear();
+	m_candles->Clear();
+	m_intraday_points.clear();
+	m_intraday_request_id = 0;
 	m_minuteBars.clear();
 	m_dayBars.clear();
 	m_minuteRequestId = 0;
@@ -701,18 +714,19 @@ void CMarketPageController::RequestHistory(CurveMode mode)
 	{
 		return;
 	}
-	bool bMinute = (CurveMode::Intraday == mode) || (CurveMode::Minute5 == mode) || (CurveMode::Minute15 == mode) || (CurveMode::Minute30 == mode) || (CurveMode::Minute60 == mode);
-	CUICurve* curve = bMinute ? m_intraday : m_candles;
-	if (CurveMode::Intraday != mode)
+	if (CurveMode::Intraday == mode)
 	{
-		curve = m_candles;
+		RequestIntraday(false);
+		return;
 	}
+	CUICurve* curve = m_candles;
 	if (nullptr == curve)
 	{
 		return;
 	}
+	curve->Clear();
 	curve->SetMode(mode);
-	if (bMinute)
+	if (curve->IsMinuteMode())
 	{
 		if (!m_minuteBars.empty())
 		{
@@ -727,8 +741,10 @@ void CMarketPageController::RequestHistory(CurveMode mode)
 		curve->SetBars(m_dayBars);
 		return;
 	}
-	curve->Clear();
-	m_dayRequestId = 0;
+	if (0 != m_dayRequestId)
+	{
+		return;
+	}
 	QDateTime now = QDateTime::currentDateTime();
 	std::int64_t nBegin = now.addYears(-10).toMSecsSinceEpoch();
 	if (!m_pServices->m_hq.QueryHistory(security, MarketBarPeriod::Day, nBegin, now.toMSecsSinceEpoch(), &m_dayRequestId))
@@ -752,37 +768,48 @@ void CMarketPageController::RequestMinuteHistory(bool bIncremental)
 	std::int64_t nBegin = now.addDays(-21).toMSecsSinceEpoch();
 	if (bIncremental && !m_minuteBars.empty())
 	{
-		nBegin = m_minuteBars.back().m_nBeginTime + 1;
+		nBegin = m_minuteBars.back().m_nBeginTime;
 	}
-	m_bMinuteIncrementalRequest = bIncremental;
 	if (!m_pServices->m_hq.QueryHistory(security, MarketBarPeriod::Minute, nBegin, now.toMSecsSinceEpoch(), &m_minuteRequestId))
 	{
 		m_minuteRequestId = 0;
-		m_bMinuteIncrementalRequest = false;
 		SetChartState("历史查询未发送，请检查连接");
+	}
+}
+
+void CMarketPageController::RequestIntraday(bool incremental)
+{
+	if (0 != m_intraday_request_id || m_selectedSecurity.empty())
+	{
+		return;
+	}
+	CSecurity security = GetSecurity(m_table->SelectedRowId());
+	if (!security.IsValid())
+	{
+		return;
+	}
+	QDateTime now = QDateTime::currentDateTime();
+	bool refresh = incremental && !m_intraday_points.empty();
+	std::int64_t begin = refresh ? m_intraday_points.back().m_nBeginTime : now.addDays(-21).toMSecsSinceEpoch();
+	m_requested_days = m_nIntradayDays;
+	if (!m_pServices->m_hq.QueryHistory(security, MarketBarPeriod::Intraday, begin, now.toMSecsSinceEpoch(), &m_intraday_request_id, refresh ? 1 : m_requested_days))
+	{
+		m_intraday_request_id = 0;
+		SetChartState("分时查询未发送，请检查连接");
 	}
 }
 
 void CMarketPageController::RefreshMinuteHistory()
 {
-	if ((nullptr == m_table) || !m_table->isVisible() || m_selectedSecurity.empty() || !IsTradingTime(QDateTime::currentDateTime()))
+	if ((nullptr == m_table) || !m_table->isVisible() || m_selectedSecurity.empty() || !IsTradingTime(QDateTime::currentDateTime(), Exchange::hkex == GetSecurity(m_table->SelectedRowId()).m_hq))
 	{
 		return;
 	}
-	RequestMinuteHistory(true);
-}
-
-void CMarketPageController::UpdateMinuteCharts()
-{
-	if (nullptr != m_intraday)
+	RequestIntraday(true);
+	if (m_candles->IsMinuteMode())
 	{
-		m_intraday->SetBars(m_minuteBars);
+		RequestMinuteHistory(true);
 	}
-	if ((nullptr != m_candles) && m_candles->IsMinuteMode())
-	{
-		m_candles->SetBars(m_minuteBars);
-	}
-	UpdateIntradayState();
 }
 
 void CMarketPageController::UpdateIntradayState()
@@ -806,46 +833,43 @@ void CMarketPageController::HandleHistory(std::uint64_t nId, const std::string& 
 	{
 		return;
 	}
-	bool bMinute = MarketBarPeriod::Minute == period;
-	if ((0 == nId) || (nId != (bMinute ? m_minuteRequestId : m_dayRequestId)))
+	bool intraday = MarketBarPeriod::Intraday == period;
+	bool minute = MarketBarPeriod::Minute == period;
+	std::uint64_t& pending = intraday ? m_intraday_request_id : (minute ? m_minuteRequestId : m_dayRequestId);
+	if (0 == nId || pending != nId)
 	{
 		return;
 	}
-	CUICurve* curve = bMinute ? m_intraday : m_candles;
+	pending = 0;
 	if (!strError.empty())
 	{
-		bool bIncremental = bMinute && m_bMinuteIncrementalRequest;
-		if (!bIncremental)
+		if (intraday || minute == m_candles->IsMinuteMode())
 		{
-			curve->Clear();
-		}
-		if (bMinute)
-		{
-			m_minuteRequestId = 0;
-			m_bMinuteIncrementalRequest = false;
-			SetChartState(bIncremental ? "分时自动更新失败" : "分时行情加载失败", QString::fromStdString(strError));
-		}
-		else
-		{
-			m_dayRequestId = 0;
-			SetChartState("K线行情加载失败", QString::fromStdString(strError));
+			SetChartState(intraday ? "分时行情加载失败" : "K线行情加载失败", QString::fromStdString(strError));
 		}
 		return;
 	}
-	if (bMinute)
+	if (intraday)
+	{
+		MergeBars(m_intraday_points, bars);
+		m_intraday->SetBars(m_intraday_points);
+		UpdateIntradayState();
+		if (m_requested_days < m_nIntradayDays && m_intraday->AvailableTradingDays() < m_nIntradayDays)
+		{
+			RequestIntraday(false);
+		}
+		return;
+	}
+	if (minute)
 	{
 		MergeBars(m_minuteBars, bars);
-		m_minuteRequestId = 0;
-		m_bMinuteIncrementalRequest = false;
-		UpdateMinuteCharts();
 	}
 	else
 	{
 		m_dayBars = bars;
-		m_dayRequestId = 0;
-		if (!m_candles->IsMinuteMode())
-		{
-			m_candles->SetBars(m_dayBars);
-		}
+	}
+	if (minute == m_candles->IsMinuteMode())
+	{
+		m_candles->SetBars(minute ? m_minuteBars : m_dayBars);
 	}
 }

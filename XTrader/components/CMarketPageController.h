@@ -51,7 +51,7 @@ private:
 	void RefreshSelection();
 	void RequestMinuteHistory(bool bIncremental);
 	void RefreshMinuteHistory();
-	void UpdateMinuteCharts();
+	void RequestIntraday(bool incremental);
 	void UpdateIntradayState();
 	void SetChartState(const QString& text, const QString& detail = {});
 	void HandleHistory(std::uint64_t nRequestId, const std::string& strSecurity, MarketBarPeriod period, const std::vector<CMarketBar>& bars, const std::string& strError);
@@ -75,13 +75,15 @@ private:
 	std::uint64_t m_quoteTableToken{ 0 };
 	std::shared_ptr<class CQuoteTableUpdateState> m_quoteUpdateState;
 	std::uint64_t m_historyToken{ 0 };
+	std::uint64_t m_intraday_request_id{ 0 };
+	std::vector<CMarketBar> m_intraday_points;
 	std::uint64_t m_minuteRequestId{ 0 };
 	std::uint64_t m_dayRequestId{ 0 };
 	std::vector<CMarketBar> m_minuteBars;
 	std::vector<CMarketBar> m_dayBars;
 	QTimer* m_pHistoryTimer{ nullptr };
 	int m_nIntradayDays{ 1 };
-	bool m_bMinuteIncrementalRequest{ false };
+	int m_requested_days{ 0 };
 
 private:
 	CTraderServices* m_pServices{ nullptr };

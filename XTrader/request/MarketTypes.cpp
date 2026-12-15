@@ -49,6 +49,8 @@ std::string GetChannelString(Channel channel)
 		return "bar_1m";
 	case Channel::bar_1d:
 		return "bar_1d";
+	case Channel::intraday:
+		return "intraday";
 	case Channel::market_status:
 		return "market_status";
 	default:
@@ -149,6 +151,10 @@ Channel ParseChannel(const std::string& strChannel)
 	if ("bar_1d" == strChannel)
 	{
 		return Channel::bar_1d;
+	}
+	if ("intraday" == strChannel)
+	{
+		return Channel::intraday;
 	}
 	if ("market_status" == strChannel)
 	{

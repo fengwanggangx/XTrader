@@ -18,6 +18,14 @@ namespace
 
 int main()
 {
+	CRequest chart = request::QueryMarketBars(CSecurity("00002", Exchange::hkex), GetChannelString(Channel::intraday), 1797292800000, 1797321600000);
+	chart.SetExtraData("trading_days", "6");
+	CRequest chartCopy;
+	std::string chartWire;
+	if (!Check(chart.Serialize(&chartWire) && chartCopy.Deserialize(chartWire) && _TyRequest::MARKET_BARS_QUERY == chartCopy.GetType() && "00002.HKEX" == chartCopy.GetExtraData("security") && Channel::intraday == ParseChannel(chartCopy.GetExtraData("channel")) && "6" == chartCopy.GetExtraData("trading_days"), "HK intraday request"))
+	{
+		return 1;
+	}
 	trader::AIConversation context;
 	request::ai::ChatResponse reply;
 	reply.set_conversation_id("first");

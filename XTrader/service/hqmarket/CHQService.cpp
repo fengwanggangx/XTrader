@@ -14,6 +14,10 @@ namespace
 {
 	std::string ChannelName(MarketBarPeriod period)
 	{
+		if (MarketBarPeriod::Intraday == period)
+		{
+			return GetChannelString(Channel::intraday);
+		}
 		return MarketBarPeriod::Minute == period ? "bar_1m" : "bar_1d";
 	}
 
@@ -440,9 +444,13 @@ bool CHQService::UnsubscribeDepth(const CSecurity& info)
 	return Unsubscribe("depth:" + strSecurity, parameters);
 }
 
-bool CHQService::QueryHistory(const CSecurity& info, MarketBarPeriod period, std::int64_t nBeginTime, std::int64_t nEndTime, _TyRequestId* requestId)
+bool CHQService::QueryHistory(const CSecurity& info, MarketBarPeriod period, std::int64_t nBeginTime, std::int64_t nEndTime, _TyRequestId* requestId, int tradingDays)
 {
 	CRequest request = request::QueryMarketBars(info, ChannelName(period), nBeginTime, nEndTime);
+	if (MarketBarPeriod::Intraday == period && 0 < tradingDays)
+	{
+		request.SetExtraData("trading_days", std::to_string(tradingDays));
+	}
 	if (nullptr != requestId)
 	{
 		*requestId = request.GetId();
@@ -1075,8 +1083,8 @@ bool CHQService::OnHistoryReply(const CRequest& req)
 	else
 	{
 		const _TyQueryResponse& data = message.query_response();
-		MarketBarPeriod period = hqmarket::market::v1::CHANNEL_BAR_1M == data.channel() ? MarketBarPeriod::Minute : MarketBarPeriod::Day;
-		if ((ev.m_strSecurity != SecurityName(data.security())) || (ev.m_period != period))
+		Channel channel = static_cast<Channel>(data.channel());
+		if ((ev.m_strSecurity != SecurityName(data.security())) || (ChannelName(ev.m_period) != GetChannelString(channel)))
 		{
 			ev.m_strError = "历史行情响应与请求不匹配";
 		}

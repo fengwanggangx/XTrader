@@ -46,7 +46,8 @@ enum class MarketQuoteColumn : _TyDataColumnId
 enum class MarketBarPeriod
 {
 	Minute,
-	Day
+	Day,
+	Intraday
 };
 
 // 盘口中的单档价格和数量
