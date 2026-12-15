@@ -24,7 +24,7 @@
 #include "ui_CStrategyEditDialog.h"
 
 #include <QHeaderView>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include "CTableData.h"
 
 namespace
@@ -456,7 +456,7 @@ void CStrategyEditDialog::OnAccept()
 		if (key.isEmpty() || value.isEmpty() || keys.contains(key))
 		{
 			m_ui->parameterTable->SelectRowId(row.m_id);
-			QMessageBox::warning(this, "参数校验", "参数名称和值不能为空，名称不能重复");
+			CMessageDialog::Show(this, "参数名称和值不能为空，名称不能重复", "参数校验");
 			return;
 		}
 		keys.insert(key);
@@ -468,14 +468,14 @@ void CStrategyEditDialog::OnAccept()
 		if (subscriptions.contains(key))
 		{
 			m_ui->subscriptionTable->SelectRowId(row.m_id);
-			QMessageBox::warning(this, "标的校验", "已添加该股票");
+			CMessageDialog::Show(this, "已添加该股票", "标的校验");
 			return;
 		}
 		subscriptions.insert(key);
 		if (QString::fromStdString(std::get<std::string>(row.m_values[0])).trimmed().isEmpty())
 		{
 			m_ui->subscriptionTable->SelectRowId(row.m_id);
-			QMessageBox::warning(this, "参数校验", "订阅证券代码不能为空");
+			CMessageDialog::Show(this, "订阅证券代码不能为空", "参数校验");
 			return;
 		}
 	}
@@ -491,13 +491,13 @@ void CStrategyEditDialog::OnAccept()
 	}
 	if (!accountAvailable)
 	{
-		QMessageBox::warning(this, "交易账户不可用", "请在交易账户页登录账户；修改时可保留已有的离线账户绑定");
+		CMessageDialog::Show(this, "请在交易账户页登录账户；修改时可保留已有的离线账户绑定", "交易账户不可用");
 		return;
 	}
 	std::string error;
 	if (!CStrategyService::ValidateStrategy(strategy, error))
 	{
-		QMessageBox::warning(this, "参数校验", QString::fromStdString(error));
+		CMessageDialog::Show(this, QString::fromStdString(error), "参数校验");
 		return;
 	}
 	accept();

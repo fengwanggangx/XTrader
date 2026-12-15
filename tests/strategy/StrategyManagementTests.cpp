@@ -19,7 +19,7 @@ namespace net
 #include <QApplication>
 #include <QComboBox>
 #include <QLineEdit>
-#include <QMessageBox>
+#include "components/CMessageDialog.h"
 #include "components/CUITable.h"
 #include "components/CKeyboardSprite.h"
 #include <QKeyEvent>
@@ -112,7 +112,7 @@ namespace
 		{
 			for (QWidget* widget : QApplication::topLevelWidgets())
 			{
-				QMessageBox* message = qobject_cast<QMessageBox*>(widget);
+				CMessageDialog* message = dynamic_cast<CMessageDialog*>(widget);
 				if (nullptr != message)
 				{
 					message->accept();
@@ -251,6 +251,19 @@ public:
 		page.m_accountTableView->setSortingEnabled(true);
 		page.m_accountTableView->sortByColumn(2, Qt::DescendingOrder);
 		page.m_accountTableView->SelectRowId(secondId);
+		QTimer::singleShot(0, []()
+		{
+			QWidget* dialog = QApplication::activeModalWidget();
+			Check(nullptr != dialog, "Missing trade account password dialog");
+			QLineEdit* account = dialog->findChild<QLineEdit*>("accountEdit");
+			QLineEdit* password = dialog->findChild<QLineEdit*>("passwordEdit");
+			QPushButton* submit = dialog->findChild<QPushButton*>("loginButton");
+			Check(nullptr != account && !account->isEnabled() && "000123" == account->text(), "Unexpected login account");
+			Check(nullptr != password && password->isEnabled() && QLineEdit::Password == password->echoMode(), "Missing password input");
+			Check(nullptr != submit, "Missing login button");
+			password->setText("test-password");
+			submit->click();
+		});
 		page.m_accountTableView->TriggerAction(page.m_accountTableView->model()->index(page.m_accountTableView->currentIndex().row(), 6), "login");
 		_TyAccountIndex sent;
 		Check(ReadAccountIdentity(Last(_TyRequest::TRADE_ACCOUNT_LOGIN), sent) && sent == AccountIndex(second), "Sorted account action used wrong broker");
@@ -330,10 +343,10 @@ public:
 			page.RefreshRows();
 			for (QWidget* widget : QApplication::topLevelWidgets())
 			{
-				QMessageBox* question = qobject_cast<QMessageBox*>(widget);
+				CMessageDialog* question = dynamic_cast<CMessageDialog*>(widget);
 				if (nullptr != question)
 				{
-					question->done(QMessageBox::Yes);
+					question->accept();
 				}
 			}
 		});
@@ -587,10 +600,10 @@ int main(int argc, char** argv)
 		QApplication::processEvents();
 		for (QWidget* widget : QApplication::topLevelWidgets())
 		{
-			QMessageBox* question = qobject_cast<QMessageBox*>(widget);
+			CMessageDialog* question = dynamic_cast<CMessageDialog*>(widget);
 			if (nullptr != question)
 			{
-				question->done(QMessageBox::Yes);
+				question->accept();
 			}
 		}
 		CloseWarning();

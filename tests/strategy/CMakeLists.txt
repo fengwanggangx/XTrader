@@ -3,6 +3,7 @@ project(StrategyManagementTests LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../../XTrader/components")
 find_package(Qt6 REQUIRED COMPONENTS Widgets Svg)
 set(taskRoot "${CMAKE_CURRENT_SOURCE_DIR}/../../XTrader")
@@ -10,6 +11,8 @@ add_executable(StrategyManagementTests StrategyManagementTests.cpp
  "${taskRoot}/components/CKeyboardSprite.cpp"
  "${taskRoot}/components/CKeyboardSprite.h"
  "${taskRoot}/components/CViewTradeAccounts.cpp"
+ "${taskRoot}/components/CMessageDialog.cpp"
+ "${taskRoot}/Resource.qrc"
  "${taskRoot}/components/CTradeAccountLoginDialog.cpp"
  "${taskRoot}/components/CTradeAccountInfoDialog.cpp"
  "${taskRoot}/components/CUIStyle.cpp"
@@ -38,6 +41,8 @@ add_test(NAME StrategyManagementTests COMMAND StrategyManagementTests)
 set_tests_properties(StrategyManagementTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_executable(FourStrategyUiTests FourStrategyUiTests.cpp
+ "${taskRoot}/components/CMessageDialog.cpp"
+ "${taskRoot}/Resource.qrc"
  "${taskRoot}/service/ai/CAIService.cpp"
  "${taskRoot}/components/CUIStyle.cpp"
  "${taskRoot}/components/CUITable.cpp" "${taskRoot}/components/CUITable.h"

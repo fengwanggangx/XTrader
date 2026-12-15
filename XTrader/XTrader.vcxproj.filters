@@ -109,6 +109,7 @@
     <ClCompile Include="components\CServerSiteDialog.cpp">
       <Filter>Source Files\components</Filter>
     </ClCompile>
+    <ClCompile Include="components\CMessageDialog.cpp"><Filter>Source Files\components</Filter></ClCompile>
     <ClCompile Include="components\CTradeAccountLoginDialog.cpp"><Filter>Source Files\components</Filter></ClCompile>
     <ClCompile Include="components\CTradeAccountInfoDialog.cpp"><Filter>Source Files\components</Filter></ClCompile>
     <ClCompile Include="components\CServerSettingsDialog.cpp">
@@ -354,6 +355,7 @@
     <QtUic Include="components\CServerSiteDialog.ui">
       <Filter>Form Files\components</Filter>
     </QtUic>
+    <QtUic Include="components\CMessageDialog.ui"><Filter>Form Files\components</Filter></QtUic>
     <QtUic Include="components\CTradeAccountLoginDialog.ui"><Filter>Form Files\components</Filter></QtUic>
     <QtUic Include="components\CTradeAccountInfoDialog.ui"><Filter>Form Files\components</Filter></QtUic>
     <QtUic Include="components\CServerSettingsDialog.ui">
@@ -577,6 +579,7 @@
       <Filter>Source Files\system</Filter>
     </ClInclude>
     <ClInclude Include="components\CSinglePixelBorder.h"><Filter>Source Files\components</Filter></ClInclude>
+    <ClInclude Include="components\CMessageDialog.h"><Filter>Source Files\components</Filter></ClInclude>
     <ClInclude Include="components\CTradeAccountLoginDialog.h"><Filter>Source Files\components</Filter></ClInclude>
     <ClInclude Include="components\CTradeAccountInfoDialog.h"><Filter>Source Files\components</Filter></ClInclude>
     <ClInclude Include="components\CServerSettingsDialog.h">

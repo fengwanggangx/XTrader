@@ -12,7 +12,7 @@
 #include <QTabWidget>
 
 #include <QHeaderView>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QMetaObject>
 #include <QPointer>
 #include <QStringList>
@@ -710,7 +710,7 @@ void CViewStrategySettings::OpenDraft(const request::ai::StrategyDraft& draft)
 		(("SSE" != draft.security().exchange()) && ("SZSE" != draft.security().exchange())) ||
 		!strategy::CSettings::Read(draft.strategy_type(), parameters, settings, error))
 	{
-		QMessageBox::warning(this, "无效策略草稿", error.empty() ? tr("策略草稿包含无效的证券或策略类型。") : QString::fromStdString(error));
+		CMessageDialog::Show(this, error.empty() ? tr("策略草稿包含无效的证券或策略类型。") : QString::fromStdString(error), "无效策略草稿");
 		return;
 	}
 
@@ -749,7 +749,7 @@ void CViewStrategySettings::EditStrategy(bool bNew, const request::StrategyInfo*
 		}
 		if (!m_pServices->m_strategy.CanModifyStrategy(m_strategies[nRow].strategy_id()))
 		{
-			QMessageBox::warning(this, "无法修改", "请先停止策略、处理活跃委托，并等待状态刷新");
+			CMessageDialog::Show(this, "请先停止策略、处理活跃委托，并等待状态刷新", "无法修改");
 			return;
 		}
 		dialog.SetStrategy(m_strategies[nRow]);
@@ -765,7 +765,7 @@ void CViewStrategySettings::EditStrategy(bool bNew, const request::StrategyInfo*
 	}
 	if (!m_pServices->m_strategy.IsAuthenticated() || (generation != m_pServices->m_strategy.GetGeneration()))
 	{
-		QMessageBox::warning(this, "配置已变化", "连接或配置已变化，请刷新后重新编辑");
+		CMessageDialog::Show(this, "连接或配置已变化，请刷新后重新编辑", "配置已变化");
 		return;
 	}
 	request::StrategyInfo strategy = dialog.GetStrategy();
@@ -774,7 +774,7 @@ void CViewStrategySettings::EditStrategy(bool bNew, const request::StrategyInfo*
 			 : m_pServices->m_strategy.ModifyStrategy(strategy);
 	if (0 == requestId)
 	{
-		QMessageBox::warning(this, "请求未发送", "请检查连接及策略配置");
+		CMessageDialog::Show(this, "请检查连接及策略配置", "请求未发送");
 	}
 	else
 	{
@@ -794,25 +794,20 @@ void CViewStrategySettings::DeleteStrategy()
 	}
 	request::StrategyInfo strategy = m_strategies[row];
 	std::uint64_t generation = m_pServices->m_strategy.GetGeneration();
-	if (QMessageBox::Yes !=
-		QMessageBox::question(
-			this, "删除策略",
-			"确定删除策略“" + QString::fromStdString(strategy.strategy_name()) +
-				"”？",
-			QMessageBox::Yes | QMessageBox::No, QMessageBox::No))
+	if (!CMessageDialog::Show(this, "确定删除策略“" + QString::fromStdString(strategy.strategy_name()) + "”？", "删除策略", CMessageDialog::Mode::Confirm))
 	{
 		return;
 	}
 	request::StrategyInfo current;
 	if (!m_pServices->m_strategy.IsAuthenticated() || !m_pServices->m_strategy.IsCacheValid() || (generation != m_pServices->m_strategy.GetGeneration()) || !m_pServices->m_strategy.FindStrategy(strategy.strategy_id(), current))
 	{
-		QMessageBox::warning(this, "配置已变化", "策略配置已变化，请刷新后重试");
+		CMessageDialog::Show(this, "策略配置已变化，请刷新后重试", "配置已变化");
 		return;
 	}
 	std::uint64_t requestId = m_pServices->m_strategy.DeleteStrategy(strategy.strategy_id());
 	if (0 == requestId)
 	{
-		QMessageBox::warning(this, "请求未发送", "请检查连接状态");
+		CMessageDialog::Show(this, "请检查连接状态", "请求未发送");
 		return;
 	}
 	m_pendingOperations.emplace(requestId, "删除");
@@ -832,7 +827,7 @@ void CViewStrategySettings::ControlStrategy(_TyRequest type)
 		type, m_strategies[row].strategy_id());
 	if (0 == requestId)
 	{
-		QMessageBox::warning(this, "请求未发送", "请检查连接和策略状态");
+		CMessageDialog::Show(this, "请检查连接和策略状态", "请求未发送");
 		return;
 	}
 	m_pendingOperations.emplace(
@@ -862,7 +857,7 @@ void CViewStrategySettings::HandleOperation(
 	{
 		QString error = QString::fromStdString(result.m_error);
 		m_ui->strategyCountHint->setText(action + "失败：" + error);
-		QMessageBox::warning(this, action + "失败", error);
+		CMessageDialog::Show(this, error, action + "失败");
 	}
 	RefreshConnection();
 }

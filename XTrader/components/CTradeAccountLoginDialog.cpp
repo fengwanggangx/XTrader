@@ -43,6 +43,7 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(QWidget* parent)
 	m_ui->titleFrame->installEventFilter(this);
 	m_ui->titleLabel->installEventFilter(this);
 	connect(m_ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
+	setProperty("standardDialog", true);
 	UIStyle::Apply(*this, ":/styles/trade-account-login.qss");
 	// Only the device-pixel overlay draws borders; disable native frames.
 	m_ui->accountEdit->setFrame(false);

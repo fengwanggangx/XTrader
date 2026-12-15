@@ -1,60 +1,63 @@
-QDialog#CTradeAccountLoginDialog { background: #ffffff; color: #162033; font-size: 14px; border: 1px solid #cbd7e8; border-radius: 0px; outline: none; }
-QDialog#CTradeAccountLoginDialog, QDialog#CTradeAccountLoginDialog QWidget { font-family: "Microsoft YaHei"; font-weight: normal; }
-QDialog#CTradeAccountLoginDialog QLabel { color: #162033; background: transparent; }
-QDialog#CTradeAccountLoginDialog QComboBox, QDialog#CTradeAccountLoginDialog QLineEdit { color: #162033; background: #ffffff; border: 1px solid #cbd7e8; border-radius: 0px; padding: 0px 6px; selection-background-color: #2563eb; }
-QDialog#CTradeAccountLoginDialog QComboBox:focus, QDialog#CTradeAccountLoginDialog QLineEdit:focus { border: 1px solid #2563eb; }
-QDialog#CTradeAccountLoginDialog QComboBox QAbstractItemView { border: 1px solid #cbd7e8; border-radius: 0px; outline: none; color: #162033; background: white; selection-background-color: #edf5fd; selection-color: #162033; }
-QDialog#CTradeAccountLoginDialog QPushButton { border: 1px solid #cbd7e8; border-radius: 0px; background: white; color: #162033; padding: 0px 16px; }
-QDialog#CTradeAccountLoginDialog QPushButton:hover { background: #f0f5ff; }
-QDialog#CTradeAccountLoginDialog #loginButton { background: #2563eb; color: white; }
-QDialog#CTradeAccountLoginDialog #loginButton:hover { background: #1d4ed8; }
-QDialog#CTradeAccountLoginDialog #loginButton:disabled { background: #93b4ee; }
-QDialog#CTradeAccountLoginDialog #errorLabel { color: #d9363e; }
-QDialog#CTradeAccountLoginDialog #divider { background: transparent; border: none; }
+QDialog[standardDialog="true"] { background: #ffffff; color: #162033; font-size: 14px; border: 1px solid #cbd7e8; border-radius: 0px; outline: none; }
+QDialog[standardDialog="true"], QDialog[standardDialog="true"] QWidget { font-family: "Microsoft YaHei"; font-weight: normal; }
+QDialog[standardDialog="true"] QLabel { color: #162033; background: transparent; }
+QDialog[standardDialog="true"] QComboBox, QDialog[standardDialog="true"] QLineEdit { color: #162033; background: #ffffff; border: 1px solid #cbd7e8; border-radius: 0px; padding: 0px 6px; selection-background-color: #2563eb; }
+QDialog[standardDialog="true"] QComboBox:focus, QDialog[standardDialog="true"] QLineEdit:focus { border: 1px solid #2563eb; }
+QDialog[standardDialog="true"] QComboBox QAbstractItemView { border: 1px solid #cbd7e8; border-radius: 0px; outline: none; color: #162033; background: white; selection-background-color: #edf5fd; selection-color: #162033; }
+QDialog[standardDialog="true"] QPushButton { border: 1px solid #cbd7e8; border-radius: 0px; background: white; color: #162033; padding: 0px 16px; }
+QDialog[standardDialog="true"] QPushButton:hover { background: #f0f5ff; }
+QDialog[standardDialog="true"] #loginButton { background: #2563eb; color: white; }
+QDialog[standardDialog="true"] #loginButton:hover { background: #1d4ed8; }
+QDialog[standardDialog="true"] #loginButton:disabled { background: #93b4ee; }
+QDialog[standardDialog="true"] #errorLabel { color: #d9363e; }
+QDialog[standardDialog="true"] #divider { background: transparent; border: none; }
 
-QDialog#CTradeAccountLoginDialog QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 32px; border: none; background: transparent; }
-QDialog#CTradeAccountLoginDialog QComboBox::down-arrow { image: url(:/trade/chevron.svg); width: 16px; height: 16px; }
+QDialog[standardDialog="true"] QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 32px; border: none; background: transparent; }
+QDialog[standardDialog="true"] QComboBox::down-arrow { image: url(:/trade/chevron.svg); width: 16px; height: 16px; }
 
-QDialog#CTradeAccountLoginDialog #titleFrame { background: #f7f9fd; border: none; border-bottom: none; }
-QDialog#CTradeAccountLoginDialog #titleLabel { font-size: 14px; }
-QDialog#CTradeAccountLoginDialog #closeButton { border: none; background: transparent; image: url(:/window/close-white.png); image-position: center; padding: 0; }
-QDialog#CTradeAccountLoginDialog #closeButton:hover { margin: 1px; background: #fee2e2; }
+QDialog[standardDialog="true"] #titleFrame { background: #f7f9fd; border: none; border-bottom: none; }
+QDialog[standardDialog="true"] #titleLabel { font-size: 14px; }
+QDialog[standardDialog="true"] #closeButton { border: none; background: transparent; image: url(:/window/close-white.png); image-position: center; padding: 0; }
+QDialog[standardDialog="true"] #closeButton:hover { margin: 1px; background: #fee2e2; }
 
-QDialog#CTradeAccountLoginDialog #loginButton, QDialog#CTradeAccountLoginDialog #cancelButton { border: none; outline: none; border-radius: 4px; }
+QDialog[standardDialog="true"] #loginButton, QDialog[standardDialog="true"] #cancelButton { border: none; outline: none; border-radius: 4px; }
 
 /* Borders are drawn once in physical pixels by CSinglePixelBorder. */
-QDialog#CTradeAccountLoginDialog,
-QDialog#CTradeAccountLoginDialog:active,
-QDialog#CTradeAccountLoginDialog:!active,
-QDialog#CTradeAccountLoginDialog QLineEdit,
-QDialog#CTradeAccountLoginDialog QLineEdit:focus,
-QDialog#CTradeAccountLoginDialog QLineEdit:hover,
-QDialog#CTradeAccountLoginDialog QLineEdit:disabled,
-QDialog#CTradeAccountLoginDialog QComboBox,
-QDialog#CTradeAccountLoginDialog QComboBox:focus,
-QDialog#CTradeAccountLoginDialog QComboBox:hover,
-QDialog#CTradeAccountLoginDialog QComboBox:on,
-QDialog#CTradeAccountLoginDialog QComboBox QAbstractItemView,
-QDialog#CTradeAccountLoginDialog QComboBox QAbstractItemView:focus,
-QDialog#CTradeAccountLoginDialog QPushButton,
-QDialog#CTradeAccountLoginDialog QPushButton:focus,
-QDialog#CTradeAccountLoginDialog QPushButton:pressed,
-QDialog#CTradeAccountLoginDialog QPushButton:hover,
-QDialog#CTradeAccountLoginDialog QPushButton:default { border: none; outline: none; }
-QDialog#CTradeAccountLoginDialog QWidget#singlePixelBorder { background: transparent; border: none; color: #cbd7e8; selection-background-color: #2563eb; }
+QDialog[standardDialog="true"],
+QDialog[standardDialog="true"]:active,
+QDialog[standardDialog="true"]:!active,
+QDialog[standardDialog="true"] QLineEdit,
+QDialog[standardDialog="true"] QLineEdit:focus,
+QDialog[standardDialog="true"] QLineEdit:hover,
+QDialog[standardDialog="true"] QLineEdit:disabled,
+QDialog[standardDialog="true"] QComboBox,
+QDialog[standardDialog="true"] QComboBox:focus,
+QDialog[standardDialog="true"] QComboBox:hover,
+QDialog[standardDialog="true"] QComboBox:on,
+QDialog[standardDialog="true"] QComboBox QAbstractItemView,
+QDialog[standardDialog="true"] QComboBox QAbstractItemView:focus,
+QDialog[standardDialog="true"] QPushButton,
+QDialog[standardDialog="true"] QPushButton:focus,
+QDialog[standardDialog="true"] QPushButton:pressed,
+QDialog[standardDialog="true"] QPushButton:hover,
+QDialog[standardDialog="true"] QPushButton:default { border: none; outline: none; }
+QDialog[standardDialog="true"] QWidget#singlePixelBorder { background: transparent; border: none; color: #cbd7e8; selection-background-color: #2563eb; }
 
-QDialog#CTradeAccountLoginDialog #titleFrame > QWidget#singlePixelBorder, QDialog#CTradeAccountLoginDialog #divider > QWidget#singlePixelBorder { color: #e2e8f0; }
+QDialog[standardDialog="true"] #titleFrame > QWidget#singlePixelBorder, QDialog[standardDialog="true"] #divider > QWidget#singlePixelBorder { color: #e2e8f0; }
 
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog { background: #122130; color: #dce8f6; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog QLabel { color: #dce8f6; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog QComboBox, CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog QLineEdit { background: #0f1e2d; color: #dce8f6; placeholder-text-color: #8fa8bc; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog QComboBox QAbstractItemView { background: #0f1e2d; color: #dce8f6; selection-background-color: #1e3e81; selection-color: #ffffff; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #titleFrame { background: #14283a; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #closeButton { image: url(:/window/close-black.png); }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #closeButton:hover { background: #f04455; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #cancelButton { background: #0f1e2d; color: #dce8f6; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #cancelButton:hover { background: #203b52; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #loginButton:disabled { background: #37546c; color: #c8d8e7; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #errorLabel { color: #ff8592; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog QWidget#singlePixelBorder { color: #37546c; selection-background-color: #1683ff; }
-CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #titleFrame > QWidget#singlePixelBorder, CMainWindow[darkTheme="true"] QDialog#CTradeAccountLoginDialog #divider > QWidget#singlePixelBorder { color: #203b52; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] { background: #122130; color: #dce8f6; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QLabel { color: #dce8f6; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QComboBox, CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QLineEdit { background: #0f1e2d; color: #dce8f6; placeholder-text-color: #8fa8bc; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QComboBox QAbstractItemView { background: #0f1e2d; color: #dce8f6; selection-background-color: #1e3e81; selection-color: #ffffff; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #titleFrame { background: #14283a; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #closeButton { image: url(:/window/close-black.png); }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #closeButton:hover { background: #f04455; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #cancelButton { background: #0f1e2d; color: #dce8f6; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #cancelButton:hover { background: #203b52; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #loginButton:disabled { background: #37546c; color: #c8d8e7; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #errorLabel { color: #ff8592; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QWidget#singlePixelBorder { color: #37546c; selection-background-color: #1683ff; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #titleFrame > QWidget#singlePixelBorder, CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #divider > QWidget#singlePixelBorder { color: #203b52; }
+
+QDialog[standardDialog="true"] #messageText { background: transparent; color: #162033; border: none; padding: 0; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #messageText { color: #dce8f6; }

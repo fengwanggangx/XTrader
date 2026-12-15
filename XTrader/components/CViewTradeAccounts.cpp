@@ -10,7 +10,7 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLocale>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QMetaObject>
 #include <QPainter>
 #include <QPixmap>
@@ -263,7 +263,7 @@ void CViewTradeAccounts::HandleTableOperation(const CTableOperation& operation)
 	}
 	if ("disconnect" == operation.m_actionId)
 	{
-		if (QMessageBox::Yes != QMessageBox::question(this, "断开交易账户", "断开此交易账户可能影响其他正在使用该账户的用户。确定断开吗？"))
+		if (!CMessageDialog::Show(this, "断开此交易账户可能影响其他正在使用该账户的用户。确定断开吗？", "断开交易账户", CMessageDialog::Mode::Confirm))
 		{
 			return;
 		}

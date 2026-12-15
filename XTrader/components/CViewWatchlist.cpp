@@ -8,7 +8,7 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QMargins>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QPointer>
 #include <QShortcut>
 #include <QTabBar>
@@ -92,17 +92,17 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 			}
 			if (!event.m_strError.empty())
 			{
-				QMessageBox::warning(safeThis.data(), "自选股", QString::fromStdString(event.m_strError));
+				CMessageDialog::Show(safeThis.data(), QString::fromStdString(event.m_strError), "自选股");
 				return;
 			}
 			safeThis->m_controller->SetWatchlist(event.m_securities);
 			if (_TyRequest::WATCHLIST_ADD == event.m_type)
 			{
-				QMessageBox::information(safeThis.data(), "自选股", "已添加到自选");
+				CMessageDialog::Show(safeThis.data(), "已添加到自选", "自选股");
 			}
 			else if (_TyRequest::WATCHLIST_REMOVE == event.m_type)
 			{
-				QMessageBox::information(safeThis.data(), "自选股", "已从自选中删除");
+				CMessageDialog::Show(safeThis.data(), "已从自选中删除", "自选股");
 			}
 		}, Qt::QueuedConnection);
 	});
@@ -166,7 +166,7 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 			QString strResult = m_controller->AddWatchlist(strCode);
 			if (!strResult.isEmpty())
 			{
-				QMessageBox::warning(this, "自选股", strResult);
+				CMessageDialog::Show(this, strResult, "自选股");
 			}
 		}
 	});
@@ -176,7 +176,7 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 		QString strResult = m_controller->RemoveSelectedWatchlist();
 		if (!strResult.isEmpty())
 		{
-			QMessageBox::warning(this, "自选股", strResult);
+			CMessageDialog::Show(this, strResult, "自选股");
 		}
 	});
 }

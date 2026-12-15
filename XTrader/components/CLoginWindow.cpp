@@ -8,7 +8,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QLineEdit>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QPainter>
@@ -97,7 +97,7 @@ LoginWindow::LoginWindow(CTraderServices& services, QWidget* pParent) : QDialog(
 			{
 				safeThis->ClearPendingCredentials();
 				safeThis->m_ui->pushButton_login->setEnabled(true);
-				QMessageBox::information(safeThis.data(), "提示", QString::fromStdString(event.m_message));
+				CMessageDialog::Show(safeThis.data(), QString::fromStdString(event.m_message));
 			}
 			else if (AuthState::Cancelled == event.m_state)
 			{
@@ -172,7 +172,7 @@ void LoginWindow::OnLoginBtnClicked()
 	std::optional<CHostInfo> site = CHostMgr::InstanceRef().GetActiveHost();
 	if (!site.has_value())
 	{
-		QMessageBox::warning(this, "登录失败", "没有可用的服务器配置。");
+		CMessageDialog::Show(this, "没有可用的服务器配置。", "登录失败");
 		return;
 	}
 
@@ -288,7 +288,7 @@ void LoginWindow::DeleteUser(int nIndex)
 		return;
 	}
 	QString strUser = QString::fromStdString(m_users[static_cast<std::size_t>(nIndex)].m_strUser);
-	if (QMessageBox::Yes != QMessageBox::question(this, "删除账号", QString("确定删除已保存账号“%1”吗？").arg(strUser), QMessageBox::Yes | QMessageBox::No, QMessageBox::No))
+	if (!CMessageDialog::Show(this, QString("确定删除已保存账号“%1”吗？").arg(strUser), "删除账号", CMessageDialog::Mode::Confirm))
 	{
 		return;
 	}

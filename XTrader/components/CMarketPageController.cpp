@@ -15,7 +15,7 @@
 #include <QIcon>
 #include <QPainter>
 #include <QMenu>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QMetaObject>
 #include <QPushButton>
 #include <QPointer>
@@ -215,13 +215,13 @@ void CMarketPageController::ShowSecurityMenu(_TyDataRowId rowId, const QPoint& g
 	}
 	if (included != watchlist.Contains(key) || !m_pServices->m_login.IsAuthenticated())
 	{
-		QMessageBox::warning(m_table, "自选股", "自选列表状态已变化，请重新打开菜单");
+		CMessageDialog::Show(m_table, "自选列表状态已变化，请重新打开菜单", "自选股");
 		return;
 	}
 	bool sent = chosen == add ? watchlist.Add({ key }) : watchlist.Remove({ key });
 	if (!sent)
 	{
-		QMessageBox::warning(m_table, "自选股", "连接不可用，自选操作未发送");
+		CMessageDialog::Show(m_table, "连接不可用，自选操作未发送", "自选股");
 	}
 }
 

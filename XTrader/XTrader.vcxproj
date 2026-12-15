@@ -139,6 +139,7 @@
     <ClCompile Include="components\CRegisterDialog.cpp" />
     <ClCompile Include="components\CServerSiteDialog.cpp" />
     <ClCompile Include="components\CServerSettingsDialog.cpp" />
+    <ClCompile Include="components\CMessageDialog.cpp" />
     <ClCompile Include="components\CTradeAccountLoginDialog.cpp" />
     <ClCompile Include="components\CTradeAccountInfoDialog.cpp" />
     <ClCompile Include="components\CMainWindow.cpp" />
@@ -249,6 +250,7 @@
     <QtUic Include="components\CRegisterDialog.ui" />
     <QtUic Include="components\CServerSiteDialog.ui" />
     <QtUic Include="components\CServerSettingsDialog.ui" />
+    <QtUic Include="components\CMessageDialog.ui" />
     <QtUic Include="components\CTradeAccountLoginDialog.ui" />
     <QtUic Include="components\CTradeAccountInfoDialog.ui" />
     <QtUic Include="components\CMainWindow.ui" />
@@ -300,6 +302,7 @@
     <ClInclude Include="common\traits.h" />
     <ClInclude Include="common\utility.h" />
     <ClInclude Include="components\CServerSettingsDialog.h" />
+    <ClInclude Include="components\CMessageDialog.h" />
     <ClInclude Include="components\CTradeAccountLoginDialog.h" />
     <ClInclude Include="components\CTradeAccountInfoDialog.h" />
     <ClInclude Include="components\CSinglePixelBorder.h" />

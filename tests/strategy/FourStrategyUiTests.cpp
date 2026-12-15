@@ -24,7 +24,7 @@ namespace net
 #include <QFontDatabase>
 #include <QKeyEvent>
 #include <QLineEdit>
-#include <QMessageBox>
+#include "components/CMessageDialog.h"
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTimer>
@@ -113,7 +113,7 @@ namespace
 		{
 			for (QWidget* widget : QApplication::topLevelWidgets())
 			{
-				QMessageBox* message = qobject_cast<QMessageBox*>(widget);
+				CMessageDialog* message = dynamic_cast<CMessageDialog*>(widget);
 				if (nullptr != message)
 				{
 					message->accept();

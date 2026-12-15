@@ -5,7 +5,7 @@
 
 #include <QApplication>
 #include <QElapsedTimer>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QPushButton>
 #include <QTcpSocket>
 #include <limits>
@@ -99,7 +99,7 @@ void CServerSettingsDialog::AddSite()
 	}
 	catch (const std::exception&)
 	{
-		QMessageBox::warning(this, "新增失败", "无法写入 ini/system.ini。");
+		CMessageDialog::Show(this, "无法写入 ini/system.ini。", "新增失败");
 		return;
 	}
 	LoadSites();
@@ -113,10 +113,7 @@ void CServerSettingsDialog::RemoveSite()
 	{
 		return;
 	}
-	QMessageBox messageBox(QMessageBox::Question, "删除站点", "确定删除当前站点？", QMessageBox::Yes | QMessageBox::No, this);
-	messageBox.button(QMessageBox::Yes)->setText("是");
-	messageBox.button(QMessageBox::No)->setText("否");
-	if (QMessageBox::Yes != messageBox.exec())
+	if (!CMessageDialog::Show(this, "确定删除当前站点？", "删除站点", CMessageDialog::Mode::Confirm))
 	{
 		return;
 	}
@@ -126,7 +123,7 @@ void CServerSettingsDialog::RemoveSite()
 	}
 	catch (const std::exception&)
 	{
-		QMessageBox::warning(this, "删除失败", "无法删除当前站点。");
+		CMessageDialog::Show(this, "无法删除当前站点。", "删除失败");
 		return;
 	}
 	LoadSites();
@@ -136,7 +133,7 @@ void CServerSettingsDialog::AcceptSelection()
 {
 	if (ui->siteCombo->currentData().toString().isEmpty())
 	{
-		QMessageBox::warning(this, "保存失败", "请选择一个有效站点。");
+		CMessageDialog::Show(this, "请选择一个有效站点。", "保存失败");
 		return;
 	}
 	accept();

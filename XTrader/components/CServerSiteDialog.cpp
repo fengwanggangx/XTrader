@@ -2,7 +2,7 @@
 #include "ui_CServerSiteDialog.h"
 
 #include <QIntValidator>
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QPushButton>
 
 CServerSiteDialog::CServerSiteDialog(const CHostInfo& site, bool readOnly, QWidget* pParent) : QDialog(pParent), ui(new Ui::CServerSiteDialogClass()), m_site(site)
@@ -44,7 +44,7 @@ void CServerSiteDialog::AcceptSite()
 	QString host = ui->hostEdit->text().trimmed();
 	if (name.isEmpty() || host.isEmpty())
 	{
-		QMessageBox::warning(this, "保存失败", "主站名称和地址不能为空。");
+		CMessageDialog::Show(this, "主站名称和地址不能为空。", "保存失败");
 		return;
 	}
 
@@ -52,7 +52,7 @@ void CServerSiteDialog::AcceptSite()
 	int port = ui->portEdit->text().toInt(&portValid);
 	if (!portValid || 1 > port || 65535 < port)
 	{
-		QMessageBox::warning(this, "端口错误", "端口必须是 1 到 65535 之间的数字。");
+		CMessageDialog::Show(this, "端口必须是 1 到 65535 之间的数字。", "端口错误");
 		return;
 	}
 

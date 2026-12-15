@@ -3,7 +3,7 @@
 
 #include "../system/CHostMgr.h"
 
-#include <QMessageBox>
+#include "CMessageDialog.h"
 #include <QMetaObject>
 #include <QPushButton>
 
@@ -28,14 +28,14 @@ CRegisterDialog::CRegisterDialog(CTraderServices& services, QWidget* parent) : Q
 			if (AuthState::Success == event.m_state)
 			{
 				m_registrationPending = false;
-				QMessageBox::information(this, "注册成功", QString::fromStdString(event.m_message));
+				CMessageDialog::Show(this, QString::fromStdString(event.m_message), "注册成功");
 				accept();
 			}
 			else if (AuthState::Failed == event.m_state)
 			{
 				m_registrationPending = false;
 				m_ui.registerButton->setEnabled(true);
-				QMessageBox::warning(this, "注册失败", QString::fromStdString(event.m_message));
+				CMessageDialog::Show(this, QString::fromStdString(event.m_message), "注册失败");
 			}
 		}, Qt::QueuedConnection);
 	});
@@ -66,19 +66,19 @@ void CRegisterDialog::Register()
 	QString password = m_ui.passwordEdit->text();
 	if (user.isEmpty() || password.isEmpty())
 	{
-		QMessageBox::warning(this, "注册失败", "账号和密码不能为空。");
+		CMessageDialog::Show(this, "账号和密码不能为空。", "注册失败");
 		return;
 	}
 	if (password != m_ui.confirmPasswordEdit->text())
 	{
-		QMessageBox::warning(this, "注册失败", "两次输入的密码不一致。");
+		CMessageDialog::Show(this, "两次输入的密码不一致。", "注册失败");
 		return;
 	}
 
 	std::optional<CHostInfo> site = CHostMgr::InstanceRef().GetActiveHost();
 	if (!site.has_value())
 	{
-		QMessageBox::warning(this, "注册失败", "没有可用的服务器配置。");
+		CMessageDialog::Show(this, "没有可用的服务器配置。", "注册失败");
 		return;
 	}
 
