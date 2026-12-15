@@ -13,10 +13,14 @@ public:
 	explicit CTradeAccountLoginDialog(CTraderServices& services, QWidget* pParent = nullptr);
 	~CTradeAccountLoginDialog() override;
 
+	static QString GetPassword(const QString& account, QWidget* parent);
+
 protected:
 	bool eventFilter(QObject* pObject, QEvent* pEvent) override;
 
 private:
+	explicit CTradeAccountLoginDialog(QWidget* parent);
+
 	std::vector<request::BrokerRecord> m_brokers;
 	std::uint64_t m_directoryId{ 0 };
 	void AddAccount();

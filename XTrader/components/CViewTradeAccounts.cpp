@@ -8,8 +8,6 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
-#include <QInputDialog>
-#include <QLineEdit>
 #include <QLabel>
 #include <QLocale>
 #include <QMessageBox>
@@ -564,9 +562,8 @@ void CViewTradeAccounts::Operate(_TyRequest type, const _TyAccountIndex& account
 	m_notice->clear();
 	if (_TyRequest::TRADE_ACCOUNT_LOGIN == type)
 	{
-		bool accepted = false;
-		QString password = QInputDialog::getText(this, "验证交易账户", QString("请输入账户 %1 的交易密码").arg(QString::fromStdString(account.second)), QLineEdit::Password, QString(), &accepted);
-		if (!accepted || password.isEmpty())
+		QString password = CTradeAccountLoginDialog::GetPassword(QString::fromStdString(account.second), this);
+		if (password.isEmpty())
 		{
 			return;
 		}

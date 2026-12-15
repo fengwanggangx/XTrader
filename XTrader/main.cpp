@@ -5,10 +5,33 @@
 
 #include <QtWidgets/QApplication>
 #include <QIcon>
+#include <QMenu>
+
+namespace
+{
+	class CMenuStyleFilter final : public QObject
+	{
+	protected:
+		bool eventFilter(QObject* object, QEvent* ev) override
+		{
+			if (QEvent::Polish == ev->type())
+			{
+				QMenu* menu = qobject_cast<QMenu*>(object);
+				if (nullptr != menu)
+				{
+					menu->setWindowFlag(Qt::NoDropShadowWindowHint);
+				}
+			}
+			return false;
+		}
+	};
+} // namespace
 
 int main(int argc, char* argv[])
 {
 	QApplication application(argc, argv);
+	CMenuStyleFilter menuStyleFilter;
+	application.installEventFilter(&menuStyleFilter);
 	application.setApplicationName(QStringLiteral("XTrader"));
 	application.setWindowIcon(QIcon(":/branding/xtrader-app-icon.png"));
 	CLogger::Initialize("xtrader");

@@ -175,13 +175,10 @@ CMarketPageController::CMarketPageController(CTraderServices& services, MarketTa
 			EnsureSelection();
 		}
 	});
-	if (MarketTableMode::Watchlist != mode)
+	connect(m_table, &CUITable::ContextMenuRequested, this, [this](_TyDataRowId rowId, _TyTableColumnId, const QPoint& globalPos)
 	{
-		connect(m_table, &CUITable::ContextMenuRequested, this, [this](_TyDataRowId rowId, _TyTableColumnId, const QPoint& globalPos)
-		{
-			ShowSecurityMenu(rowId, globalPos);
-		});
-	}
+		ShowSecurityMenu(rowId, globalPos);
+	});
 	BindService();
 	m_pHistoryTimer = new QTimer(this);
 	m_pHistoryTimer->setInterval(60000);
@@ -203,9 +200,11 @@ void CMarketPageController::ShowSecurityMenu(_TyDataRowId rowId, const QPoint& g
 	CWatchlistService& watchlist = m_pServices->m_watchlist;
 	std::optional<bool> included = watchlist.Contains(key);
 	QMenu menu;
-	QAction* add = menu.addAction("加入自选");
-	QAction* remove = menu.addAction("删除自选");
-	menu.addAction("股票详情")->setEnabled(false);
+	menu.setObjectName("marketContextMenu");
+	QAction* add = menu.addAction(QIcon(":/market/add.svg"), "加入自选");
+	QAction* remove = menu.addAction(QIcon(":/market/minus.svg"), "删除自选");
+	menu.addAction(QIcon(":/market/right_arrow.svg"), "股票详情")->setEnabled(false);
+	add->setVisible(MarketTableMode::Watchlist != m_mode);
 	add->setEnabled(included.has_value() && !*included);
 	remove->setEnabled(included.value_or(false));
 	QPointer<CMarketPageController> self(this);

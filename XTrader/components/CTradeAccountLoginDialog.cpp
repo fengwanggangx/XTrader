@@ -33,10 +33,9 @@ namespace
 	};
 } // namespace
 
-CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QWidget* pParent)
-	: QDialog(pParent), m_ui(std::make_unique<Ui::CTradeAccountLoginDialog>())
+CTradeAccountLoginDialog::CTradeAccountLoginDialog(QWidget* parent)
+	: QDialog(parent), m_ui(std::make_unique<Ui::CTradeAccountLoginDialog>())
 {
-	m_pServices = &services;
 	setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint |
 				   Qt::NoDropShadowWindowHint);
 	m_ui->setupUi(this);
@@ -47,6 +46,46 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 	UIStyle::Apply(*this, ":/styles/trade-account-login.qss");
 	// Only the device-pixel overlay draws borders; disable native frames.
 	m_ui->accountEdit->setFrame(false);
+	for (QWidget* pControl :
+		{ static_cast<QWidget*>(this), static_cast<QWidget*>(m_ui->accountEdit),
+			static_cast<QWidget*>(m_ui->brokerCombo),
+			static_cast<QWidget*>(m_ui->siteCombo) })
+	{
+		CSinglePixelBorder::Install(*pControl);
+	}
+	CSinglePixelBorder::Install(*m_ui->titleFrame, 0.0, Qt::BottomEdge);
+	CSinglePixelBorder::Install(*m_ui->divider, 0.0, Qt::TopEdge);
+	CSinglePixelBorder::Install(*m_ui->cancelButton, 4.0);
+	connect(m_ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+}
+
+QString CTradeAccountLoginDialog::GetPassword(const QString& account, QWidget* parent)
+{
+	CTradeAccountLoginDialog dialog(parent);
+	Ui::CTradeAccountLoginDialog& ui = *dialog.m_ui;
+	dialog.setWindowTitle("验证交易账户");
+	ui.titleLabel->setText(dialog.windowTitle());
+	ui.brokerComboLabel->hide();
+	ui.brokerCombo->hide();
+	ui.siteComboLabel->hide();
+	ui.siteCombo->hide();
+	ui.accountEdit->setText(account);
+	ui.accountEdit->setEnabled(false);
+	ui.passwordEdit->setFrame(false);
+	CSinglePixelBorder::Install(*ui.passwordEdit);
+	dialog.setFixedHeight(dialog.height() - ui.accountEdit->minimumHeight() - ui.formLayout->verticalSpacing());
+	ui.loginButton->setText("确定");
+	connect(ui.loginButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+	ui.passwordEdit->setFocus();
+	return QDialog::Accepted == dialog.exec() ? ui.passwordEdit->text() : QString();
+}
+
+CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QWidget* pParent)
+	: CTradeAccountLoginDialog(pParent)
+{
+	m_pServices = &services;
+	m_ui->passwordEditLabel->hide();
+	m_ui->passwordEdit->hide();
 	for (QComboBox* pCombo : { m_ui->brokerCombo, m_ui->siteCombo })
 	{
 		pCombo->setFrame(false);
@@ -59,16 +98,6 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 		}
 		CSinglePixelBorder::Install(*pCombo->view());
 	}
-	for (QWidget* pControl :
-		{ static_cast<QWidget*>(this), static_cast<QWidget*>(m_ui->accountEdit),
-			static_cast<QWidget*>(m_ui->brokerCombo),
-			static_cast<QWidget*>(m_ui->siteCombo) })
-	{
-		CSinglePixelBorder::Install(*pControl);
-	}
-	CSinglePixelBorder::Install(*m_ui->titleFrame, 0.0, Qt::BottomEdge);
-	CSinglePixelBorder::Install(*m_ui->divider, 0.0, Qt::TopEdge);
-	CSinglePixelBorder::Install(*m_ui->cancelButton, 4.0);
 	connect(m_ui->brokerCombo, &QComboBox::currentIndexChanged, this,
 		[this](int index)
 	{
@@ -85,7 +114,6 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 	});
 	connect(m_ui->loginButton, &QPushButton::clicked, this,
 		&CTradeAccountLoginDialog::AddAccount);
-	connect(m_ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(m_ui->accountEdit, &QLineEdit::returnPressed, this,
 		&CTradeAccountLoginDialog::AddAccount);
 	QPointer<CTradeAccountLoginDialog> self(this);
@@ -117,7 +145,10 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 
 CTradeAccountLoginDialog::~CTradeAccountLoginDialog()
 {
-	m_pServices->m_account.Unsubscribe(m_nToken);
+	if (nullptr != m_pServices)
+	{
+		m_pServices->m_account.Unsubscribe(m_nToken);
+	}
 }
 
 void CTradeAccountLoginDialog::SetBusy(bool bBusy)

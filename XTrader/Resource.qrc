@@ -1,6 +1,9 @@
 <RCC>
     <qresource prefix="/">
         <file alias="market/search.svg">images/market-search.svg</file>
+        <file alias="market/add.svg">images/add.svg</file>
+        <file alias="market/minus.svg">images/minus.svg</file>
+        <file alias="market/right_arrow.svg">images/right_arrow.svg</file>
         <file alias="market/info_circle.svg">images/info_circle.svg</file>
         <file alias="trade/chevron.svg">images/trade-chevron.svg</file>
         <file alias="trade/password-eye.svg">images/trade-password-eye.svg</file>

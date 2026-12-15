@@ -41,9 +41,10 @@ QPushButton:hover { border-color: #1677ff; color: #1677ff; }
 #minimizeButton, #maximizeButton, #closeButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; font-size: 15px; }
 #minimizeButton:hover, #maximizeButton:hover { background: #eef3f8; border-color: #dce3ed; }
 #closeButton:hover { background: #f04455; color: #ffffff; }
-QMenu { background: #ffffff; color: #344258; border: 1px solid #dce3ed; border-radius: 6px; padding: 4px; }
-QMenu::item { min-width: 80px; padding: 6px 16px; border-radius: 4px; }
+QMenu { background: #ffffff; color: #344258; border: 1px solid #dce3ed; border-radius: 0; padding: 4px; }
+QMenu::item { min-width: 80px; padding: 6px 16px; border-radius: 0; }
 QMenu::item:selected { background: #eef6ff; color: #1677ff; }
+QMenu#marketContextMenu::item { padding-left: 0; }
 QMenu#skinMenu::item { padding: 6px 8px 6px 20px; }
 QMenu#skinMenu::indicator { width: 14px; height: 14px; subcontrol-origin: padding; subcontrol-position: left center; left: 4px; }
 QMenu#skinMenu::indicator:checked, QMenu#skinMenu::indicator:exclusive:checked { image: url(:/navigation/check-white.png); }
@@ -131,7 +132,7 @@ QWidget[marketPage="true"] QWidget#intradayPeriodBar QPushButton[chartPeriodButt
 QWidget[marketPage="true"] QWidget#intradayPeriodBar QPushButton[chartPeriodButton="true"] { border-top-width: 0; border-bottom-width: 0; border-right-width: 0; }
 QWidget[marketPage="true"] QWidget#intradayPeriodBar QToolButton#intradayMoreButton { border-top-width: 0; border-bottom-width: 0; padding-right: 18px; }
 QWidget[marketPage="true"] QWidget#intradayPeriodBar QToolButton#intradayMoreButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; right: 4px; width: 14px; height: 10px; }
-QMenu#intradayDaysMenu { padding: 2px; border-radius: 0; }
+QMenu#intradayDaysMenu { padding: 2px; }
 QMenu#intradayDaysMenu::item { min-width: 0; padding: 6px 8px; }
 QWidget[marketPage="true"] QWidget#intradayPeriodBar QPushButton[chartPeriodButton="true"]:checked, QWidget[marketPage="true"] QWidget#intradayPeriodBar QPushButton[chartPeriodButton="true"][selected="true"], QWidget[marketPage="true"] QWidget#intradayPeriodBar QToolButton#intradayMoreButton[selected="true"] { color: #1677ff; background: #edf5fd; border-color: #e6ebf2; font-weight: 600; }
 CMainWindow[darkTheme="true"] QWidget[marketPage="true"] QWidget#intradayPeriodBar QPushButton[chartPeriodButton="true"], CMainWindow[darkTheme="true"] QWidget[marketPage="true"] QWidget#intradayPeriodBar QToolButton#intradayMoreButton { color: #a8bdd7; background: #131f32; border-color: #29415e; }
