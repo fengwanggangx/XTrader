@@ -1,0 +1,152 @@
+SHA-256 (LF)
+abbd3f6e8d0949b4a010c0b470c6f1ddc651b6bb2d0f9c73b75f86136d4c8f41  XEngine/XEngine/strategy/CAccountService.cpp
+ada22074a7ba3dc950b82309b0dd9f83d59619ff469f853ec63d2be7ff23af57  XEngine/XEngine/strategy/CAccountService.h
+39a14db6b4668ad116497771d7e14075e14d554c56c9fb090d3aa56eab17fe53  XEngine/XEngine/strategy/CStrategyService.cpp
+0bf1e0fb790a05311e5ebea3e9f052e5e602c6d8de50331ce85fd38ccfa43c80  XEngine/XEngine/strategy/CStrategyService.h
+9205706f82f562dcc7ed02cf979e23b9fbcc22f22b08665547792a1f06adb646  XEngine/XEngine/strategy/tests/ServiceRoutingTests.cpp
+6c87d4180beaaca4aea6334bcaab7db9d563a8f817f783d1ab712877c5a44a03  XEngine/XEngine/system/CEngineCenter.cpp
+14fcc05e4e520f6627e920ed93a33bcc335eb5cf91d4b5433aa4b0191ba3010d  XBroker/tests/run_restart_ledger.sh
+8487b60ab5733ea52f94cf7ba4a116a4884d7f92de780a78d7b174831cbcc1be  XBroker/tests/restart_ledger.py
+4fc52cf100a807a1bd69ca8405ddbd43433c9a8a0a480663427f9d573a5608c8  XBroker/tests/service_integration.py
+
+=== routing ===
+Internal ctest changing into directory: <engine build>
+Test project <engine build>
+    Start 4: service_routing_tests
+1/2 Test #4: service_routing_tests ............   Passed    0.02 sec
+    Start 5: multi_security_routing_tests
+2/2 Test #5: multi_security_routing_tests .....   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.04 sec
+
+=== round2-ledger ===
+mysqld is alive
+<temporary runtime>
+(10000000, 10000000, 0, [], [], [])
+(9899990, 9809981, 90009, [(1, 2, 100), (2, 0, 0)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+matched push [(1, 1, b'600000.SSE', 1000, 2, 100, 10, b'000123')]
+unbound user denied funds, positions, orders, trades
+XEngine exit 0
+XBroker exit 0
+(9899990, 9809981, 90009, [(1, 2, 100), (2, 0, 0)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+(9899990, 9899990, 0, [(1, 2, 100), (2, 3, 0)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+reject 203 1 b'invalid limit order'
+reject 204 1 b'invalid buy size or insufficient funds'
+reject 205 1 b'invalid sell size or insufficient available position'
+(9899990, 9899990, 0, [(1, 2, 100), (2, 3, 0)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+(9809981, 9719972, 90009, [(1, 2, 100), (2, 3, 0), (3, 1, 100)], [(1, 1, 100, 10), (2, 3, 100, 9)], [(b'600000.SSE', 200)])
+matched push [(2, 3, b'600000.SSE', 900, 2, 100, 9, b'000123')]
+XEngine exit 0
+XBroker exit 0
+(9809981, 9719972, 90009, [(1, 2, 100), (2, 3, 0), (3, 1, 100)], [(1, 1, 100, 10), (2, 3, 100, 9)], [(b'600000.SSE', 200)])
+(9809981, 9809981, 0, [(1, 2, 100), (2, 3, 0), (3, 3, 100)], [(1, 1, 100, 10), (2, 3, 100, 9)], [(b'600000.SSE', 200)])
+(9709971, 9709971, 0, [(1, 2, 100), (2, 3, 0), (3, 3, 100), (4, 2, 100)], [(1, 1, 100, 10), (2, 3, 100, 9), (3, 4, 100, 10)], [(b'600000.SSE', 300)])
+first quote ms {990: 1797315469761, 1000: 1797315470816}
+strategy, revision, signal, client order, order, time 1 1 1 1000000000000000 4 1797315470823
+matched push [(3, 4, b'600000.SSE', 1000, 2, 100, 10, b'000123')]
+(9709971, 9709971, 0, [(1, 2, 100), (2, 3, 0), (3, 3, 100), (4, 2, 100)], [(1, 1, 100, 10), (2, 3, 100, 9), (3, 4, 100, 10)], [(b'600000.SSE', 300)])
+PASS saved but unverified: queries, controls, pushes, removal, revalidation
+XEngine exit 0
+XBroker exit 0
+(9709971, 9709971, 0, [(1, 2, 100), (2, 3, 0), (3, 3, 100), (4, 2, 100)], [(1, 1, 100, 10), (2, 3, 100, 9), (3, 4, 100, 10)], [(b'600000.SSE', 300)])
+XEngine exit 0
+XBroker exit 0
+PASS
+Internal ctest changing into directory: <engine build>
+Test project <engine build>
+    Start  6: market_subscription_tests
+1/4 Test  #6: market_subscription_tests ........   Passed    0.02 sec
+    Start  7: indicator_tests
+2/4 Test  #7: indicator_tests ..................   Passed    0.02 sec
+    Start  9: strategy_execution_tests
+3/4 Test  #9: strategy_execution_tests .........   Passed    3.38 sec
+    Start 10: strategy_behavior_tests
+4/4 Test #10: strategy_behavior_tests ..........   Passed    2.32 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   5.74 sec
+
+=== round2-sma ===
+mysqld is alive
+<temporary runtime>
+sma bar end, publish request ms 1797315493377 1797315493880
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+strategy, revision, signal, client order, order, time 1 1 1 1000000000000000 1 1797315493932
+matched push [(1, 1, b'600000.SSE', 1000, 2, 100, 10, b'000123')]
+XEngine exit 0
+XBroker exit 0
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+XEngine exit 0
+XBroker exit 0
+PASS
+
+=== round2-ema ===
+mysqld is alive
+<temporary runtime>
+ema bar end, publish request ms 1797315510359 1797315510863
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+strategy, revision, signal, client order, order, time 1 1 1 1000000000000000 1 1797315510904
+matched push [(1, 1, b'600000.SSE', 1000, 2, 100, 10, b'000123')]
+XEngine exit 0
+XBroker exit 0
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+XEngine exit 0
+XBroker exit 0
+PASS
+
+=== round2-loss ===
+mysqld is alive
+<temporary runtime>
+loss settled available=100 today=0 cost=100010
+XEngine exit 0
+XBroker exit 0
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+(9994980, 9994980, 0, [(1, 2, 100), (2, 2, 100)], [(1, 1, 100, 10), (2, 2, 100, 10)], [(b'600000.SSE', 0)])
+quote ms {1000: 1797315503708, 951: 1797315504512, 950: 1797315505616}
+strategy, revision, signal, client order, order, time 1 1 1 1000000000000000 2 1797315505629
+matched push [(2, 2, b'600000.SSE', 950, 2, 100, 10, b'000123')]
+XEngine exit 0
+XBroker exit 0
+(9994980, 9994980, 0, [(1, 2, 100), (2, 2, 100)], [(1, 1, 100, 10), (2, 2, 100, 10)], [(b'600000.SSE', 0)])
+XEngine exit 0
+XBroker exit 0
+PASS
+
+=== round2-profit ===
+mysqld is alive
+<temporary runtime>
+profit settled available=100 today=0 cost=100010
+XEngine exit 0
+XBroker exit 0
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+(10009979, 10009979, 0, [(1, 2, 100), (2, 2, 100)], [(1, 1, 100, 10), (2, 2, 100, 11)], [(b'600000.SSE', 0)])
+quote ms {1000: 1797315532857, 1099: 1797315533660, 1100: 1797315534766}
+strategy, revision, signal, client order, order, time 1 1 1 1000000000000000 2 1797315534778
+matched push [(2, 2, b'600000.SSE', 1100, 2, 100, 11, b'000123')]
+XEngine exit 0
+XBroker exit 0
+(10009979, 10009979, 0, [(1, 2, 100), (2, 2, 100)], [(1, 1, 100, 10), (2, 2, 100, 11)], [(b'600000.SSE', 0)])
+XEngine exit 0
+XBroker exit 0
+PASS
+
+=== round2-trailing ===
+mysqld is alive
+<temporary runtime>
+trailing settled available=100 today=0 cost=100010
+XEngine exit 0
+XBroker exit 0
+(9899990, 9899990, 0, [(1, 2, 100)], [(1, 1, 100, 10)], [(b'600000.SSE', 100)])
+(10017578, 10017578, 0, [(1, 2, 100), (2, 2, 100)], [(1, 1, 100, 10), (2, 2, 100, 12)], [(b'600000.SSE', 0)])
+quote ms {1049: 1797315472660, 1050: 1797315473463, 1200: 1797315474266, 1177: 1797315475080, 1176: 1797315476185}
+strategy, revision, signal, client order, order, time 1 1 1 1000000000000000 2 1797315476197
+matched push [(2, 2, b'600000.SSE', 1176, 2, 100, 12, b'000123')]
+XEngine exit 0
+XBroker exit 0
+(10017578, 10017578, 0, [(1, 2, 100), (2, 2, 100)], [(1, 1, 100, 10), (2, 2, 100, 12)], [(b'600000.SSE', 0)])
+XEngine exit 0
+XBroker exit 0
+PASS
