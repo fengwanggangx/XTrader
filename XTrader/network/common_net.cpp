@@ -29,7 +29,7 @@ namespace net
 	{
 #ifdef _MSC_VER
 		char buffer[256];
-		if (strerror_s(buffer, sizeof(buffer), errorCode) != 0)
+		if (0 != strerror_s(buffer, sizeof(buffer), errorCode))
 		{
 			return "Unknown error";
 		}
@@ -42,13 +42,13 @@ namespace net
 	bool EnableLibeventThread()
 	{
 #if defined(_WIN32)
-		if (evthread_use_windows_threads() != 0)
+		if (0 != evthread_use_windows_threads())
 		{
 			std::cout << "Failed to enable Windows threads support" << std::endl;
 			return false;
 		}
 #else
-		if (evthread_use_pthreads() != 0)
+		if (0 != evthread_use_pthreads())
 		{
 			std::cerr << "Failed to enable pthreads support" << std::endl;
 			return false;

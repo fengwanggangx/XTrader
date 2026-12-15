@@ -320,8 +320,7 @@ private:
 		m_input->setEnabled(enabled);
 		m_send->setEnabled(m_connected);
 		m_send->setText(m_pending ? tr("取消") : tr("发送"));
-		m_input->setPlaceholderText(!m_connected ? tr("交易服务未连接") :
-			(m_pending ? tr("正在处理…") : tr("输入问题，例如：贵州茅台现在多少钱？")));
+		m_input->setPlaceholderText(!m_connected ? tr("交易服务未连接") : (m_pending ? tr("正在处理…") : tr("输入问题，例如：贵州茅台现在多少钱？")));
 	}
 
 	void ShowResponse(const request::ai::ChatResponse& response)
@@ -351,18 +350,17 @@ private:
 		}
 		const request::ai::QuoteDetail& quote = result.quote_detail();
 		const request::ai::Security& security = quote.quote().security();
-		QString time = 0 < result.data_time_ms() ?
-			QDateTime::fromMSecsSinceEpoch(result.data_time_ms()).toString("yyyy-MM-dd HH:mm:ss") : tr("暂无");
+		QString time = 0 < result.data_time_ms() ? QDateTime::fromMSecsSinceEpoch(result.data_time_ms()).toString("yyyy-MM-dd HH:mm:ss") : tr("暂无");
 		QString symbol = tr("%1 %2").arg(QString::fromStdString(security.code()), QString::fromStdString(security.exchange()));
 		if (!security.name().empty())
 		{
 			symbol.prepend(QString::fromStdString(security.name()) + ' ');
 		}
 		m_quote->setText(tr("行情详情 · HQMarket\n\n证券  %1\n最新价  %2\n涨跌幅  %3\n数据时间  %4")
-			.arg(symbol,
-				quote.has_last_price() ? QString::number(quote.last_price(), 'f', 2) : tr("暂无"),
-				quote.quote().has_change_percent() ? QString::number(quote.quote().change_percent(), 'f', 2) + '%' : tr("暂无"),
-				time));
+				.arg(symbol,
+					quote.has_last_price() ? QString::number(quote.last_price(), 'f', 2) : tr("暂无"),
+					quote.quote().has_change_percent() ? QString::number(quote.quote().change_percent(), 'f', 2) + '%' : tr("暂无"),
+					time));
 		m_results->setCurrentWidget(m_quote);
 	}
 
@@ -378,9 +376,11 @@ private:
 			return 0 < time ? QDateTime::fromMSecsSinceEpoch(time).toString("yyyy-MM-dd HH:mm:ss") : tr("暂无");
 		};
 		QString details = tr("账户持仓 · HQMarket 估值\n账户 %1 · 持仓 %2 只 · 缺报价 %3 只\n市值 %4 元 · 浮动盈亏 %5 元\n持仓快照 %6 · 最早报价 %7")
-			.arg(QString::fromStdString(summary.account_label())).arg(summary.rows_size()).arg(summary.unpriced_count())
-			.arg(format(summary.has_market_value(), summary.market_value()), format(summary.has_profit_loss(), summary.profit_loss()),
-				timeText(result.data_time_ms()), timeText(summary.oldest_quote_time_ms()));
+							  .arg(QString::fromStdString(summary.account_label()))
+							  .arg(summary.rows_size())
+							  .arg(summary.unpriced_count())
+							  .arg(format(summary.has_market_value(), summary.market_value()), format(summary.has_profit_loss(), summary.profit_loss()),
+								  timeText(result.data_time_ms()), timeText(summary.oldest_quote_time_ms()));
 		if (summary.has_market_value() && (0 < summary.market_value()))
 		{
 			double concentration = 0;
@@ -409,7 +409,7 @@ private:
 	{
 		int row = m_screen_table->currentRow();
 		return m_connected && handler && !m_screen_table->selectedItems().isEmpty() &&
-			(0 <= row) && (m_screen.rows_size() > row) && handler(m_screen.rows(row).security());
+			   (0 <= row) && (m_screen.rows_size() > row) && handler(m_screen.rows(row).security());
 	}
 
 	void ShowScreen(const request::ai::Result& result)
@@ -431,8 +431,12 @@ private:
 		}
 		QString time = QDateTime::fromMSecsSinceEpoch(result.data_time_ms()).toString("yyyy-MM-dd HH:mm:ss");
 		m_screen_info->setText(tr("HQMarket 快照 · 可按序号追问，例如：查第 1 只的行情\n%1\n命中 %2 · 显示 %3 · 数据不足 %4 / %5 · %6")
-			.arg(details).arg(m_screen.match_count()).arg(m_screen.rows_size())
-			.arg(m_screen.missing_data_count()).arg(m_screen.universe_count()).arg(time));
+				.arg(details)
+				.arg(m_screen.match_count())
+				.arg(m_screen.rows_size())
+				.arg(m_screen.missing_data_count())
+				.arg(m_screen.universe_count())
+				.arg(time));
 		m_screen_table->clearSelection();
 		m_screen_table->setRowCount(m_screen.rows_size());
 		for (int row = 0; m_screen.rows_size() > row; ++row)
@@ -456,8 +460,7 @@ private:
 			return params.end() == mIter ? QString() : QString::fromStdString(mIter->second);
 		};
 		QString sell = "quantity" == value("sell_mode") ? tr("卖出 %1 股").arg(value("sell_value")) : tr("卖出全部持仓");
-		QString symbol = tr("%1 %2 %3").arg(QString::fromStdString(draft.security().name()),
-			QString::fromStdString(draft.security().code()), QString::fromStdString(draft.security().exchange())).trimmed();
+		QString symbol = tr("%1 %2 %3").arg(QString::fromStdString(draft.security().name()), QString::fromStdString(draft.security().code()), QString::fromStdString(draft.security().exchange())).trimmed();
 		auto threshold = [&value](const char* key, const char* mode)
 		{
 			return value(key) + (value(mode) == "percent" ? QStringLiteral("%") : tr(" 元"));
@@ -466,26 +469,21 @@ private:
 		if (draft.strategy_type() == "dual_ma_cross")
 		{
 			preview = tr("双均线策略草稿\n\n证券  %1\nK 线周期  %2\n均线算法  %3\n短期均线  %4\n长期均线  %5\n上穿时买入  %6 股\n下穿时  %7")
-				.arg(symbol, "1d" == value("bar_period") ? tr("日线") : tr("一分钟"),
-					"ema" == value("ma_type") ? tr("EMA") : tr("SMA"), value("short_window"),
-					value("long_window"), value("buy_value"), sell);
+						  .arg(symbol, "1d" == value("bar_period") ? tr("日线") : tr("一分钟"),
+							  "ema" == value("ma_type") ? tr("EMA") : tr("SMA"), value("short_window"),
+							  value("long_window"), value("buy_value"), sell);
 		}
 		else if (draft.strategy_type() == "price_breakout")
 		{
-			preview = tr("价格突破草稿\n\n证券  %1\n触发条件  %2 %3 元\n触发后  %4").arg(symbol,
-				value("direction") == "up" ? tr("向上突破") : tr("向下跌破"), value("trigger_price"),
-				value("action") == "buy" ? tr("买入 %1 股").arg(value("buy_value")) : sell);
+			preview = tr("价格突破草稿\n\n证券  %1\n触发条件  %2 %3 元\n触发后  %4").arg(symbol, value("direction") == "up" ? tr("向上突破") : tr("向下跌破"), value("trigger_price"), value("action") == "buy" ? tr("买入 %1 股").arg(value("buy_value")) : sell);
 		}
 		else if (draft.strategy_type() == "trailing_take_profit")
 		{
-			preview = tr("移动止盈草稿\n\n证券  %1\n启动阈值  %2\n从高点回撤  %3\n触发后  %4").arg(symbol,
-				threshold("activation_value", "activation_mode"), threshold("drawdown_value", "drawdown_mode"), sell);
+			preview = tr("移动止盈草稿\n\n证券  %1\n启动阈值  %2\n从高点回撤  %3\n触发后  %4").arg(symbol, threshold("activation_value", "activation_mode"), threshold("drawdown_value", "drawdown_mode"), sell);
 		}
 		else if (draft.strategy_type() == "take_profit_stop_loss")
 		{
-			preview = tr("止盈止损草稿\n\n证券  %1\n止盈  %2\n止损  %3\n触发后  %4").arg(symbol,
-				value("take_profit_enabled") == "1" ? threshold("take_profit_value", "take_profit_mode") : tr("关闭"),
-				value("stop_loss_enabled") == "1" ? threshold("stop_loss_value", "stop_loss_mode") : tr("关闭"), sell);
+			preview = tr("止盈止损草稿\n\n证券  %1\n止盈  %2\n止损  %3\n触发后  %4").arg(symbol, value("take_profit_enabled") == "1" ? threshold("take_profit_value", "take_profit_mode") : tr("关闭"), value("stop_loss_enabled") == "1" ? threshold("stop_loss_value", "stop_loss_mode") : tr("关闭"), sell);
 		}
 		else
 		{

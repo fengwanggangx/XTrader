@@ -30,7 +30,7 @@ template <typename _TyData, std::size_t _Capacity>
 class TQueue
 {
 	static_assert(_Capacity >= 2);
-	static_assert((_Capacity & (_Capacity - 1)) == 0, "Capacity must be a power of two");
+	static_assert(0 == (_Capacity & (_Capacity - 1)), "Capacity must be a power of two");
 
 	// 已经抢占槽位后不能通过异常取消，否则会永久留下空洞
 	static_assert(std::is_nothrow_destructible_v<_TyData>);

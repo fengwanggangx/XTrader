@@ -716,9 +716,9 @@ void CViewStrategySettings::OpenDraft(const request::ai::StrategyDraft& draft)
 
 	request::StrategyInfo strategy;
 	strategy.set_strategy_type(draft.strategy_type());
-	const char* name = draft.strategy_type() == "price_breakout" ? "价格突破" :
-		draft.strategy_type() == "trailing_take_profit" ? "移动止盈" :
-		draft.strategy_type() == "take_profit_stop_loss" ? "止盈止损" : "双均线";
+	const char* name = draft.strategy_type() == "price_breakout" ? "价格突破" : draft.strategy_type() == "trailing_take_profit" ? "移动止盈"
+																			: draft.strategy_type() == "take_profit_stop_loss"	? "止盈止损"
+																																: "双均线";
 	strategy.set_strategy_name(draft.security().code() + " " + name);
 	strategy.mutable_parameters()->insert(draft.parameters().begin(), draft.parameters().end());
 	request::StrategySubscription* pQuote = strategy.add_subscriptions();

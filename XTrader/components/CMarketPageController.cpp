@@ -604,8 +604,8 @@ void CMarketPageController::RefreshPresentation(const CDataTableView& view, cons
 			{
 				double cents = static_cast<double>(std::get<std::int64_t>(turnover));
 				cell.m_display = 10000000000.0 <= cents
-					? QStringLiteral("%1亿").arg(cents / 10000000000.0, 0, 'f', 2)
-					: QStringLiteral("%1万").arg(cents / 1000000.0, 0, 'f', 2);
+									 ? QStringLiteral("%1亿").arg(cents / 10000000000.0, 0, 'f', 2)
+									 : QStringLiteral("%1万").arg(cents / 1000000.0, 0, 'f', 2);
 			}
 		}
 	}

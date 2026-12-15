@@ -218,8 +218,12 @@ int main(int argc, char** argv)
 		auto button = [&](const QString& title) -> QPushButton*
 		{
 			for (auto* item : view.findChildren<QPushButton*>())
+			{
 				if (item->text() == title)
+				{
 					return item;
+				}
+			}
 			return nullptr;
 		};
 		auto* send = button("发送");
@@ -242,9 +246,13 @@ int main(int argc, char** argv)
 			data.set_conversation_id("conversation");
 			data.mutable_result()->set_result_id(std::to_string(id));
 			if (screen)
+			{
 				data.mutable_result()->mutable_stock_list()->add_rows()->mutable_security()->set_code("600519");
+			}
 			else
+			{
 				data.mutable_result()->mutable_quote_detail()->mutable_quote()->mutable_security()->set_code("600519");
+			}
 			reply.SetData(data);
 			ai.OnRequestReply(reply);
 			app.processEvents();
@@ -260,7 +268,8 @@ int main(int argc, char** argv)
 		Check(requests.back().GetData().ai_chat_request().result_id() == std::to_string(first), "AI keeps screen reference");
 		send->click();
 		Check(requests.back().GetType() == _TyRequest::AI_CANCEL &&
-			requests.back().GetData().ai_cancel_request().request_id() == std::to_string(third), "AI cancel targets pending request");
+				  requests.back().GetData().ai_cancel_request().request_id() == std::to_string(third),
+			"AI cancel targets pending request");
 		respond(third, false);
 		Check(back->isHidden() && input->isEnabled(), "late replies cannot replace screen after cancel");
 		button("新建对话")->click();
@@ -298,7 +307,9 @@ int main(int argc, char** argv)
 			seed.set_strategy_type(type);
 			seed.clear_parameters();
 			for (const auto& [key, value] : values)
+			{
 				(*seed.mutable_parameters())[key] = value;
+			}
 			editor.SetDraft(seed);
 			auto result = editor.GetStrategy();
 			Check(!result.enabled() && !result.auto_start() && result.strategy_type() == type,
@@ -306,15 +317,17 @@ int main(int argc, char** argv)
 			Check(result.subscriptions_size() == 1 && result.subscriptions(0).security() == "600519",
 				"non-MA preview must retain quote subscription only");
 			for (const auto& [key, value] : values)
+			{
 				Check(result.parameters().contains(key) && result.parameters().at(key) == value,
 					"AI preview must retain supplied parameters");
+			}
 		};
-		checkPreview("take_profit_stop_loss", {{"take_profit_enabled","1"}, {"take_profit_mode","percent"},
-			{"take_profit_value","8.5"}, {"stop_loss_enabled","0"}, {"sell_mode","all"}});
-		checkPreview("trailing_take_profit", {{"activation_mode","price"}, {"activation_value","20"},
-			{"drawdown_mode","amount"}, {"drawdown_value","2"}, {"sell_mode","quantity"}, {"sell_value","100"}});
-		checkPreview("price_breakout", {{"direction","down"}, {"trigger_price","10.25"},
-			{"action","sell"}, {"sell_mode","all"}});
+		checkPreview("take_profit_stop_loss", { { "take_profit_enabled", "1" }, { "take_profit_mode", "percent" },
+												  { "take_profit_value", "8.5" }, { "stop_loss_enabled", "0" }, { "sell_mode", "all" } });
+		checkPreview("trailing_take_profit", { { "activation_mode", "price" }, { "activation_value", "20" },
+												 { "drawdown_mode", "amount" }, { "drawdown_value", "2" }, { "sell_mode", "quantity" }, { "sell_value", "100" } });
+		checkPreview("price_breakout", { { "direction", "down" }, { "trigger_price", "10.25" },
+										   { "action", "sell" }, { "sell_mode", "all" } });
 	}
 	CStrategyEditDialog dialog(services);
 	QComboBox* types = dialog.findChild<QComboBox*>("typeCombo");

@@ -187,7 +187,7 @@ namespace
 				edit = message;
 			}
 		}
-		Require(edit.m_rowId == 101 && edit.m_columnId == 1 && edit.m_originalValue.toString() == "alpha" && edit.m_value.toString() == "gamma" && edit.m_requestId != 0, "owned edit message");
+		Require(101 == edit.m_rowId && 1 == edit.m_columnId && edit.m_originalValue.toString() == "alpha" && edit.m_value.toString() == "gamma" && 0 != edit.m_requestId, "owned edit message");
 		Require(edit.m_generation == table.GetView().GetSourceId(), "source identity");
 		operations.clear();
 		widget.SelectRowId(101);
@@ -236,7 +236,7 @@ namespace
 		CDataTable replacement;
 		DefineTable(replacement, { { 1, "Replacement", DataType::String }, { 2, "Value", DataType::Int64 } });
 		PublishTable(replacement, widget, { { 101, { std::string("new source"), std::int64_t(8) } } });
-		Require(widget.SelectedRowId() == 0 && widget.CheckedRowIds().empty(), "source replacement clears selection and checks");
+		Require(0 == widget.SelectedRowId() && widget.CheckedRowIds().empty(), "source replacement clears selection and checks");
 		Require(widget.model()->index(0, 2).data().toLongLong() == 8, "old presentation cells cleared on replacement");
 		QSignalSpy resets(model, &QAbstractItemModel::modelReset);
 		CDataTable newSchema;
@@ -254,7 +254,7 @@ namespace
 		model->SetView(skipped.first, skipped.second);
 		Require(model->data(model->index(0, 1)).toLongLong() == 9, "version gap gets complete snapshot");
 		PublishTable(newSchema, widget, {});
-		Require(widget.ResultCount() == 0 && widget.CheckedRowIds().empty(), "empty table");
+		Require(0 == widget.ResultCount() && widget.CheckedRowIds().empty(), "empty table");
 		widget.setModel(nullptr);
 	}
 } // namespace

@@ -332,7 +332,7 @@ void CHQService::RegisterSecurity(const CSecurity& info, const CQuote* pInitialQ
 			std::unique_lock quoteLock(m_mtx_quotes);
 			const auto mIter = m_quotes.find(strKey);
 			if (m_quotes.end() == mIter || (0 == mIter->second.m_nSequence &&
-				(0.0 < pInitialQuote->m_fLastPrice || 0.0 >= mIter->second.m_fLastPrice)))
+											   (0.0 < pInitialQuote->m_fLastPrice || 0.0 >= mIter->second.m_fLastPrice)))
 			{
 				m_quotes.insert_or_assign(strKey, *pInitialQuote);
 				m_pendingQuotes.insert_or_assign(strKey, *pInitialQuote);
