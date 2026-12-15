@@ -8,6 +8,8 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QLabel>
 #include <QLocale>
 #include <QMessageBox>
@@ -560,7 +562,20 @@ void CViewTradeAccounts::RemoveCheckedAccounts()
 void CViewTradeAccounts::Operate(_TyRequest type, const _TyAccountIndex& account)
 {
 	m_notice->clear();
-	m_operationId = m_pServices->m_account.Send(type, account);
+	if (_TyRequest::TRADE_ACCOUNT_LOGIN == type)
+	{
+		bool accepted = false;
+		QString password = QInputDialog::getText(this, "验证交易账户", QString("请输入账户 %1 的交易密码").arg(QString::fromStdString(account.second)), QLineEdit::Password, QString(), &accepted);
+		if (!accepted || password.isEmpty())
+		{
+			return;
+		}
+		m_operationId = m_pServices->m_account.Send(type, account, { { "password", password.toStdString() } });
+	}
+	else
+	{
+		m_operationId = m_pServices->m_account.Send(type, account);
+	}
 	if (0 == m_operationId)
 	{
 		m_notice->setText("账户操作未发送，请稍后重试");

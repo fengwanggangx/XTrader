@@ -3,7 +3,6 @@
 #include "CUIStyle.h"
 #include "ui_CTradeAccountLoginDialog.h"
 #include <QAbstractItemView>
-#include <QAction>
 #include <QCoreApplication>
 #include <QIcon>
 #include <QMetaObject>
@@ -41,14 +40,13 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 	setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint |
 				   Qt::NoDropShadowWindowHint);
 	m_ui->setupUi(this);
-	setFixedSize(272, 272);
+	setFixedSize(272, 233);
 	m_ui->titleFrame->installEventFilter(this);
 	m_ui->titleLabel->installEventFilter(this);
 	connect(m_ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
 	UIStyle::Apply(*this, ":/styles/trade-account-login.qss");
 	// Only the device-pixel overlay draws borders; disable native frames.
 	m_ui->accountEdit->setFrame(false);
-	m_ui->passwordEdit->setFrame(false);
 	for (QComboBox* pCombo : { m_ui->brokerCombo, m_ui->siteCombo })
 	{
 		pCombo->setFrame(false);
@@ -63,7 +61,6 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 	}
 	for (QWidget* pControl :
 		{ static_cast<QWidget*>(this), static_cast<QWidget*>(m_ui->accountEdit),
-			static_cast<QWidget*>(m_ui->passwordEdit),
 			static_cast<QWidget*>(m_ui->brokerCombo),
 			static_cast<QWidget*>(m_ui->siteCombo) })
 	{
@@ -86,22 +83,10 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 			}
 		}
 	});
-	QAction* pReveal = m_ui->passwordEdit->addAction(
-		QIcon(":/trade/password-eye.svg"), QLineEdit::TrailingPosition);
-	pReveal->setCheckable(true);
-	pReveal->setText("显示密码");
-	pReveal->setToolTip("显示密码");
-	connect(pReveal, &QAction::toggled, this, [this, pReveal](bool bVisible)
-	{
-		m_ui->passwordEdit->setEchoMode(bVisible ? QLineEdit::Normal
-												 : QLineEdit::Password);
-		pReveal->setText(bVisible ? "隐藏密码" : "显示密码");
-		pReveal->setToolTip(pReveal->text());
-	});
 	connect(m_ui->loginButton, &QPushButton::clicked, this,
 		&CTradeAccountLoginDialog::AddAccount);
 	connect(m_ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
-	connect(m_ui->passwordEdit, &QLineEdit::returnPressed, this,
+	connect(m_ui->accountEdit, &QLineEdit::returnPressed, this,
 		&CTradeAccountLoginDialog::AddAccount);
 	QPointer<CTradeAccountLoginDialog> self(this);
 	m_nToken = m_pServices->m_account.Subscribe(
@@ -133,7 +118,6 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 CTradeAccountLoginDialog::~CTradeAccountLoginDialog()
 {
 	m_pServices->m_account.Unsubscribe(m_nToken);
-	m_ui->passwordEdit->clear();
 }
 
 void CTradeAccountLoginDialog::SetBusy(bool bBusy)
@@ -142,7 +126,6 @@ void CTradeAccountLoginDialog::SetBusy(bool bBusy)
 	m_ui->brokerCombo->setEnabled(!bBusy);
 	m_ui->siteCombo->setEnabled(!bBusy);
 	m_ui->accountEdit->setEnabled(!bBusy);
-	m_ui->passwordEdit->setEnabled(!bBusy);
 	m_ui->loginButton->setText(bBusy ? "保存中…" : "保存");
 }
 
@@ -154,10 +137,9 @@ void CTradeAccountLoginDialog::AddAccount()
 	}
 	if ((0 > m_ui->brokerCombo->currentIndex()) ||
 		(0 > m_ui->siteCombo->currentIndex()) ||
-		m_ui->accountEdit->text().isEmpty() ||
-		m_ui->passwordEdit->text().isEmpty())
+		m_ui->accountEdit->text().isEmpty())
 	{
-		ShowError("请选择券商、站点，并输入账户和密码");
+		ShowError("请选择券商、站点，并输入账户");
 		return;
 	}
 	m_nRequestId = m_pServices->m_account.Send(
@@ -165,8 +147,7 @@ void CTradeAccountLoginDialog::AddAccount()
 		{ { "broker_id", m_ui->brokerCombo->currentData().toString().toStdString() },
 			{ "broker_name", m_ui->brokerCombo->currentText().toStdString() },
 			{ "site", m_ui->siteCombo->currentData().toString().toStdString() },
-			{ "account", m_ui->accountEdit->text().toStdString() },
-			{ "password", m_ui->passwordEdit->text().toStdString() } });
+			{ "account", m_ui->accountEdit->text().toStdString() } });
 	if (0 == m_nRequestId)
 	{
 		ShowError("请求未发送，请检查 XEngine 登录状态或等待当前请求完成");
@@ -205,7 +186,6 @@ void CTradeAccountLoginDialog::HandleResult(
 	}
 	m_nRequestId = 0;
 	SetBusy(false);
-	m_ui->passwordEdit->clear();
 	if (!result.m_error.empty() || (result.m_bSessionReset))
 	{
 		ShowError(result.m_error.empty() ? "连接已断开，请重新登录 XEngine"
@@ -241,5 +221,5 @@ void CTradeAccountLoginDialog::ShowError(const QString& strMessage)
 				m_ui->errorLabel->heightForWidth(m_ui->errorLabel->width())) +
 			m_ui->bodyLayout->spacing();
 	}
-	setFixedSize(272, 272 + nExtraHeight);
+	setFixedSize(272, 233 + nExtraHeight);
 }

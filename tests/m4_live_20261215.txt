@@ -1,0 +1,86 @@
+600000.SSE | HQMarket TCP | Asia/Shanghai | absent scalar fields shown as zero
+2026-12-15 14:40:58.136470 40 bar_1m err 1003
+count 0
+2026-12-15 14:40:58.161328 40 bar_1d err 1003
+count 0
+2026-12-15 14:40:58.316797 43 bar_1m err 0
+count 9
+begin/scale/adj/source/end/completed/version/basis [1797316380000, 4, b'none', b'akshare', 0, 0, 0, 0]
+begin/scale/adj/source/end/completed/version/basis [1797316440000, 4, b'none', b'akshare', 0, 0, 0, 0]
+2026-12-15 14:40:58.449433 43 bar_1d err 0
+count 6
+begin/scale/adj/source/end/completed/version/basis [1797206400000, 4, b'none', b'tencent', 1797231600000, 1, 1, b'cn-none-calendar-v1']
+begin/scale/adj/source/end/completed/version/basis [1797292800000, 4, b'none', b'tencent', 0, 0, 0, 0]
+2026-12-15 14:40:58.474331 42 quote err 0
+count 0
+quote exchange_ms 1797316730000
+2026-12-15 14:41:00.127969 40 bar_1m err 1003
+count 0
+2026-12-15 14:41:00.157615 40 bar_1d err 1003
+count 0
+2026-12-15 14:41:00.320462 43 bar_1m err 0
+count 8
+begin/scale/adj/source/end/completed/version/basis [1797316380000, 4, b'none', b'akshare', 0, 0, 0, 0]
+begin/scale/adj/source/end/completed/version/basis [1797316440000, 4, b'none', b'akshare', 0, 0, 0, 0]
+2026-12-15 14:41:00.570614 43 bar_1d err 0
+count 6
+begin/scale/adj/source/end/completed/version/basis [1797206400000, 4, b'none', b'tencent', 1797231600000, 1, 1, b'cn-none-calendar-v1']
+begin/scale/adj/source/end/completed/version/basis [1797292800000, 4, b'none', b'tencent', 0, 0, 0, 0]
+2026-12-15 14:41:00.600336 42 quote err 0
+count 0
+quote exchange_ms 1797316730000
+2026-12-15 14:41:02.122492 40 bar_1m err 1003
+count 0
+2026-12-15 14:41:02.150147 40 bar_1d err 1003
+count 0
+2026-12-15 14:41:02.206764 43 bar_1m err 0
+count 8
+begin/scale/adj/source/end/completed/version/basis [1797316380000, 4, b'none', b'akshare', 0, 0, 0, 0]
+begin/scale/adj/source/end/completed/version/basis [1797316440000, 4, b'none', b'akshare', 0, 0, 0, 0]
+2026-12-15 14:41:02.369056 43 bar_1d err 0
+count 6
+begin/scale/adj/source/end/completed/version/basis [1797206400000, 4, b'none', b'tencent', 1797231600000, 1, 1, b'cn-none-calendar-v1']
+begin/scale/adj/source/end/completed/version/basis [1797292800000, 4, b'none', b'tencent', 0, 0, 0, 0]
+2026-12-15 14:41:02.397078 42 quote err 0
+count 0
+quote exchange_ms 1797316730000
+2026-12-15 14:41:04.119171 40 bar_1m err 1003
+count 0
+2026-12-15 14:41:04.145391 40 bar_1d err 1003
+count 0
+2026-12-15 14:41:04.352478 43 bar_1m err 0
+count 8
+begin/scale/adj/source/end/completed/version/basis [1797316380000, 4, b'none', b'akshare', 0, 0, 0, 0]
+begin/scale/adj/source/end/completed/version/basis [1797316440000, 4, b'none', b'akshare', 0, 0, 0, 0]
+2026-12-15 14:41:04.617085 43 bar_1d err 0
+count 6
+begin/scale/adj/source/end/completed/version/basis [1797206400000, 4, b'none', b'tencent', 1797231600000, 1, 1, b'cn-none-calendar-v1']
+begin/scale/adj/source/end/completed/version/basis [1797292800000, 4, b'none', b'tencent', 0, 0, 0, 0]
+2026-12-15 14:41:04.643383 42 quote err 0
+count 0
+quote exchange_ms 1797316730000
+2026-12-15 14:41:08.130308 40 bar_1m err 1003
+count 0
+2026-12-15 14:41:08.159884 40 bar_1d err 1003
+count 0
+2026-12-15 14:41:08.346501 43 bar_1m err 0
+count 8
+begin/scale/adj/source/end/completed/version/basis [1797316380000, 4, b'none', b'akshare', 0, 0, 0, 0]
+begin/scale/adj/source/end/completed/version/basis [1797316440000, 4, b'none', b'akshare', 0, 0, 0, 0]
+2026-12-15 14:41:08.599917 43 bar_1d err 0
+count 6
+begin/scale/adj/source/end/completed/version/basis [1797206400000, 4, b'none', b'tencent', 1797231600000, 1, 1, b'cn-none-calendar-v1']
+begin/scale/adj/source/end/completed/version/basis [1797292800000, 4, b'none', b'tencent', 0, 0, 0, 0]
+2026-12-15 14:41:08.629320 42 quote err 0
+count 0
+quote exchange_ms 1797316730000
+exit 0
+
+600000.SSE TCP stream, Asia/Shanghai, duration 16s + 2s after unsubscribe
+2026-12-15 15:16:04.135501 40 bar_1m ACK
+2026-12-15 15:16:04.166588 40 bar_1d ACK
+2026-12-15 15:16:04.451569 push 4 begin/source/end/completed/version/basis [1797318000000, b'akshare', 0, 0, 0, 0] delay_ms None
+2026-12-15 15:16:04.875296 push 5 begin/source/end/completed/version/basis [1797292800000, b'tencent', 1797318000000, 1, 1, b'cn-none-calendar-v1'] delay_ms 964875
+2026-12-15 15:16:20.203879 41 bar_1m ACK
+2026-12-15 15:16:20.234732 41 bar_1d ACK
+exit 0
