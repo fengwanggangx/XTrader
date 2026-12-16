@@ -8,6 +8,7 @@ namespace net
 } // namespace net
 #include "components/CStrategyEditDialog.h"
 #include "components/CViewAI.h"
+#include "components/CUIStyle.h"
 #include <QEventLoop>
 #include "service/account/CAccountService.h"
 #include "service/hqmarket/CHQService.h"
@@ -278,13 +279,211 @@ int main(int argc, char** argv)
 			"AI cancel targets pending request");
 		respond(third, false);
 		Check(back->isHidden() && input->isEnabled(), "late replies cannot replace screen after cancel");
+		Check(QFile::exists(":/ai/clock.svg"), "clock resource");
+		view.resize(1320, 820);
+		view.setProperty("darkTheme", false);
+		view.setObjectName("aiPage");
+		view.setAttribute(Qt::WA_StyledBackground);
+		view.setAttribute(Qt::WA_DontShowOnScreen);
+		QFont font("Microsoft YaHei");
+		font.setPixelSize(14);
+		view.setFont(font);
+		QString style = UIStyle::Load(":/styles/theme.qss");
+		view.setStyleSheet(style.replace("CMainWindow", "QWidget"));
+		view.show();
+		auto capture = [&](const QString& name)
+		{
+			for (int step = 0; step < 8; ++step)
+			{
+				app.processEvents();
+			}
+			QString directory = qEnvironmentVariable("XTRADER_UI_CAPTURE");
+			if (!directory.isEmpty())
+			{
+				Check(view.grab().save(directory + "/" + name + ".png"), "save AI view");
+			}
+		};
+		auto deliver = [&](const QString& question, const request::ai::ChatResponse& data)
+		{
+			CRequest reply;
+			reply.SetType(_TyRequest::AI_CHAT);
+			reply.SetId(submit(question));
+			reply.SetData(data);
+			ai.OnRequestReply(reply);
+			app.processEvents();
+		};
 		button("新建对话")->click();
+		request::ai::ChatResponse sample;
+		sample.set_conversation_id("conversation");
+		sample.set_reply("中京电子（002579）最新价 15.65 元，上涨 5.96%。\n右侧已显示行情详情。");
+		request::ai::Result* result = sample.mutable_result();
+		result->set_data_time_ms(1797402600000);
+		request::ai::QuoteDetail* quote = result->mutable_quote_detail();
+		quote->set_last_price(15.65);
+		request::ai::StockRow* stock = quote->mutable_quote();
+		stock->set_change_percent(5.96);
+		stock->set_volume_ratio(3.52);
+		stock->mutable_security()->set_code("002579");
+		stock->mutable_security()->set_name("中京电子");
+		stock->mutable_security()->set_exchange("SZSE");
+		QString question = "中京电子现在多少钱？今天涨了多少？\n把行情详情也显示在右侧。";
+		deliver(question, sample);
+		capture("quote-light");
+		QTextEdit* user = view.findChild<QTextEdit*>("aiUserText");
+		QLabel* price = view.findChild<QLabel*>("aiPrice");
+		Check(nullptr != user && question == user->toPlainText() && 48 <= user->height(), "selectable multiline question");
+		Check(nullptr != price && "15.65" == price->text() && 2 == view.findChildren<QProgressBar*>("aiVolume").size(), "quote details");
+		Check(nullptr != view.findChild<QWidget*>("aiClock") && view.findChild<QLabel*>("aiTime")->text().endsWith(" 秒"), "elapsed label");
+		QColor initial = user->palette().text().color();
+		view.setProperty("darkTheme", true);
+		UIStyle::Refresh(view);
+		capture("quote-dark");
+		Check(QColor("#ff8086") == price->palette().windowText().color() && QColor("#ff8086") == view.findChild<QLabel*>("aiGain")->palette().windowText().color(), "consistent quote color");
+		Check(initial != user->palette().text().color() && 98 == view.findChild<QFrame*>("aiComposer")->height(), "theme changes existing messages");
+		request::ai::ChatResponse plain;
+		plain.set_reply("<b>保留纯文本</b>");
+		deliver("简单说明", plain);
+		Check(price == view.findChild<QLabel*>("aiPrice") && 1 == view.findChildren<QPushButton*>("aiResultCard").size(), "text preserves result");
+		quote->mutable_quote()->clear_volume_ratio();
+		deliver("再查一次", sample);
+		Check(view.findChildren<QProgressBar*>("aiVolume").isEmpty(), "missing ratio hidden");
+		button("新建对话")->click();
+		request::ai::StockList* screen = result->mutable_stock_list();
+		screen->mutable_criteria()->set_breakout_days(20);
+		screen->mutable_criteria()->set_exclude_st(true);
+		screen->mutable_criteria()->set_sort_by_volume_ratio(true);
+		screen->set_match_count(2);
+		screen->set_universe_count(5200);
+		result->set_result_id("screen-a");
+		for (int i = 0; i < 2; ++i)
+		{
+			request::ai::StockRow* row = screen->add_rows();
+			row->mutable_security()->set_code(0 == i ? "002579" : "600519");
+			row->mutable_security()->set_name(0 == i ? "中京电子" : "贵州茅台");
+			row->set_change_percent(0 == i ? 5.96 : -0.72);
+			row->set_volume_ratio(0 == i ? 3.52 : 1.76);
+		}
+		sample.set_reply("已找到 2 只股票，按量比降序排列。");
+		deliver("筛选突破 20 日高点的股票，剔除 ST。", sample);
+		capture("screen");
+		view.setProperty("darkTheme", false);
+		UIStyle::Refresh(view);
+		capture("screen-light");
+		view.setProperty("darkTheme", true);
+		UIStyle::Refresh(view);
+		QPushButton* old = view.findChild<QPushButton*>("aiResultCard");
+		result->set_result_id("screen-b");
+		screen->clear_rows();
+		screen->set_match_count(0);
+		sample.set_reply("暂无符合条件的股票。");
+		deliver("再筛选", sample);
+		Check(nullptr == view.findChild<QTableWidget*>("aiTable"), "empty screen");
+		old->click();
+		Check(2 == view.findChild<QTableWidget*>("aiTable")->rowCount() && nullptr == button("查看行情") && !back->isHidden(), "historical list is read only");
+		deliver("第 1 只", plain);
+		Check("screen-b" == requests.back().GetData().ai_chat_request().result_id(), "history does not change screen reference");
+		back->click();
+		Check(back->isHidden(), "return latest screen");
+		button("新建对话")->click();
+		request::ai::PositionSummary* summary = result->mutable_position_summary();
+		summary->set_account_label("测试账户 1234");
+		summary->set_market_value(100000);
+		summary->set_profit_loss(-1234);
+		for (int i = 0; i < 7; ++i)
+		{
+			request::ai::PositionRow* row = summary->add_rows();
+			row->mutable_security()->set_code(std::to_string(600000 + i));
+			row->set_quantity(100);
+			row->set_weight_percent(6 == i ? 40 : 10);
+			row->set_market_value(6 == i ? 40000 : 10000);
+		}
+		sample.set_reply("共持有 7 只股票。");
+		deliver("查看持仓分布", sample);
+		capture("positions");
+		view.setProperty("darkTheme", false);
+		UIStyle::Refresh(view);
+		capture("positions-light");
+		view.setProperty("darkTheme", true);
+		UIStyle::Refresh(view);
+		Check(6 == view.findChildren<QFrame*>("aiWeight").size(), "top five positions plus others");
+		summary->mutable_rows(0)->clear_weight_percent();
+		deliver("刷新持仓", sample);
+		Check(view.findChildren<QFrame*>("aiWeight").isEmpty(), "partial weights suppress distribution");
+		button("新建对话")->click();
+		result->clear_data_time_ms();
+		request::ai::StrategyDraft* draft = result->mutable_strategy_draft();
+		draft->mutable_security()->set_code("600519");
+		draft->mutable_security()->set_name("贵州茅台");
+		draft->mutable_security()->set_exchange("SSE");
+		auto& params = *draft->mutable_parameters();
+		params["short_window"] = "5";
+		params["long_window"] = "20";
+		params["ma_type"] = "sma";
+		params["bar_period"] = "1d";
+		params["buy_value"] = "100";
+		params["sell_mode"] = "all";
+		sample.set_reply("已生成策略草稿。你可以在右侧核对参数。");
+		params["direction"] = "up";
+		params["trigger_price"] = "1550";
+		params["action"] = "buy";
+		params["activation_mode"] = "percent";
+		params["activation_value"] = "10";
+		params["drawdown_mode"] = "percent";
+		params["drawdown_value"] = "3";
+		params["take_profit_enabled"] = "1";
+		params["take_profit_mode"] = "percent";
+		params["take_profit_value"] = "10";
+		params["stop_loss_enabled"] = "1";
+		params["stop_loss_mode"] = "percent";
+		params["stop_loss_value"] = "5";
+		for (const char* type : { "dual_ma_cross", "price_breakout", "trailing_take_profit", "take_profit_stop_loss" })
+		{
+			draft->set_strategy_type(type);
+			deliver("给贵州茅台建一个策略草稿。", sample);
+			Check(nullptr != button("打开策略编辑器"), "draft editor available");
+			capture(type);
+			view.setProperty("darkTheme", false);
+			UIStyle::Refresh(view);
+			capture(QString::fromLatin1(type) + "-light");
+			view.setProperty("darkTheme", true);
+			UIStyle::Refresh(view);
+		}
+		draft->set_strategy_type("unknown");
+		deliver("未知策略", sample);
+		Check(0 == view.findChild<QStackedWidget*>("aiResults")->currentIndex(), "unknown draft not displayed");
+		sample.set_status(request::ai::ChatResponse::FAILED);
+		sample.set_reply("测试失败");
+		deliver(QString("这是一个很长的中文消息").repeated(20), sample);
+		capture("failure");
+		Check(4 == view.findChildren<QPushButton*>("aiResultCard").size(), "failure does not create a card");
+		Check(48 < view.findChildren<QTextEdit*>("aiUserText").last()->height(), "long message wraps");
+		view.resize(960, 720);
+		capture("narrow");
+		QFrame* bubble = view.findChildren<QFrame*>("aiBubble").last();
+		Check(bubble->width() <= bubble->parentWidget()->width() * 85 / 100, "bubble maximum width");
+		QScrollBar* scroll = view.findChild<QScrollArea*>("aiHistory")->verticalScrollBar();
+		Check(0 < scroll->maximum() && scroll->maximum() == scroll->value(), "message follow");
+		scroll->setValue(0);
+		sample.set_status(request::ai::ChatResponse::CANCELLED);
+		deliver("取消", sample);
+		capture("cancelled");
+		Check(0 == scroll->value() && nullptr != view.findChild<QTextEdit*>("aiNote"), "reading position preserved");
+		view.SetConnected(false);
+		Check(view.findChildren<QPushButton*>("aiResultCard").isEmpty() && view.findChildren<QWidget*>("aiClock").isEmpty(), "disconnect clears history");
+		view.SetConnected(true);
+		button("新建对话")->click();
+		sendSuccess = false;
+		input->setPlainText("发送失败");
+		send->click();
+		sendSuccess = true;
+		Check(view.findChildren<QWidget*>("aiClock").isEmpty() && !input->toPlainText().isEmpty(), "failed send keeps text without timing");
 		submit("超时测试");
 		Check(requests.back().GetData().ai_chat_request().result_id().empty(), "AI reset clears screen");
 		QEventLoop loop;
 		QTimer::singleShot(17000, &loop, &QEventLoop::quit);
 		loop.exec();
 		Check(input->isEnabled() && requests.back().GetType() == _TyRequest::AI_CANCEL, "AI timeout restores composer");
+		Check(1 == view.findChildren<QLabel*>("aiTime").size() && 2 == view.findChildren<QTextEdit*>("aiError").size(), "timeout shows elapsed and error");
 		requests.clear();
 	}
 	{

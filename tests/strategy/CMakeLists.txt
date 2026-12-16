@@ -55,7 +55,7 @@ target_compile_definitions(FourStrategyUiTests PRIVATE PROTOBUF_USE_DLLS NOMINMA
 target_compile_options(FourStrategyUiTests PRIVATE /utf-8 /w)
 target_include_directories(FourStrategyUiTests PRIVATE "${taskRoot}" "${taskRoot}/components" "${taskRoot}/request" "${taskRoot}/include/debug/protobuf" "${taskRoot}/include/debug/libevent" "${taskRoot}/include/debug/rapidjson")
 target_link_directories(FourStrategyUiTests PRIVATE "${taskRoot}/libs/debug")
-target_link_libraries(FourStrategyUiTests PRIVATE Qt6::Widgets libprotobufd abseil_dll ws2_32)
+target_link_libraries(FourStrategyUiTests PRIVATE Qt6::Widgets Qt6::Svg libprotobufd abseil_dll ws2_32)
 add_test(NAME FourStrategyUiTests COMMAND FourStrategyUiTests)
 set_tests_properties(FourStrategyUiTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 add_library(strategy_view_compile OBJECT "${taskRoot}/components/CViewStrategySettings.cpp")

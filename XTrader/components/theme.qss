@@ -34,7 +34,44 @@ QHeaderView#tradeAccountsHeader::section:first, QHeaderView#tradeAccountsHeader:
 QLineEdit { background: #ffffff; border: 1px solid #dce3ed; border-radius: 5px; padding: 6px 9px; }
 QPushButton { border: 1px solid #dce3ed; border-radius: 5px; background: #ffffff; color: #536176; padding: 5px 10px; }
 QPushButton:hover { border-color: #1677ff; color: #1677ff; }
-QPlainTextEdit#aiHistory { background: transparent; border: none; }
+QScrollArea#aiHistory, #aiMessages, #aiResults, #aiResults QScrollArea, #aiResultPage { background: #ffffff; border: none; }
+QFrame#aiBubble { background: #e1edff; border: none; border-radius: 18px; }
+#aiMessages QTextEdit { border: none; padding: 0; background: transparent; font: 14px "Microsoft YaHei"; color: #162033; }
+#aiMessages #aiUserText { color: #203657; }
+#aiTime, #aiClock, #aiMuted, #aiMessages #aiNote { color: #788599; font-size: 13px; }
+#aiMessages #aiError, #aiWarning { color: #a46300; }
+#aiMessages QPushButton#aiResultCard, QFrame#aiPanel { background: #f5f7fb; border: 1px solid #dfe6ef; border-radius: 10px; padding: 0; }
+#aiMessages QPushButton#aiResultCard:hover { border-color: #528af0; }
+#aiCardTitle, #aiText, #aiHeading, #aiValue, #aiPrice { color: #162033; font-size: 14px; }
+#aiCardTitle { font-size: 15px; font-weight: 600; }
+#aiHeading { font-size: 22px; font-weight: 600; }
+#aiValue, #aiGain, #aiLoss { font-size: 19px; font-weight: 600; }
+#aiLink, #aiBadge { color: #245fd1; font-size: 14px; }
+#aiPrice { font-size: 36px; font-weight: 600; }
+#aiGain, #aiPrice[trend="up"] { color: #cf3346; }
+#aiLoss, #aiPrice[trend="down"] { color: #008666; }
+QProgressBar#aiVolume { border: none; background: #dfe6ef; border-radius: 5px; }
+QProgressBar#aiVolume::chunk { background: #5089f6; border-radius: 5px; }
+#aiResults QPushButton#aiOpenDraft { background: #356ee4; color: white; border: none; border-radius: 7px; padding: 9px 18px; }
+#aiTable { font-size: 14px; }
+#aiResultPage QLabel { font-family: "Microsoft YaHei"; }
+#aiMessages QLabel { font-family: "Microsoft YaHei"; }
+#aiResultPage QTableWidget { font-family: "Microsoft YaHei"; }
+#aiResultPage QLabel#aiVolumeLabel { color: #162033; font-size: 14px; }
+[darkTheme="true"] #aiResultPage QLabel#aiVolumeLabel { color: #e6edf7; }
+[darkTheme="true"] QScrollArea#aiHistory, [darkTheme="true"] #aiMessages, [darkTheme="true"] #aiResults, [darkTheme="true"] #aiResults QScrollArea, [darkTheme="true"] #aiResultPage { background: #17212e; }
+[darkTheme="true"] QFrame#aiBubble { background: #294273; }
+[darkTheme="true"] #aiMessages QTextEdit { color: #e6edf7; }
+[darkTheme="true"] #aiMessages #aiUserText { color: #edf3ff; }
+[darkTheme="true"] #aiTime, [darkTheme="true"] #aiClock, [darkTheme="true"] #aiMuted, [darkTheme="true"] #aiMessages #aiNote { color: #96a7bf; }
+[darkTheme="true"] #aiMessages #aiError, [darkTheme="true"] #aiWarning { color: #f4c277; }
+[darkTheme="true"] #aiMessages QPushButton#aiResultCard, [darkTheme="true"] QFrame#aiPanel { background: #1e2c40; border-color: #344c68; }
+[darkTheme="true"] #aiMessages QPushButton#aiResultCard:hover { border-color: #87b4ff; }
+[darkTheme="true"] #aiCardTitle, [darkTheme="true"] #aiText, [darkTheme="true"] #aiHeading, [darkTheme="true"] #aiValue, [darkTheme="true"] #aiPrice { color: #e6edf7; }
+[darkTheme="true"] #aiLink, [darkTheme="true"] #aiBadge { color: #87b4ff; }
+[darkTheme="true"] #aiGain, [darkTheme="true"] #aiPrice[trend="up"] { color: #ff8086; }
+[darkTheme="true"] #aiLoss, [darkTheme="true"] #aiPrice[trend="down"] { color: #45d7ab; }
+[darkTheme="true"] QProgressBar#aiVolume { background: #344c68; }
 QFrame#aiComposer { background: transparent; border: 1px solid #dce3ed; border-radius: 20px; }
 QPlainTextEdit#aiInput { background: transparent; border: none; color: #162033; font-size: 14px; placeholder-text-color: #788599; }
 CMainWindow[darkTheme="true"] QFrame#aiComposer { border-color: #344c62; }
