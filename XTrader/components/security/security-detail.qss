@@ -18,5 +18,33 @@
 #securityDetail[dark="true"] QToolButton:checked, #securityDetail[dark="true"] QPushButton:checked {color:#ffbf49;background:#30291e;}
 #securityDetail[dark="true"] QLabel#caption {color:#929da9;}
 #securityDetail[dark="true"] QHeaderView::section {background:palette(alternate-base);color:#adb8c6;border:0;padding:4px;}
-#securityDetail QToolButton#chartTab {padding:0;}
-#securityDetail[dark="true"] QToolButton#chartTab:checked {border:none;border-left:3px solid #ffbf49;}
+#securityDetail #chartTools QToolButton {padding:0 4px;font-size:12px;}
+#securityDetail QToolButton#chartTab,
+#securityDetail QToolButton[period] {
+    padding:0;
+    font-size:12px;
+    color:#65748a;
+    background:#ffffff;
+    border:none;
+    border-right:1px solid #e6ebf2;
+    border-bottom:1px solid #e6ebf2;
+}
+#securityDetail QToolButton#chartTab:checked,
+#securityDetail QToolButton[period]:checked {
+    color:#1677ff;
+    background:#edf5fd;
+    border-bottom:2px solid #1677ff;
+    font-weight:600;
+}
+#securityDetail[dark="true"] QToolButton#chartTab,
+#securityDetail[dark="true"] QToolButton[period] {
+    color:#9eb3c7;
+    background:#0f1e2d;
+    border-color:#203b52;
+}
+#securityDetail[dark="true"] QToolButton#chartTab:checked,
+#securityDetail[dark="true"] QToolButton[period]:checked {
+    color:#ffffff;
+    background:#1e3e81;
+    border-bottom-color:#1683ff;
+}

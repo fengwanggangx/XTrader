@@ -7,6 +7,7 @@
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QUrl>
 
 namespace
@@ -15,7 +16,7 @@ namespace
 	{
 		QToolButton* button = new QToolButton(row->parentWidget());
 		button->setText(text);
-		button->setFixedSize(28 + text.size() * 12, 34);
+		button->setFixedSize(28 + text.size() * 12, CSecurityChartPanel::TabThickness);
 		row->addWidget(button);
 		return button;
 	}
@@ -35,9 +36,15 @@ CSecurityChartPanel::CSecurityChartPanel(QWidget* parent) : QWidget(parent)
 	QScrollArea* area = new QScrollArea(this);
 	area->setFrameShape(QFrame::NoFrame);
 	area->setWidgetResizable(true);
-	area->setFixedHeight(46);
+	area->setFixedHeight(TabThickness);
 	area->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	QScrollBar* bar = area->horizontalScrollBar();
+	connect(bar, &QScrollBar::rangeChanged, area, [area, bar](int minimum, int maximum)
+	{
+		area->setFixedHeight(TabThickness + (minimum < maximum ? bar->sizeHint().height() : 0));
+	});
 	QWidget* tools = new QWidget(area);
+	tools->setObjectName("chartTools");
 	area->setWidget(tools);
 	QHBoxLayout* row = new QHBoxLayout(tools);
 	row->setContentsMargins(4, 0, 4, 0);

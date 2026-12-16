@@ -1,4 +1,5 @@
 #include "../XTrader/components/security/CSecurityQuotePanel.h"
+#include "../XTrader/components/security/CMarketDepthWidget.h"
 #include "../XTrader/components/CMarketPageController.h"
 #include "../XTrader/system/CBootLoader.h"
 #include "../XTrader/components/CViewHQMarket.h"
@@ -38,6 +39,33 @@ namespace
 		bar.m_fClose = price;
 		bar.m_nVolume = 10;
 		return bar;
+	}
+
+	void TestDepthChanges()
+	{
+		CMarketDepthWidget widget(nullptr);
+		CMarketDepth depth;
+		depth.m_security = CSecurity("002050", "三花智控", Exchange::szse);
+		depth.m_nExchangeTime = 1000;
+		depth.m_bids = { { 35.93, 8300 }, { 35.92, 900 } };
+		depth.m_asks = { { 35.94, 900 }, { 35.96, 1100 } };
+		widget.SetDepth(depth, 34.24, true);
+		Check(0 == widget.VolumeChange(true, 0), "initial depth");
+		depth.m_bids = { { 35.94, 800 }, { 35.93, 8100 } };
+		depth.m_asks = { { 35.96, 1500 } };
+		depth.m_nExchangeTime += 1000;
+		widget.SetDepth(depth, 34.24, true);
+		Check(0 == widget.VolumeChange(true, 0) && -200 == widget.VolumeChange(true, 1) && 400 == widget.VolumeChange(false, 0), "side and price matching");
+		widget.SetDepth(depth, 34.24, true);
+		Check(-200 == widget.VolumeChange(true, 1), "duplicate refresh");
+		widget.SetDepth(depth, 34.24, false);
+		depth.m_bids.front().m_nVolume = 2000;
+		widget.SetDepth(depth, 34.24, true);
+		Check(0 == widget.VolumeChange(true, 0), "reconnected depth");
+		depth.m_nExchangeTime += 86400000;
+		depth.m_bids.front().m_nVolume = 3000;
+		widget.SetDepth(depth, 34.24, true);
+		Check(0 == widget.VolumeChange(true, 0), "new trading date");
 	}
 
 	void TestData()
@@ -194,6 +222,22 @@ namespace
 		Check(nullptr != page, "security page");
 		CSecurityChartPanel* panel = dynamic_cast<CSecurityChartPanel*>(page->findChild<QWidget*>("CSecurityChartPanel"));
 		Check(nullptr != panel && CurveMode::Intraday == panel->Curve().GetMode(), "default mode");
+		const auto chartTabs = page->findChildren<QToolButton*>("chartTab");
+		Check(2 == chartTabs.size(), "vertical chart tabs");
+		for (QToolButton* tab : chartTabs)
+		{
+			Check(34 == tab->width(), "vertical chart tab width");
+		}
+		int periods = 0;
+		for (QToolButton* button : panel->findChildren<QToolButton*>())
+		{
+			if (button->property("period").isValid())
+			{
+				Check(25 == button->height(), "period tab height");
+				++periods;
+			}
+		}
+		Check(12 == periods, "intraday and candle tabs");
 		CTradeTickWidget* ticks = dynamic_cast<CTradeTickWidget*>(page->findChild<QWidget*>("CTradeTickWidget"));
 		Check(nullptr != ticks, "trade panel");
 		CUITable* table = ticks->findChild<CUITable*>();
@@ -328,6 +372,7 @@ int main(int argc, char** argv)
 	try
 	{
 		TestData();
+		TestDepthChanges();
 		CSecurityDetailTests::CheckHistory();
 		TestTabs();
 		std::cout << "Security detail tests passed" << std::endl;

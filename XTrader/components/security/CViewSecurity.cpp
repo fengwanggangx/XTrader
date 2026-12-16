@@ -7,7 +7,6 @@
 #include "ui_CViewSecurity.h"
 #include <QButtonGroup>
 #include <QApplication>
-#include <QPainter>
 #include <QScrollArea>
 #include <QShortcut>
 #include <QToolButton>
@@ -22,38 +21,6 @@ namespace
 			style.replace("[dark=\"true\"]", "");
 		}
 		content.setStyleSheet(style);
-	}
-
-	QIcon ChartIcon(bool candle)
-	{
-		QIcon icon;
-		for (QIcon::State state : { QIcon::On, QIcon::Off })
-		{
-			QPixmap image(56, 48);
-			image.fill(Qt::transparent);
-			QPainter painter(&image);
-			painter.setRenderHint(QPainter::Antialiasing);
-			painter.setPen(QPen(QIcon::On == state ? QColor("#ecab34") : QColor("#909eae"), 3));
-			if (candle)
-			{
-				for (int i = 0; i < 3; ++i)
-				{
-					int x = 10 + i * 18;
-					int y = 1 == i ? 3 : 11;
-					painter.drawLine(x, y, x, y + 31);
-					painter.drawRect(x - 4, y + 8, 8, 15);
-				}
-			}
-			else
-			{
-				painter.drawPolyline(QPolygon{ QPoint(3, 41), QPoint(19, 20), QPoint(30, 30), QPoint(52, 6) });
-				painter.drawLine(37, 6, 52, 6);
-				painter.drawLine(52, 6, 52, 21);
-			}
-			painter.end();
-			icon.addPixmap(image, QIcon::Normal, state);
-		}
-		return icon;
 	}
 } // namespace
 
@@ -81,22 +48,23 @@ void CViewSecurity::Initialize(CTraderServices& services, const CSecurity& secur
 	body->setContentsMargins(0, 0, 0, 0);
 	body->setSpacing(0);
 	QWidget* nav = new QWidget(m_content);
-	nav->setFixedWidth(64);
+	nav->setFixedWidth(34);
 	QVBoxLayout* buttons = new QVBoxLayout(nav);
-	buttons->setContentsMargins(0, 6, 0, 0);
+	buttons->setContentsMargins(0, 0, 0, 0);
+	buttons->setSpacing(0);
 	QButtonGroup* group = new QButtonGroup(nav);
 	m_time = new QToolButton(nav);
-	m_time->setText("分时图");
+	m_time->setText("分\n时\n图");
 	m_candle = new QToolButton(nav);
-	m_candle->setText("K线图");
+	m_candle->setText("K\n线\n图");
 	for (QToolButton* button : { m_time, m_candle })
 	{
 		button->setObjectName("chartTab");
 		button->setCheckable(true);
-		button->setFixedSize(64, 76);
-		button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-		button->setIconSize(QSize(28, 24));
-		button->setIcon(ChartIcon(button == m_candle));
+		button->setFixedSize(nav->width(), 54);
+		button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+		button->setAccessibleName(button->text().remove('\n'));
+		button->setCursor(Qt::PointingHandCursor);
 		group->addButton(button);
 		buttons->addWidget(button);
 	}

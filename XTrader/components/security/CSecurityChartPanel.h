@@ -8,6 +8,8 @@ class CChartDrawingController;
 class CSecurityChartPanel final : public QWidget
 {
 public:
+	static constexpr int TabThickness = 25;
+
 	explicit CSecurityChartPanel(QWidget* parent);
 	CUICurve& Curve();
 	bool CancelDrawing();
