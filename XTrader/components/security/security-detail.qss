@@ -5,13 +5,14 @@
 #securityDetail #CSecurityQuotePanel QPushButton {padding:3px;font-size:13px;}
 #securityDetail[dark="true"] QTableView {background:palette(window);alternate-background-color:palette(window);}
 #securityDetail QWidget#CSecurityQuotePanel {border:none;border-left:1px solid #cbd6e3;}
-#securityDetail #CSecurityQuotePanel QTableView {border:none;}
+#securityDetail #CSecurityQuotePanel QTableView {border:none;font-weight:bold;}
+#securityDetail QLabel#priceChange {font-weight:bold;}
 #securityDetail QFrame#quoteFields {border-top:1px solid #cbd6e3;border-bottom:1px solid #cbd6e3;}
 #securityDetail[dark="true"] QWidget#CSecurityQuotePanel,
 #securityDetail[dark="true"] QFrame#quoteFields {border-color:#36516a;}
 #securityDetail QLabel#caption {color:#536576;}
 #securityDetail #quoteFields QLabel {font-size:13px;}
-#securityDetail #quoteFields QLabel#quoteValue {font-size:12px;}
+#securityDetail #quoteFields QLabel#quoteValue {font-size:12px;font-weight:bold;}
 #securityDetail QLabel#chartTitle {padding:6px 14px;}
 #securityDetail QToolButton, #securityDetail QPushButton {background:transparent;color:palette(window-text);border:none;padding:3px 7px;font-size:14px;}
 #securityDetail QToolButton:hover, #securityDetail QPushButton:hover {background:palette(alternate-base);}

@@ -9,7 +9,6 @@ CSecurityController::CSecurityController(CTraderServices& services, const CSecur
 {
 	m_chart.SetSecurity(security);
 	m_panel.SetSecurity(security);
-	m_panel.SetWatchlist({});
 	m_timer.setInterval(100);
 	connect(&m_timer, &QTimer::timeout, this, &CSecurityController::Flush);
 	connect(panel.WatchButton(), &QPushButton::clicked, this, [this]()

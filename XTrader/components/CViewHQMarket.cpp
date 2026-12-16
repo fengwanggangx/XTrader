@@ -504,8 +504,10 @@ void CViewHQMarket::OpenSecurityTab(const CSecurity& security)
 	pPage->Initialize(*m_pServices, security);
 	pPage->setProperty("securityKey", strKey);
 	int nIndex = m_ui->marketTabs->addTab(pPage, QString::fromStdString(security.m_strCode + " " + security.m_strName));
-	QPushButton* pClose = new QPushButton(QStringLiteral("×"), m_ui->marketTabs->tabBar());
-	pClose->setFixedSize(18, 18);
+	QPushButton* pClose = new QPushButton(m_ui->marketTabs->tabBar());
+	pClose->setObjectName("closeButton");
+	pClose->setIconSize(QSize(16, 16));
+	pClose->setFixedSize(22, 22);
 	pClose->setToolTip(QStringLiteral("关闭证券页"));
 	m_ui->marketTabs->tabBar()->setTabButton(nIndex, QTabBar::RightSide, pClose);
 	connect(pClose, &QPushButton::clicked, m_ui->marketTabs, [this, pPage]()

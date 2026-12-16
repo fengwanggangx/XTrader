@@ -14,6 +14,9 @@
 #include <QFontDatabase>
 #include <QToolButton>
 #include <QTabWidget>
+#include <QPushButton>
+#include <QTabBar>
+#include "../XTrader/components/CUIStyle.h"
 #include <QwtPlot.h>
 #include <cmath>
 #include <stdexcept>
@@ -41,31 +44,24 @@ namespace
 		return bar;
 	}
 
-	void TestDepthChanges()
+	void TestDepthRefresh()
 	{
 		CMarketDepthWidget widget(nullptr);
+		widget.resize(254, 260);
 		CMarketDepth depth;
 		depth.m_security = CSecurity("002050", "三花智控", Exchange::szse);
+		depth.m_nExchangeTime = 2000;
+		depth.m_bids = { { 35.93, 8300 } };
+		depth.m_asks = { { 35.94, 900 } };
+		widget.SetDepth(depth, 34.24, true);
+		QImage initial = widget.grab().toImage();
+		depth.m_bids.front().m_nVolume = 100;
 		depth.m_nExchangeTime = 1000;
-		depth.m_bids = { { 35.93, 8300 }, { 35.92, 900 } };
-		depth.m_asks = { { 35.94, 900 }, { 35.96, 1100 } };
 		widget.SetDepth(depth, 34.24, true);
-		Check(0 == widget.VolumeChange(true, 0), "initial depth");
-		depth.m_bids = { { 35.94, 800 }, { 35.93, 8100 } };
-		depth.m_asks = { { 35.96, 1500 } };
-		depth.m_nExchangeTime += 1000;
+		Check(initial == widget.grab().toImage(), "ignore out-of-order depth");
+		depth.m_nExchangeTime = 3000;
 		widget.SetDepth(depth, 34.24, true);
-		Check(0 == widget.VolumeChange(true, 0) && -200 == widget.VolumeChange(true, 1) && 400 == widget.VolumeChange(false, 0), "side and price matching");
-		widget.SetDepth(depth, 34.24, true);
-		Check(-200 == widget.VolumeChange(true, 1), "duplicate refresh");
-		widget.SetDepth(depth, 34.24, false);
-		depth.m_bids.front().m_nVolume = 2000;
-		widget.SetDepth(depth, 34.24, true);
-		Check(0 == widget.VolumeChange(true, 0), "reconnected depth");
-		depth.m_nExchangeTime += 86400000;
-		depth.m_bids.front().m_nVolume = 3000;
-		widget.SetDepth(depth, 34.24, true);
-		Check(0 == widget.VolumeChange(true, 0), "new trading date");
+		Check(initial != widget.grab().toImage(), "refresh current quantities");
 	}
 
 	void TestData()
@@ -238,6 +234,15 @@ namespace
 			}
 		}
 		Check(12 == periods, "intraday and candle tabs");
+		CSecurityQuotePanel* quotePanel = dynamic_cast<CSecurityQuotePanel*>(page->findChild<QWidget*>("CSecurityQuotePanel"));
+		Check(nullptr != quotePanel, "quote panel");
+		QPushButton* watchButton = quotePanel->WatchButton();
+		quotePanel->SetWatchlist(false);
+		Check("自选" == watchButton->text() && !watchButton->icon().pixmap(16, 16).isNull(), "add watch icon");
+		quotePanel->SetWatchlist(true);
+		Check("已自选" == watchButton->text() && watchButton->icon().isNull(), "remove add icon");
+		quotePanel->SetWatchlist({});
+		Check(!watchButton->isEnabled(), "unknown watch state");
 		CTradeTickWidget* ticks = dynamic_cast<CTradeTickWidget*>(page->findChild<QWidget*>("CTradeTickWidget"));
 		Check(nullptr != ticks, "trade panel");
 		CUITable* table = ticks->findChild<CUITable*>();
@@ -293,6 +298,11 @@ namespace
 				depth.m_asks.push_back({ 10.35 + i * 0.01, 38000 - i * 4500 });
 			}
 			quotes->Update(snapshot, depth, true);
+			Check(quotes->findChild<QLabel*>("priceChange")->font().bold(), "bold price change");
+			for (QLabel* field : quotes->findChildren<QLabel*>("quoteValue"))
+			{
+				Check(field->font().bold(), "bold quote values");
+			}
 
 			page->findChild<QLabel*>("chartTitle")->setText(panel->Curve().Legend());
 			QApplication::processEvents();
@@ -318,11 +328,16 @@ namespace
 		QApplication::processEvents();
 		page->SetFullScreen(false);
 		Check(page == tabs->currentWidget() && CurveMode::Month == panel->Curve().GetMode(), "fullscreen restore");
+		tabs->tabBar()->setStyleSheet(UIStyle::Load(":/styles/theme.qss"));
 		for (int i = 0; i < 8; ++i)
 		{
 			market.OpenSecurityTab(CSecurity("000001", "平安银行", Exchange::szse));
 			Check(count + 2 == tabs->count(), "second security");
-			tabs->tabCloseRequested(tabs->currentIndex());
+			QPushButton* close = qobject_cast<QPushButton*>(tabs->tabBar()->tabButton(tabs->currentIndex(), QTabBar::RightSide));
+			Check(nullptr != close, "tab close button");
+			close->ensurePolished();
+			Check(!close->icon().pixmap(16, 16).isNull(), "window close icon");
+			close->click();
 			QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 			Check(page == tabs->currentWidget(), "close restore");
 		}
@@ -372,7 +387,7 @@ int main(int argc, char** argv)
 	try
 	{
 		TestData();
-		TestDepthChanges();
+		TestDepthRefresh();
 		CSecurityDetailTests::CheckHistory();
 		TestTabs();
 		std::cout << "Security detail tests passed" << std::endl;

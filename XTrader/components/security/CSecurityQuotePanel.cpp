@@ -4,6 +4,8 @@
 #include "ui_CSecurityQuotePanel.h"
 #include <QDateTime>
 #include <QFrame>
+#include <QEvent>
+#include <QPainter>
 #include <QLabel>
 #include <QPushButton>
 #include <QLocale>
@@ -38,10 +40,13 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 	m_title = new QLabel(this);
 	m_title->setObjectName("securityTitle");
 	m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-	m_watch = new QPushButton("＋ 自选", this);
+	m_watch = new QPushButton(this);
+	m_watch->setIconSize(QSize(16, 16));
+	SetWatchlist({});
 	m_price = new QLabel("--", this);
 	m_price->setObjectName("lastPrice");
 	m_change = new QLabel(this);
+	m_change->setObjectName("priceChange");
 	m_time = new QLabel(this);
 	m_time->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 	QHBoxLayout* titleRow = new QHBoxLayout();
@@ -103,8 +108,34 @@ void CSecurityQuotePanel::SetSecurity(const CSecurity& security)
 void CSecurityQuotePanel::SetWatchlist(std::optional<bool> included)
 {
 	m_watch->setEnabled(included.has_value());
-	m_watch->setText(included.value_or(false) ? "已自选" : "＋ 自选");
+	m_included = included.value_or(false);
+	m_watch->setText(m_included ? "已自选" : "自选");
+	UpdateWatchIcon();
 	m_watch->setToolTip(included.value_or(false) ? "删除自选" : "加入自选");
+}
+
+void CSecurityQuotePanel::UpdateWatchIcon()
+{
+	if (m_included)
+	{
+		m_watch->setIcon(QIcon());
+		return;
+	}
+	QPixmap icon = QIcon(":/market/add.svg").pixmap(m_watch->iconSize(), devicePixelRatioF());
+	QPainter painter(&icon);
+	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+	painter.fillRect(icon.rect(), palette().color(QPalette::WindowText));
+	painter.end();
+	m_watch->setIcon(QIcon(icon));
+}
+
+void CSecurityQuotePanel::changeEvent(QEvent* ev)
+{
+	QWidget::changeEvent(ev);
+	if (nullptr != m_watch && (QEvent::PaletteChange == ev->type() || QEvent::DevicePixelRatioChange == ev->type()))
+	{
+		UpdateWatchIcon();
+	}
 }
 
 void CSecurityQuotePanel::Update(const CQuote& quote, const CMarketDepth& depth, bool online)
@@ -123,7 +154,7 @@ void CSecurityQuotePanel::Update(const CQuote& quote, const CMarketDepth& depth,
 													  : depth.m_bStale	 ? QStringLiteral("盘口延迟")
 													  : last > 0		 ? QStringLiteral("行情时间")
 																		 : QStringLiteral("等待行情")) +
-					"\n" + time);
+					"<br><b>" + time + "</b>");
 	m_depth->SetDepth(depth, ref, online);
 	double prices[] = { quote.m_open, ref, quote.m_high, quote.m_low, quote.m_limit_up, quote.m_limit_down };
 	for (int i = 0; i < 6; ++i)
