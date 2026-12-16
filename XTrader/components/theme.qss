@@ -34,6 +34,14 @@ QHeaderView#tradeAccountsHeader::section:first, QHeaderView#tradeAccountsHeader:
 QLineEdit { background: #ffffff; border: 1px solid #dce3ed; border-radius: 5px; padding: 6px 9px; }
 QPushButton { border: 1px solid #dce3ed; border-radius: 5px; background: #ffffff; color: #536176; padding: 5px 10px; }
 QPushButton:hover { border-color: #1677ff; color: #1677ff; }
+QPlainTextEdit#aiHistory { background: transparent; border: none; }
+QFrame#aiComposer { background: transparent; border: 1px solid #dce3ed; border-radius: 20px; }
+QPlainTextEdit#aiInput { background: transparent; border: none; color: #162033; font-size: 14px; placeholder-text-color: #788599; }
+CMainWindow[darkTheme="true"] QFrame#aiComposer { border-color: #344c62; }
+CMainWindow[darkTheme="true"] QPlainTextEdit#aiInput { color: #f2f3f5; placeholder-text-color: #999da3; }
+QPushButton#aiSend { padding: 0; border: none; border-radius: 14px; background: #2965c7; color: white; }
+QPushButton#aiSend:hover { background: #3978de; }
+QPushButton#aiSend:pressed { background: #2053a6; }
 #addButton { background: #1677ff; color: #ffffff; border-color: #1677ff; }
 #skinButton { background: transparent; color: #536176; border: 1px solid transparent; border-radius: 6px; padding: 0; }
 #skinButton:hover, #skinButton:pressed { color: #1677ff; background: #eef3f8; border-color: #dce3ed; }

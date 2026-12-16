@@ -10,7 +10,9 @@
 #include <QHBoxLayout>
 #include <QPointer>
 #include <QLabel>
-#include <QLineEdit>
+#include <QKeyEvent>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStackedWidget>
@@ -53,18 +55,30 @@ public:
 		pConversationLayout->addWidget(m_return_screen);
 
 		m_history = new QPlainTextEdit(pConversation);
+		m_history->setObjectName("aiHistory");
 		m_history->setReadOnly(true);
 		pConversationLayout->addWidget(m_history, 1);
 
-		QHBoxLayout* pComposer = new QHBoxLayout;
-		m_input = new QLineEdit(pConversation);
-		m_input->setPlaceholderText(tr("AI 服务未连接"));
-		m_input->setEnabled(false);
-		pComposer->addWidget(m_input, 1);
-		m_send = new QPushButton(tr("发送"), pConversation);
-		m_send->setEnabled(false);
-		pComposer->addWidget(m_send);
-		pConversationLayout->addLayout(pComposer);
+		QFrame* composer = new QFrame(pConversation);
+		composer->setObjectName("aiComposer");
+		composer->setFixedHeight(98);
+		QVBoxLayout* layout = new QVBoxLayout(composer);
+		layout->setContentsMargins(8, 8, 8, 8);
+		layout->setSpacing(2);
+		m_input = new QPlainTextEdit(composer);
+		m_input->setObjectName("aiInput");
+		m_input->setTabChangesFocus(true);
+		m_input->installEventFilter(this);
+		layout->addWidget(m_input, 1);
+		m_send = new QPushButton(composer);
+		m_send->setObjectName("aiSend");
+		m_send->setFixedSize(28, 28);
+		m_send->setIconSize(QSize(16, 16));
+		m_send->setCursor(Qt::PointingHandCursor);
+		layout->addWidget(m_send, 0, Qt::AlignRight);
+		pConversationLayout->addWidget(composer);
+		connect(m_input, &QPlainTextEdit::textChanged, this, &CViewAI::UpdateSendButton);
+		UpdateComposer();
 
 		m_results = new QStackedWidget(this);
 		QLabel* pEmpty = new QLabel(tr("暂无结果"), m_results);
@@ -176,7 +190,6 @@ public:
 			m_history->appendPlainText(tr("已取消本次请求。"));
 			UpdateComposer();
 		});
-		connect(m_input, &QLineEdit::returnPressed, this, &CViewAI::Send);
 	}
 
 	~CViewAI() override
@@ -273,9 +286,59 @@ private:
 		}
 	}
 
+	bool eventFilter(QObject* object, QEvent* event) override
+	{
+		if (object == m_input && QEvent::KeyPress == event->type())
+		{
+			QKeyEvent* key = static_cast<QKeyEvent*>(event);
+			if ((Qt::Key_Return == key->key() || Qt::Key_Enter == key->key()) && !key->modifiers().testFlag(Qt::ShiftModifier))
+			{
+				Send();
+				return true;
+			}
+		}
+		return QWidget::eventFilter(object, event);
+	}
+
+	static QIcon ComposerIcon(const QString& path, bool arrow)
+	{
+		QPixmap image(32, 32);
+		image.fill(Qt::transparent);
+		QPainter painter(&image);
+		if (arrow)
+		{
+			// 只取 SVG 中心的箭头，圆形背景由按钮绘制。
+			QPainterPath clip;
+			clip.addEllipse(QRectF(0, 0, 32, 32));
+			painter.setClipPath(clip);
+		}
+		int size = arrow ? 54 : 32;
+		int offset = (32 - size) / 2;
+		painter.drawPixmap(offset, offset, QIcon(path).pixmap(size, size));
+		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+		painter.fillRect(image.rect(), Qt::white);
+		painter.end();
+		image.setDevicePixelRatio(2);
+		QIcon icon(image);
+		icon.addPixmap(image, QIcon::Disabled);
+		return icon;
+	}
+
+	void UpdateSendButton()
+	{
+		static const QIcon idle = ComposerIcon(":/navigation/ai-trade-white.png", false);
+		static const QIcon send = ComposerIcon(":/ai/circle-arrow-up.svg", true);
+		bool hasText = !m_input->toPlainText().trimmed().isEmpty();
+		m_send->setEnabled(m_connected && (m_pending || hasText));
+		m_send->setIcon(m_pending ? QIcon() : (hasText ? send : idle));
+		m_send->setText(m_pending ? "■" : "");
+		m_send->setAccessibleName(m_pending ? tr("取消") : tr("发送"));
+		m_send->setToolTip(m_pending ? tr("取消") : tr("发送 (Enter)，换行 (Shift+Enter)"));
+	}
+
 	void Send()
 	{
-		QString text = m_input->text().trimmed();
+		QString text = m_input->toPlainText().trimmed();
 		if (!m_connected || m_pending || text.isEmpty())
 		{
 			return;
@@ -318,8 +381,7 @@ private:
 	{
 		bool enabled = m_connected && !m_pending;
 		m_input->setEnabled(enabled);
-		m_send->setEnabled(m_connected);
-		m_send->setText(m_pending ? tr("取消") : tr("发送"));
+		UpdateSendButton();
 		m_input->setPlaceholderText(!m_connected ? tr("交易服务未连接") : (m_pending ? tr("正在处理…") : tr("输入问题，例如：贵州茅台现在多少钱？")));
 	}
 
@@ -504,7 +566,7 @@ private:
 	request::ai::StockList m_screen;
 	request::ai::StrategyDraft m_draft;
 	QPlainTextEdit* m_history{ nullptr };
-	QLineEdit* m_input{ nullptr };
+	QPlainTextEdit* m_input{ nullptr };
 	QStackedWidget* m_results{ nullptr };
 	QLabel* m_quote{ nullptr };
 	QLabel* m_draft_preview{ nullptr };

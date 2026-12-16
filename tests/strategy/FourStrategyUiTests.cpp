@@ -214,7 +214,7 @@ int main(int argc, char** argv)
 		CViewAI view;
 		view.Initialize(&ai, account, {}, {}, {});
 		view.SetConnected(true);
-		auto* input = view.findChild<QLineEdit*>();
+		QPlainTextEdit* input = view.findChild<QPlainTextEdit*>("aiInput");
 		auto button = [&](const QString& title) -> QPushButton*
 		{
 			for (auto* item : view.findChildren<QPushButton*>())
@@ -226,14 +226,20 @@ int main(int argc, char** argv)
 			}
 			return nullptr;
 		};
-		auto* send = button("发送");
+		QPushButton* send = view.findChild<QPushButton*>("aiSend");
 		auto* back = button("返回选股结果");
 		Check(input && send && back && back->isHidden(), "AI composer initial state");
+		Check(!send->isEnabled() && !send->icon().isNull(), "AI idle icon");
+		qint64 idleIcon = send->icon().cacheKey();
+		input->setPlainText("  ");
+		Check(!send->isEnabled() && idleIcon == send->icon().cacheKey(), "AI ignores whitespace");
+		input->clear();
 		auto submit = [&](const QString& text)
 		{
-			input->setText(text);
+			input->setPlainText(text);
+			Check(send->isEnabled() && !send->icon().isNull() && idleIcon != send->icon().cacheKey(), "AI send icon");
 			send->click();
-			Check(requests.back().GetType() == _TyRequest::AI_CHAT && send->text() == "取消", "AI send enters pending state");
+			Check(requests.back().GetType() == _TyRequest::AI_CHAT && "取消" == send->accessibleName(), "AI send enters pending state");
 			return requests.back().GetId();
 		};
 		auto respond = [&](auto id, bool screen)
