@@ -52,7 +52,7 @@ CMainWindow::CMainWindow(CTraderServices& services, QWidget* pParent) : QMainWin
 {
 	m_pServices = &services;
 	m_ui->setupUi(this);
-	m_ui->marketPage->Initialize(services);
+	m_ui->marketPage->Initialize(services, m_ui->indexStatusLayout);
 	m_ui->strategyPage->Initialize(services);
 	m_ui->aiPage->Initialize(services.m_ai, services.m_account, [this](const request::ai::StrategyDraft& draft)
 	{
@@ -268,7 +268,7 @@ void CMainWindow::ApplyTheme(bool bDark)
 
 void CMainWindow::UpdateClock()
 {
-	m_ui->clockLabel->setText(QDateTime::currentDateTime().toString("HH:mm:ss"));
+	m_ui->clockLabel->setText(QDateTime::currentDateTime().toString("yyyy年MM月dd日  HH:mm:ss"));
 }
 
 void CMainWindow::UpdateWindowButtonIcons()
@@ -396,6 +396,12 @@ void CMainWindow::moveEvent(QMoveEvent* pEvent)
 void CMainWindow::resizeEvent(QResizeEvent* pEvent)
 {
 	QMainWindow::resizeEvent(pEvent);
+	bool compact = width() < 1180;
+	if (compact != m_ui->globalStatusBar->property("compact").toBool())
+	{
+		m_ui->globalStatusBar->setProperty("compact", compact);
+		UIStyle::Refresh(*m_ui->globalStatusBar);
+	}
 	if (nullptr != m_pKeyboardSprite)
 	{
 		PositionKeyboardSprite();

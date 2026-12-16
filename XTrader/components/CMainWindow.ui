@@ -345,6 +345,12 @@
 				</item>
 				<item>
 					<widget class="QFrame" name="globalStatusBar">
+						<property name="sizePolicy">
+							<sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+								<horstretch>0</horstretch>
+								<verstretch>0</verstretch>
+							</sizepolicy>
+						</property>
 						<property name="minimumSize">
 							<size>
 								<width>0</width>
@@ -357,26 +363,19 @@
 								<height>30</height>
 							</size>
 						</property>
-						<layout class="QHBoxLayout" name="statusLayout">
+						<layout class="QHBoxLayout" name="statusLayout" stretch="0,0,1,0">
+							<property name="topMargin">
+								<number>0</number>
+							</property>
+							<property name="bottomMargin">
+								<number>0</number>
+							</property>
 							<property name="leftMargin">
 								<number>12</number>
 							</property>
 							<property name="rightMargin">
 								<number>16</number>
 							</property>
-							<item>
-								<spacer name="statusSpacer">
-									<property name="orientation">
-										<enum>Qt::Orientation::Horizontal</enum>
-									</property>
-									<property name="sizeHint" stdset="0">
-										<size>
-											<width>40</width>
-											<height>20</height>
-										</size>
-									</property>
-								</spacer>
-							</item>
 							<item>
 								<widget class="QLabel" name="connectionDot">
 									<property name="ready" stdset="0">
@@ -395,6 +394,9 @@
 								</widget>
 							</item>
 							<item>
+								<layout class="QHBoxLayout" name="indexStatusLayout" />
+							</item>
+							<item>
 								<widget class="QLabel" name="clockLabel">
 									<property name="minimumSize">
 										<size>
@@ -403,7 +405,7 @@
 										</size>
 									</property>
 									<property name="text">
-										<string>--:--:--</string>
+										<string>----年--月--日  --:--:--</string>
 									</property>
 								</widget>
 							</item>

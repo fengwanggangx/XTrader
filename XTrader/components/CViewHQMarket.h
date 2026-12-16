@@ -5,6 +5,7 @@
 
 #include <QWidget>
 #include <QPointer>
+#include <array>
 #include <memory>
 #include "CTableData.h"
 #include <map>
@@ -17,6 +18,8 @@ namespace Ui
 }
 QT_END_NAMESPACE
 
+class QLabel;
+class QHBoxLayout;
 enum class SessionState;
 
 class CViewHQMarket final : public QWidget
@@ -24,7 +27,7 @@ class CViewHQMarket final : public QWidget
 	friend class CReviewRegressionTests;
 
 public:
-	void Initialize(CTraderServices& services);
+	void Initialize(CTraderServices& services, QHBoxLayout* statusLayout = nullptr);
 	explicit CViewHQMarket(QWidget* pParent = nullptr);
 	~CViewHQMarket() override;
 	void OpenSecurityTab(const CSecurity& security);
@@ -43,7 +46,8 @@ private:
 
 private:
 	void PublishSectors();
-	void RefreshQuotes(const CDataTableView& view);
+	void RefreshQuotes();
+	void SetupIndexStatus(QHBoxLayout& layout);
 	void RequestSectors();
 	void RequestMarketOverview();
 	void RefreshMarketOverview(const std::string& payload);
@@ -65,7 +69,12 @@ private:
 	std::vector<CSectorInfo> m_sectors;
 	QString m_strSelectedSectorCode;
 	bool m_bOverviewRequested{ false };
-	bool m_bIndicesRequested{ false };
+	struct IndexStatus
+	{
+		QPointer<QLabel> m_quote;
+		QPointer<QLabel> m_turnover;
+	};
+	std::array<IndexStatus, 4> m_index_status;
 	bool m_bSecuritiesRequested{ false };
 	std::unique_ptr<Ui::CViewHQMarketClass> m_ui;
 	int m_nFixedTabCount{ 0 };

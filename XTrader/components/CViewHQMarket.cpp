@@ -1,7 +1,7 @@
 #include "security/CViewSecurity.h"
 #include "CViewHQMarket.h"
 #include "CUIStyle.h"
-#include "CDataTableModel.h"
+#include <QHBoxLayout>
 #include "CQuoteTableUpdateState.h"
 #include "CMarketPageController.h"
 #include "../system/CSession.h"
@@ -22,11 +22,21 @@
 #include <algorithm>
 #include <functional>
 
+namespace
+{
+	const std::array<CSecurity, 4> OverviewIndices{
+		CSecurity("000001", Exchange::sse),
+		CSecurity("399001", Exchange::szse),
+		CSecurity("399006", Exchange::szse),
+		CSecurity("000688", Exchange::sse)
+	};
+}
+
 CViewHQMarket::CViewHQMarket(QWidget* pParent) : QWidget(pParent), m_ui(std::make_unique<Ui::CViewHQMarketClass>())
 {
 }
 
-void CViewHQMarket::Initialize(CTraderServices& services)
+void CViewHQMarket::Initialize(CTraderServices& services, QHBoxLayout* statusLayout)
 {
 	if (nullptr != m_pServices)
 	{
@@ -79,8 +89,10 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 	CHQService& service = m_pServices->m_hq;
 	service.Initialize();
 
-	RefreshQuotes(service.GetQuoteTableView());
-
+	if (nullptr != statusLayout)
+	{
+		SetupIndexStatus(*statusLayout);
+	}
 	QPointer<CViewHQMarket> pInstance(this);
 	m_quoteUpdateState = std::make_shared<CQuoteTableUpdateState>();
 	std::shared_ptr<CQuoteTableUpdateState> quoteUpdateState = m_quoteUpdateState;
@@ -96,11 +108,16 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 		CDataChangeSet changes;
 		if (m_quoteUpdateState->Take(view, changes))
 		{
-			RefreshQuotes(view);
+			RefreshQuotes();
 			m_ui->constituentsPage->RefreshQuoteStatus();
 		}
 	});
 	pQuoteTimer->start();
+	for (const auto& security : OverviewIndices)
+	{
+		service.SubscribeQuote(security);
+	}
+	RefreshQuotes();
 	m_market_overview_token = service.AddMarketOverviewHandler([pInstance](const std::string& payload)
 	{
 		if (!pInstance.isNull())
@@ -218,13 +235,6 @@ void CViewHQMarket::OnTabChanged(int idx)
 		if (!m_bSecuritiesRequested)
 		{
 			m_bSecuritiesRequested = m_pServices->m_hq.QuerySecurities();
-		}
-		if (!m_bIndicesRequested)
-		{
-			m_bIndicesRequested = true;
-			m_pServices->m_hq.SubscribeQuote(CSecurity("000001", Exchange::sse));
-			m_pServices->m_hq.SubscribeQuote(CSecurity("399001", Exchange::szse));
-			m_pServices->m_hq.SubscribeQuote(CSecurity("399006", Exchange::szse));
 		}
 		m_bOverviewRequested = false;
 		RequestSectors();
@@ -451,40 +461,65 @@ void CViewHQMarket::RefreshConstituents(const CSectorConstituentsEvent& ev)
 	m_ui->constituentsPage->SetSector(ev.m_sector, ev.m_securities);
 }
 
-void CViewHQMarket::RefreshQuotes(const CDataTableView& view)
+void CViewHQMarket::SetupIndexStatus(QHBoxLayout& layout)
 {
-	CDataTableModel model;
-	model.SetView(view, CDataChangeSet{});
-	QList<QLabel*> prices{ m_ui->shanghaiPrice, m_ui->shenzhenPrice, m_ui->chinextPrice };
-	QList<QLabel*> changes{ m_ui->shanghaiChange, m_ui->shenzhenChange, m_ui->chinextChange };
-	QStringList indices{ "000001.SSE", "399001.SZSE", "399006.SZSE" };
-	for (const auto& label : prices)
+	QStringList names{ "沪", "深", "创", "科" };
+	QWidget* parent = layout.parentWidget();
+	layout.setSpacing(4);
+	for (std::size_t i = 0; i < m_index_status.size(); ++i)
 	{
-		label->setText("--");
-	}
-	for (const auto& label : changes)
-	{
-		label->setText("--");
-	}
-	for (int nRow = 0; model.rowCount() > nRow; ++nRow)
-	{
-		QString strSecurity = model.index(nRow, 0).data().toString();
-		double fPrice = model.index(nRow, 2).data().toDouble();
-		double fPreClose = model.index(nRow, 5).data().toDouble();
-		if ((0.0 >= fPrice) || (0.0 >= fPreClose) || ("交易中" != model.index(nRow, 7).data().toString()))
+		if (0 != i)
 		{
-			continue;
+			QFrame* divider = new QFrame(parent);
+			divider->setObjectName("indexDivider");
+			divider->setFixedSize(1, 16);
+			layout.addWidget(divider);
 		}
-		double fPercent = model.index(nRow, 4).data().toDouble();
-		int nIndex = static_cast<int>(indices.indexOf(strSecurity));
-		if (0 <= nIndex)
+		QHBoxLayout* group = new QHBoxLayout();
+		layout.addLayout(group, 1);
+		group->setSpacing(8);
+		group->addStretch();
+		group->addWidget(new QLabel(names.at(i), parent));
+		IndexStatus& status = m_index_status[i];
+		status.m_quote = new QLabel(parent);
+		status.m_quote->setProperty("overviewChange", true);
+		status.m_turnover = new QLabel(parent);
+		status.m_turnover->setObjectName("indexTurnover");
+		group->addWidget(status.m_quote);
+		group->addWidget(status.m_turnover);
+		group->addStretch();
+	}
+}
+
+void CViewHQMarket::RefreshQuotes()
+{
+	std::array prices{ m_ui->shanghaiPrice, m_ui->shenzhenPrice, m_ui->chinextPrice, m_ui->starPrice };
+	std::array changes{ m_ui->shanghaiChange, m_ui->shenzhenChange, m_ui->chinextChange, m_ui->starChange };
+	for (std::size_t i = 0; i < OverviewIndices.size(); ++i)
+	{
+		CQuote quote;
+		bool valid = m_pServices->m_hq.FindQuote(OverviewIndices[i], quote) && !quote.m_bStale && 0.0 < quote.m_fLastPrice && 0.0 < quote.m_fPreClose;
+		double change = quote.m_fLastPrice - quote.m_fPreClose;
+		QString sign = 0.0 < change ? "+" : "";
+		QString price = valid ? QString::number(quote.m_fLastPrice, 'f', 2) : "--";
+		QString delta = valid ? sign + QString::number(change, 'f', 2) : "--";
+		QString percent = valid ? sign + QString::number(change * 100.0 / quote.m_fPreClose, 'f', 2) + "%" : "--";
+		prices[i]->setText(price);
+		changes[i]->setText(valid ? percent + "  " + delta : "--");
+		IndexStatus& status = m_index_status[i];
+		if (!status.m_quote.isNull() && !status.m_turnover.isNull())
 		{
-			prices[nIndex]->setText(QString::number(fPrice, 'f', 2));
-			changes[nIndex]->setText(QString("%1%2%  %1%3").arg(0.0 <= fPercent ? "+" : "").arg(fPercent, 0, 'f', 2).arg(fPrice - fPreClose, 0, 'f', 2));
-			prices[nIndex]->setProperty("rising", 0.0 <= fPercent);
-			changes[nIndex]->setProperty("rising", 0.0 <= fPercent);
-			UIStyle::Refresh(*prices[nIndex]);
-			UIStyle::Refresh(*changes[nIndex]);
+			status.m_quote->setText(price + "    " + delta + "    " + percent);
+			status.m_turnover->setText(valid ? QString::number(quote.m_turnover / 10000000000.0, 'f', 0) + "亿" : "--");
+		}
+		QVariant rising = valid && 0.0 != change ? QVariant(0.0 < change) : QVariant();
+		for (QLabel* label : { prices[i], changes[i], status.m_quote.data() })
+		{
+			if (nullptr != label && rising != label->property("rising"))
+			{
+				label->setProperty("rising", rising);
+				UIStyle::Refresh(*label);
+			}
 		}
 	}
 }

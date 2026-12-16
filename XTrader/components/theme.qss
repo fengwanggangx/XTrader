@@ -11,9 +11,9 @@ QTabBar { background: #ffffff; border: 0; border-bottom: 1px solid #e6ebf2; padd
 QTabBar::tab { min-width: 72px; height: 36px; color: #65748a; background: #ffffff; border: 1px solid #e6ebf2; border-top: 0; border-bottom-width: 2px; margin-left: -1px; margin-bottom: -1px; padding: 0 8px; }
 QTabBar::tab:first { margin-left: 0; }
 QTabBar::tab:selected { color: #1677ff; background: #edf5fd; border-bottom: 2px solid #1677ff; font-weight: 600; }
-QFrame#shanghaiCard, QFrame#shenzhenCard, QFrame#chinextCard, QFrame#chartFrame, QFrame#depthFrame, QFrame#watchlistFrame { background: #ffffff; border: 1px solid #e4eaf2; border-radius: 7px; }
+QFrame#shanghaiCard, QFrame#shenzhenCard, QFrame#chinextCard, QFrame#starCard, QFrame#chartFrame, QFrame#depthFrame, QFrame#watchlistFrame { background: #ffffff; border: 1px solid #e4eaf2; border-radius: 7px; }
 QFrame[summaryCard="true"] { background: #ffffff; border: 1px solid #e4eaf2; border-radius: 7px; }
-#shanghaiPrice, #shenzhenPrice, #chinextPrice { font-size: 23px; font-weight: 700; }
+#shanghaiPrice, #shenzhenPrice, #chinextPrice, #starPrice { font-size: 23px; font-weight: 700; }
 #chartTitle, #depthTitle, #watchlistTitle { color: #1d2a3c; font-size: 14px; font-weight: 600; }
 #chartPlaceholder { color: #8b98aa; background: #fafcff; border: 1px dashed #dce4ef; }
 QTableView { background: #ffffff; alternate-background-color: #f8fafd; border: none; gridline-color: #edf1f6; color: #344258; selection-background-color: #edf5fd; selection-color: #162033; }
@@ -52,6 +52,12 @@ QMenu#skinMenu::indicator { width: 14px; height: 14px; subcontrol-origin: paddin
 QMenu#skinMenu::indicator:checked, QMenu#skinMenu::indicator:exclusive:checked { image: url(:/navigation/check-white.png); }
 QMenu#skinMenu::indicator:unchecked { image: none; }
 #globalStatusBar { background: #ffffff; border-top: 1px solid #e4eaf2; color: #69778b; }
+#globalStatusBar QLabel { font-weight: bold; }
+#globalStatusBar[compact="true"] QLabel { font-size: 10px; }
+#indexDivider { background: #bccadb; border: none; }
+#indexTurnover { color: #007f93; }
+CMainWindow[darkTheme="true"] #indexDivider { background: #44617b; }
+CMainWindow[darkTheme="true"] #indexTurnover { color: #47c6d8; }
 #connectionDot { color: #18bd8b; font-size: 11px; }
 #connectionDot[ready="true"] { color: #20c997; }
 #connectionDot[ready="false"] { color: #f0ad4e; }
@@ -65,7 +71,7 @@ CMainWindow[darkTheme="true"] QTreeWidget::item:selected { background: #3a6ef7; 
 CMainWindow[darkTheme="true"] QTabBar { background: #0f1e2d; border-bottom-color: #203b52; }
 CMainWindow[darkTheme="true"] QTabBar::tab { color: #9eb3c7; background: #0f1e2d; border-color: #203b52; }
 CMainWindow[darkTheme="true"] QTabBar::tab:selected { color: #ffffff; background: #1e3e81; border-bottom-color: #1683ff; }
-CMainWindow[darkTheme="true"] QFrame#shanghaiCard, CMainWindow[darkTheme="true"] QFrame#shenzhenCard, CMainWindow[darkTheme="true"] QFrame#chinextCard, CMainWindow[darkTheme="true"] QFrame#chartFrame, CMainWindow[darkTheme="true"] QFrame#depthFrame, CMainWindow[darkTheme="true"] QFrame#watchlistFrame, CMainWindow[darkTheme="true"] QFrame[summaryCard="true"] { background: #132130; border-color: #203b52; }
+CMainWindow[darkTheme="true"] QFrame#shanghaiCard, CMainWindow[darkTheme="true"] QFrame#shenzhenCard, CMainWindow[darkTheme="true"] QFrame#chinextCard, CMainWindow[darkTheme="true"] QFrame#starCard, CMainWindow[darkTheme="true"] QFrame#chartFrame, CMainWindow[darkTheme="true"] QFrame#depthFrame, CMainWindow[darkTheme="true"] QFrame#watchlistFrame, CMainWindow[darkTheme="true"] QFrame[summaryCard="true"] { background: #132130; border-color: #203b52; }
 CMainWindow[darkTheme="true"] #chartTitle, CMainWindow[darkTheme="true"] #depthTitle, CMainWindow[darkTheme="true"] #watchlistTitle { color: #edf6ff; }
 CMainWindow[darkTheme="true"] #chartPlaceholder { color: #718ba0; background: #12202f; border-color: #203b52; }
 CMainWindow[darkTheme="true"] QTableView { background: #0e192b; alternate-background-color: #122130; gridline-color: #203b52; color: #c8d8e7; selection-background-color: #1e3e81; selection-color: #ffffff; }
@@ -144,13 +150,13 @@ CMainWindow[darkTheme="true"] QWidget[marketPage="true"] QSplitter::handle { bac
 
 QFrame[overviewPanel="true"] { background: #ffffff; border: 1px solid #e4eaf2; border-radius: 5px; }
 CMainWindow[darkTheme="true"] QFrame[overviewPanel="true"] { background: #131f32; border-color: #24334a; }
-CMainWindow[darkTheme="true"] CViewHQMarket QFrame#shanghaiCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#shenzhenCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#chinextCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#chartFrame, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#depthFrame, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#watchlistFrame { background: #131f32; border-color: #24334a; }
+CMainWindow[darkTheme="true"] CViewHQMarket QFrame#shanghaiCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#shenzhenCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#chinextCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#starCard, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#chartFrame, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#depthFrame, CMainWindow[darkTheme="true"] CViewHQMarket QFrame#watchlistFrame { background: #131f32; border-color: #24334a; }
 QLabel[overviewHeading="true"] { font-size: 13px; font-weight: 600; color: #344258; }
 QLabel[overviewMuted="true"] { font-size: 12px; color: #68778c; }
 QLabel[overviewValue="true"] { font-size: 16px; font-weight: 600; color: #344258; }
 CMainWindow[darkTheme="true"] QLabel[overviewHeading="true"], CMainWindow[darkTheme="true"] QLabel[overviewValue="true"] { color: #c8d8e7; }
 CMainWindow[darkTheme="true"] QLabel[overviewMuted="true"] { color: #8c9db6; }
-CMainWindow[darkTheme="true"] QLabel[overviewValue="true"][rising="true"], QLabel[overviewValue="true"][rising="true"], QLabel[overviewPrice="true"][rising="true"], QLabel[overviewChange="true"][rising="true"] { color: #FF3232; }
+CMainWindow[darkTheme="true"] QLabel[overviewChange="true"][rising="true"], CMainWindow[darkTheme="true"] QLabel[overviewPrice="true"][rising="true"], CMainWindow[darkTheme="true"] QLabel[overviewValue="true"][rising="true"], QLabel[overviewValue="true"][rising="true"], QLabel[overviewPrice="true"][rising="true"], QLabel[overviewChange="true"][rising="true"] { color: #FF3232; }
 QLabel[overviewValue="true"][falling="true"], QLabel[overviewPrice="true"][rising="false"], QLabel[overviewChange="true"][rising="false"] { color: #159715; }
 CMainWindow[darkTheme="true"] QLabel[overviewValue="true"][falling="true"], CMainWindow[darkTheme="true"] QLabel[overviewPrice="true"][rising="false"], CMainWindow[darkTheme="true"] QLabel[overviewChange="true"][rising="false"] { color: #00E600; }
 QLabel[overviewPrice="true"] { font-size: 23px; font-weight: 600; }
