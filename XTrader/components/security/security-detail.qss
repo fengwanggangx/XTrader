@@ -17,6 +17,10 @@
 #securityDetail QLabel#chartTitle {padding:6px 14px;}
 #securityDetail QToolButton, #securityDetail QPushButton {background:transparent;color:palette(window-text);border:none;padding:3px 7px;font-size:14px;}
 #securityDetail QToolButton:hover, #securityDetail QPushButton:hover {background:palette(alternate-base);}
+#securityDetail QPushButton#watchButton {border:1px solid #afc1d5;border-radius:3px;padding:1px 4px;font-size:12px;}
+#securityDetail QPushButton#watchButton:enabled:hover {background:#e5f0ff;border-color:#639cf0;}
+#securityDetail[dark="true"] QPushButton#watchButton {border-color:#48657f;}
+#securityDetail[dark="true"] QPushButton#watchButton:enabled:hover {background:#234567;border-color:#689bcc;}
 #securityDetail QToolButton:checked, #securityDetail QPushButton:checked {color:#ac6c00;border-bottom:2px solid #db911b;font-weight:bold;}
 #securityDetail QToolButton::menu-indicator {width:0px;}
 #securityDetail QLabel[tone="up"] {color:#FF3232;}

@@ -40,8 +40,9 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 	m_title = new QLabel(this);
 	m_title->setObjectName("securityTitle");
 	m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-	m_watch = new QPushButton(this);
-	m_watch->setIconSize(QSize(16, 16));
+	m_watch = new QPushButton("自选", this);
+	m_watch->setObjectName("watchButton");
+	m_watch->setIconSize(QSize(10, 14));
 	SetWatchlist({});
 	m_price = new QLabel("--", this);
 	m_price->setObjectName("lastPrice");
@@ -109,19 +110,18 @@ void CSecurityQuotePanel::SetWatchlist(std::optional<bool> included)
 {
 	m_watch->setEnabled(included.has_value());
 	m_included = included.value_or(false);
-	m_watch->setText(m_included ? "已自选" : "自选");
 	UpdateWatchIcon();
-	m_watch->setToolTip(included.value_or(false) ? "删除自选" : "加入自选");
+	m_watch->setToolTip(m_included ? "删除自选" : "加入自选");
 }
 
 void CSecurityQuotePanel::UpdateWatchIcon()
 {
-	if (m_included)
-	{
-		m_watch->setIcon(QIcon());
-		return;
-	}
-	QPixmap icon = QIcon(":/market/add.svg").pixmap(m_watch->iconSize(), devicePixelRatioF());
+	QIcon source(m_included ? ":/market/minus.svg" : ":/market/add.svg");
+	QSize size = m_watch->iconSize();
+	QPixmap icon = source.pixmap(QSize(size.height(), size.height()), devicePixelRatioF());
+	// Trim the SVG side margins without shrinking the symbol.
+	int margin = qRound((size.height() - size.width()) * icon.devicePixelRatio() / 2);
+	icon = icon.copy(icon.rect().adjusted(margin, 0, -margin, 0));
 	QPainter painter(&icon);
 	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
 	painter.fillRect(icon.rect(), palette().color(QPalette::WindowText));

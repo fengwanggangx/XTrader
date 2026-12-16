@@ -96,7 +96,7 @@ void CMarketDepthWidget::paintEvent(QPaintEvent*)
 		int y = 30 + i * 23;
 		if (0 == i || 5 == i)
 		{
-			draw(0, y, 24, 115, buy ? "买\n\n\n盘" : "卖\n\n\n盘", buy ? up : down, Qt::AlignCenter, false);
+			draw(0, y, 24, 115, buy ? "买\n\n\n盘" : "卖\n\n\n盘", muted, Qt::AlignCenter, false);
 		}
 		draw(25, y, 43, 23, QString::number(index + 1), muted, Qt::AlignCenter);
 		const auto& levels = buy ? m_depth.m_bids : m_depth.m_asks;

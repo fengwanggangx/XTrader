@@ -238,9 +238,11 @@ namespace
 		Check(nullptr != quotePanel, "quote panel");
 		QPushButton* watchButton = quotePanel->WatchButton();
 		quotePanel->SetWatchlist(false);
-		Check("自选" == watchButton->text() && !watchButton->icon().pixmap(16, 16).isNull(), "add watch icon");
+		QImage addIcon = watchButton->icon().pixmap(watchButton->iconSize()).toImage();
+		Check("自选" == watchButton->text() && "加入自选" == watchButton->toolTip() && !addIcon.isNull(), "add watch icon");
 		quotePanel->SetWatchlist(true);
-		Check("已自选" == watchButton->text() && watchButton->icon().isNull(), "remove add icon");
+		QImage minusIcon = watchButton->icon().pixmap(watchButton->iconSize()).toImage();
+		Check("自选" == watchButton->text() && "删除自选" == watchButton->toolTip() && !minusIcon.isNull() && addIcon != minusIcon, "minus watch icon");
 		quotePanel->SetWatchlist({});
 		Check(!watchButton->isEnabled(), "unknown watch state");
 		CTradeTickWidget* ticks = dynamic_cast<CTradeTickWidget*>(page->findChild<QWidget*>("CTradeTickWidget"));
