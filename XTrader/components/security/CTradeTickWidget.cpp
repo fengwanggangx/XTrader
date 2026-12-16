@@ -2,7 +2,6 @@
 #include "ui_CTradeTickWidget.h"
 #include <QHeaderView>
 #include <QDateTime>
-#include <QLabel>
 #include <unordered_set>
 
 CTradeTickWidget::CTradeTickWidget(QWidget* parent) : QWidget(parent)
@@ -11,10 +10,6 @@ CTradeTickWidget::CTradeTickWidget(QWidget* parent) : QWidget(parent)
 	ui.setupUi(this);
 	m_table = new CUITable(this);
 	ui.body->addWidget(m_table);
-	m_state = new QLabel(m_table->viewport());
-	m_state->setAlignment(Qt::AlignCenter);
-	QVBoxLayout* overlay = new QVBoxLayout(m_table->viewport());
-	overlay->addWidget(m_state);
 	m_table->setSortingEnabled(false);
 	m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 	DefineTable(m_data, { { 1, "时间", DataType::String }, { 2, "成交价", DataType::String }, { 3, "成交量", DataType::String }, { 4, "方向", DataType::String } });
@@ -34,8 +29,7 @@ void CTradeTickWidget::Clear()
 
 void CTradeTickWidget::SetState(const QString& text)
 {
-	m_state->setText(text);
-	m_state->setVisible(!text.isEmpty());
+	m_table->SetEmptyText(text);
 }
 
 void CTradeTickWidget::Append(const std::vector<CMarketTrade>& trades)

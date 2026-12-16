@@ -10,7 +10,6 @@
 #include <QPainter>
 #include <QScrollArea>
 #include <QShortcut>
-#include <QSplitter>
 #include <QToolButton>
 
 namespace
@@ -103,23 +102,15 @@ void CViewSecurity::Initialize(CTraderServices& services, const CSecurity& secur
 	}
 	buttons->addStretch();
 	body->addWidget(nav);
-	QSplitter* split = new QSplitter(Qt::Horizontal, m_content);
-	split->setChildrenCollapsible(false);
-	split->setHandleWidth(2);
-	body->addWidget(split, 1);
-	m_charts = new CSecurityChartPanel(split);
-	QScrollArea* scroll = new QScrollArea(split);
+	m_charts = new CSecurityChartPanel(m_content);
+	body->addWidget(m_charts, 1);
+	QScrollArea* scroll = new QScrollArea(m_content);
 	scroll->setWidgetResizable(true);
 	scroll->setFrameShape(QFrame::NoFrame);
-	scroll->setMinimumWidth(300);
-	scroll->setMaximumWidth(480);
+	scroll->setFixedWidth(254);
 	CSecurityQuotePanel* quotes = new CSecurityQuotePanel(scroll);
 	scroll->setWidget(quotes);
-	split->addWidget(m_charts);
-	split->addWidget(scroll);
-	split->setStretchFactor(0, 1);
-	split->setStretchFactor(1, 0);
-	split->setSizes({ 1000, 384 });
+	body->addWidget(scroll);
 	m_controller = new CSecurityController(services, security, *quotes, m_charts->Curve(), this);
 	m_charts->Bind(m_controller->Chart(), security, QString::fromStdString(services.m_login.UserName()));
 	connect(m_time, &QToolButton::clicked, this, [this]()

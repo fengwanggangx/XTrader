@@ -28,7 +28,8 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 	Ui::CSecurityQuotePanel ui;
 	ui.setupUi(this);
 	QGridLayout* summary = new QGridLayout();
-	summary->setContentsMargins(12, 8, 12, 8);
+	summary->setContentsMargins(8, 8, 8, 8);
+	summary->setHorizontalSpacing(4);
 	summary->setRowMinimumHeight(0, 38);
 	summary->setRowMinimumHeight(1, 50);
 	m_title = new QLabel(this);
@@ -40,13 +41,16 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 	m_change = new QLabel(this);
 	m_time = new QLabel(this);
 	m_time->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-	summary->addWidget(m_title, 0, 0, 1, 2);
-	summary->addWidget(m_watch, 0, 2);
+	QHBoxLayout* titleRow = new QHBoxLayout();
+	titleRow->setSpacing(3);
+	titleRow->addWidget(m_title, 1);
+	titleRow->addWidget(m_watch);
+	summary->addLayout(titleRow, 0, 0, 1, 3);
 	summary->addWidget(m_price, 1, 0);
 	summary->addWidget(m_change, 1, 1);
 	summary->addWidget(m_time, 1, 2);
 	ui.body->addLayout(summary);
-	m_depth_title = new QLabel("盘口    五档", this);
+	m_depth_title = new QLabel("盘口 五档", this);
 	m_depth = new CMarketDepthWidget(this);
 	QLabel* info = new QLabel("信息", this);
 	QLabel* trades = new QLabel("成交队列", this);
@@ -59,8 +63,8 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 	ui.body->addWidget(m_depth);
 	ui.body->addWidget(info);
 	QGridLayout* fields = new QGridLayout();
-	fields->setContentsMargins(12, 4, 12, 4);
-	fields->setHorizontalSpacing(10);
+	fields->setContentsMargins(8, 4, 8, 4);
+	fields->setHorizontalSpacing(5);
 	QStringList names = { "今开", "昨收", "最高", "最低", "涨停", "跌停", "成交量", "成交额", "换手率", "振幅", "量比", "流通值" };
 	for (int i = 0; i < 12; ++i)
 	{
@@ -89,7 +93,7 @@ void CSecurityQuotePanel::SetSecurity(const CSecurity& security)
 	m_precision = hk ? 3 : 2;
 	if (Exchange::sse == security.m_hq || Exchange::szse == security.m_hq || Exchange::bse == security.m_hq)
 	{
-		m_units = "    数量（股）";
+		m_units = " 数量（股）";
 		m_fields[6]->setToolTip("成交量（股）");
 	}
 	m_title->setText(QString::fromStdString(security.m_strName + "  " + security.String()));
@@ -119,7 +123,7 @@ void CSecurityQuotePanel::Update(const CQuote& quote, const CMarketDepth& depth,
 													  : last > 0		 ? QStringLiteral("行情时间")
 																		 : QStringLiteral("等待行情")) +
 					"\n" + time);
-	m_depth_title->setText(QStringLiteral("盘口    五档") + m_units + (!online || depth.m_bStale ? "    已延迟" : ""));
+	m_depth_title->setText(QStringLiteral("盘口 五档") + m_units + (!online || depth.m_bStale ? " 已延迟" : ""));
 	m_depth->SetDepth(depth, ref);
 	double prices[] = { quote.m_open, ref, quote.m_high, quote.m_low, quote.m_limit_up, quote.m_limit_down };
 	for (int i = 0; i < 6; ++i)

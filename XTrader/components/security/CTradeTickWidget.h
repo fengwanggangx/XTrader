@@ -14,6 +14,5 @@ private:
 	void Publish();
 	CDataTable m_data;
 	CUITable* m_table;
-	class QLabel* m_state;
 	std::vector<CMarketTrade> m_trades;
 };

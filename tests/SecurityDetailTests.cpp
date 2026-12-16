@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QLabel>
+#include <QScrollArea>
 #include <QFontDatabase>
 #include <QToolButton>
 #include <QTabWidget>
@@ -121,11 +122,11 @@ namespace
 		market.Initialize(services);
 		market.resize(1540, 960);
 		QPalette palette = QApplication::palette();
-		palette.setColor(QPalette::Window, QColor("#111419"));
-		palette.setColor(QPalette::WindowText, QColor("#edf0f4"));
-		palette.setColor(QPalette::Base, QColor("#0b0d10"));
-		palette.setColor(QPalette::Text, QColor("#edf0f4"));
-		palette.setColor(QPalette::AlternateBase, QColor("#191d23"));
+		palette.setColor(QPalette::Window, QColor("#122130"));
+		palette.setColor(QPalette::WindowText, QColor("#dce8f6"));
+		palette.setColor(QPalette::Base, QColor("#0e192b"));
+		palette.setColor(QPalette::Text, QColor("#c8d8e7"));
+		palette.setColor(QPalette::AlternateBase, QColor("#122130"));
 		QApplication::setPalette(palette);
 		market.show();
 		QTabWidget* tabs = market.findChild<QTabWidget*>("marketTabs");
@@ -144,10 +145,21 @@ namespace
 		Check(nullptr != ticks, "trade panel");
 		CUITable* table = ticks->findChild<CUITable*>();
 		Check(nullptr != table && 0 == table->DataModel()->rowCount() && 4 == table->DataModel()->columnCount(), "unconnected trades");
+		QScrollArea* scroll = page->findChild<QScrollArea*>();
+		Check(nullptr != scroll && 254 == scroll->minimumWidth() && 254 == scroll->maximumWidth() && 254 == scroll->width(), "fixed quote width");
+		QwtPlot* plot = panel->Curve().findChild<QwtPlot*>("pricePlot");
+		QApplication::processEvents();
+		Check(nullptr != plot && palette.color(QPalette::Window) == plot->canvasBackground().color(), "chart theme background");
+		const auto labels = table->viewport()->findChildren<QLabel*>();
+		Check(1 == labels.size() && labels.front()->isVisible() && "逐笔成交暂未接入" == labels.front()->text(), "single trade placeholder");
+		ticks->Append({});
+		Check("暂无成交" == labels.front()->text(), "empty trade feed");
 		CMarketTrade trade{ security, "1", 1500000, 9.12, 400, 0 };
 		ticks->Append({ trade, trade });
 		Check(1 == table->DataModel()->rowCount(), "trade deduplication");
+		Check(!labels.front()->isVisible(), "hide placeholder on trade");
 		ticks->Clear();
+		Check(labels.front()->isVisible() && "逐笔成交暂未接入" == labels.front()->text(), "restore trade placeholder");
 		page->SetChartMode(CurveMode::Day);
 		TestPeriods(panel->Curve());
 		if (qEnvironmentVariableIsSet("SECURITY_TEST_CAPTURE"))

@@ -792,8 +792,7 @@ void CUICurve::ApplyPalette()
 	{
 		if (bDark)
 		{
-			background = QColor("#0b0d10");
-			palette.setColor(QPalette::Window, background);
+			background = palette.color(QPalette::Window);
 			palette.setColor(QPalette::Base, background);
 		}
 		m_pIntradayCurve->setPen(QPen(bDark ? QColor("#edf0f4") : QColor("#2464bd"), 1.4));
@@ -849,6 +848,15 @@ void CUICurve::ApplyPalette()
 		}
 		pPlot->setPalette(palette);
 		pPlot->setAutoFillBackground(true);
+		if (m_detail)
+		{
+			QWidget* canvas = pPlot->canvas();
+			const QString canvasStyle = QStringLiteral("background-color: %1;").arg(background.name());
+			if (canvas->styleSheet() != canvasStyle)
+			{
+				canvas->setStyleSheet(canvasStyle);
+			}
+		}
 		pPlot->setCanvasBackground(background);
 		for (int nAxis = 0; QwtAxis::AxisPositions > nAxis; ++nAxis)
 		{
