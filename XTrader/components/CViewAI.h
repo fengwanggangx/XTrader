@@ -13,6 +13,7 @@
 #include <QHBoxLayout>
 #include <QPointer>
 #include <QLabel>
+#include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -223,6 +224,15 @@ private:
 
 	bool eventFilter(QObject* object, QEvent* event) override
 	{
+		if (object == m_input && (QEvent::InputMethod == event->type() || QEvent::FocusOut == event->type()))
+		{
+			bool composing = QEvent::InputMethod == event->type() && !static_cast<QInputMethodEvent*>(event)->preeditString().isEmpty();
+			if (m_composing != composing)
+			{
+				m_composing = composing;
+				UpdatePlaceholder();
+			}
+		}
 		if (object == m_input && QEvent::KeyPress == event->type())
 		{
 			QKeyEvent* key = static_cast<QKeyEvent*>(event);
@@ -315,6 +325,16 @@ private:
 		bool enabled = m_connected && !m_pending;
 		m_input->setEnabled(enabled);
 		UpdateSendButton();
+		UpdatePlaceholder();
+	}
+
+	void UpdatePlaceholder()
+	{
+		if (m_composing && m_connected && !m_pending)
+		{
+			m_input->setPlaceholderText(QString());
+			return;
+		}
 		m_input->setPlaceholderText(!m_connected ? tr("交易服务未连接") : (m_pending ? tr("正在处理…") : tr("输入问题，例如：贵州茅台现在多少钱？")));
 	}
 
@@ -502,6 +522,7 @@ private:
 	CAIService* m_service{ nullptr };
 	CAccountService* m_account_service{ nullptr };
 	_TyCallbackId m_account_token{ 0 };
+	bool m_composing{ false };
 	bool m_connected{ false };
 	bool m_pending{ false };
 };
