@@ -244,15 +244,15 @@ QWidget#keyboardSprite[darkTheme="true"] QLineEdit[searchField="true"]:focus { b
 CUITable QScrollBar:vertical, CUITable QScrollBar:horizontal,
 #aiPage QScrollBar:vertical, #aiPage QScrollBar:horizontal {
     background: #f4f7fb;
-    border-radius: 4px;
+    border-radius: 3px;
 }
 CUITable QScrollBar:vertical,
-#aiPage QScrollBar:vertical { width: 14px; margin: 3px 1px 3px 3px; }
+#aiPage QScrollBar:vertical { width: 10px; margin: 3px 1px 3px 2px; }
 CUITable QScrollBar:horizontal,
-#aiPage QScrollBar:horizontal { height: 14px; margin: 3px 3px 1px 3px; }
+#aiPage QScrollBar:horizontal { height: 10px; margin: 2px 3px 1px 3px; }
 CUITable QScrollBar::handle,
 #aiPage QScrollBar::handle {
-    border-radius: 4px;
+    border-radius: 3px;
     background: #b7c2d0;
 }
 CUITable QScrollBar::handle:vertical,
