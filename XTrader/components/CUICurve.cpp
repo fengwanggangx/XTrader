@@ -25,18 +25,16 @@
 namespace
 {
 	constexpr double InvalidValue = std::numeric_limits<double>::quiet_NaN();
-	const QColor RisingColor("#f04455");
-	const QColor FallingColor("#00b987");
 
 	QColor FinancialColor(double fDifference)
 	{
 		if (0.0000001 < fDifference)
 		{
-			return RisingColor;
+			return UIStyle::PriceUp;
 		}
 		if (-0.0000001 > fDifference)
 		{
-			return FallingColor;
+			return UIStyle::PriceDown();
 		}
 		return qApp->palette().color(QPalette::Text);
 	}
@@ -172,26 +170,17 @@ namespace
 			setSymbolStyle(static_cast<SymbolStyle>(UserSymbol));
 		}
 
-		void SetColors(const QColor& rising, const QColor& falling)
-		{
-			m_rising = rising;
-			m_falling = falling;
-		}
-
 	protected:
 		void drawUserSymbol(QPainter* pPainter, SymbolStyle, const QwtOHLCSample& sample, Qt::Orientation orientation, bool, double fSymbolWidth) const override
 		{
 			bool bRising = sample.close < sample.open;
 			pPainter->save();
-			pPainter->setPen(QPen(bRising ? m_rising : m_falling, 1.0));
-			pPainter->setBrush(bRising ? QBrush(Qt::NoBrush) : QBrush(m_falling));
+			QColor color = bRising ? UIStyle::PriceUp : UIStyle::PriceDown();
+			pPainter->setPen(QPen(color, 1.0));
+			pPainter->setBrush(bRising ? QBrush(Qt::NoBrush) : QBrush(color));
 			drawCandleStick(pPainter, sample, orientation, fSymbolWidth);
 			pPainter->restore();
 		}
-
-	private:
-		QColor m_rising{ RisingColor };
-		QColor m_falling{ FallingColor };
 	};
 
 	int NearestIndex(const std::vector<double>& positions, double x)
@@ -208,12 +197,6 @@ namespace
 	class CColoredHistogram final : public QwtPlotHistogram
 	{
 	public:
-		void SetColors(const QColor& rising, const QColor& falling)
-		{
-			m_risingColor = rising;
-			m_fallingColor = falling;
-		}
-
 		void SetBars(const std::shared_ptr<const std::vector<CMarketBar>>& bars, bool bIntraday, double fReferencePrice, const std::vector<double>& positions)
 		{
 			m_positions = positions;
@@ -260,11 +243,8 @@ namespace
 		void drawColumn(QPainter* pPainter, const QwtColumnRect& rect, const QwtIntervalSample& sample) const override
 		{
 			int nIndex = NearestIndex(m_positions, (sample.interval.minValue() + sample.interval.maxValue()) * 0.5);
-			QColor color = m_fallingColor;
-			if ((0 <= nIndex) && (static_cast<std::size_t>(nIndex) < m_rising.size()))
-			{
-				color = m_rising[static_cast<std::size_t>(nIndex)] ? m_risingColor : m_fallingColor;
-			}
+			bool rising = 0 <= nIndex && static_cast<std::size_t>(nIndex) < m_rising.size() && m_rising[static_cast<std::size_t>(nIndex)];
+			QColor color = rising ? UIStyle::PriceUp : UIStyle::PriceDown();
 			pPainter->save();
 			pPainter->setPen(Qt::NoPen);
 			pPainter->setBrush(color);
@@ -275,8 +255,6 @@ namespace
 	private:
 		std::vector<bool> m_rising;
 		std::vector<double> m_positions;
-		QColor m_risingColor{ RisingColor };
-		QColor m_fallingColor{ FallingColor };
 	};
 
 	// Qwt may filter out NaN samples before drawing a polyline. Split explicitly
@@ -383,6 +361,8 @@ namespace
 	class CValueScaleDraw final : public QwtScaleDraw
 	{
 	public:
+		using QwtScaleDraw::invalidateCache;
+
 		void Configure(AxisUnit unit, bool hk, double reference = 0)
 		{
 			m_unit = unit;
@@ -858,15 +838,6 @@ void CUICurve::ApplyPalette()
 		m_pIntradayCurve->setPen(QPen(bDark ? QColor("#edf0f4") : QColor("#2464bd"), 1.4));
 		m_pAverageCurve->setPen(QPen(bDark ? QColor("#ffbf49") : QColor("#ba7800"), 1.3));
 	}
-	QColor rising = bDark ? QColor("#ff4141") : RisingColor;
-	QColor falling = bDark ? QColor("#00d9df") : QColor("#159b35");
-	if (m_detail && bDark)
-	{
-		rising = QColor("#ff515b");
-		falling = QColor("#18d39a");
-	}
-	static_cast<CFinancialTradingCurve*>(m_pTradingCurve)->SetColors(rising, falling);
-	static_cast<CColoredHistogram*>(m_pVolumeCurve)->SetColors(rising, falling);
 	QColor priceColors[] = {
 		bDark ? QColor("#f4f4f4") : QColor("#0088ad"),
 		bDark ? QColor("#ffe900") : QColor("#a00980"),
@@ -897,8 +868,9 @@ void CUICurve::ApplyPalette()
 	m_pPriceGrid->setMajorPen(QPen(grid, 0.8, Qt::DashLine));
 	m_pPriceGrid->setMinorPen(QPen(grid, 0.6, Qt::DotLine));
 	m_pVolumeGrid->setMinorPen(QPen(grid, 0.6, Qt::DotLine));
-	if (m_macd)
+	if (nullptr != m_macd)
 	{
+		m_series[3]->setPen(QPen(UIStyle::PriceDown(), 3.0));
 		for (QwtPlotItem* item : m_macd->itemList(QwtPlotItem::Rtti_PlotGrid))
 		{
 			QwtPlotGrid* indicatorGrid = static_cast<QwtPlotGrid*>(item);
@@ -917,6 +889,10 @@ void CUICurve::ApplyPalette()
 		if (nullptr == pPlot)
 		{
 			continue;
+		}
+		for (int axis : { QwtAxis::YLeft, QwtAxis::YRight })
+		{
+			static_cast<CValueScaleDraw*>(pPlot->axisScaleDraw(axis))->invalidateCache();
 		}
 		pPlot->setPalette(palette);
 		pPlot->setAutoFillBackground(true);
@@ -1494,11 +1470,11 @@ void CUICurve::SetDetail()
 	m_cursor->setLinePen(QPen(QColor("#818790"), 1, Qt::DashLine));
 	m_cursor->setVisible(false);
 	m_cursor->attach(m_macd);
-	QStringList colors = { "#ffbf49", "#bd94ff", "#ff515b", "#18d39a" };
+	QColor colors[] = { QColor("#ffbf49"), QColor("#bd94ff"), UIStyle::PriceUp, UIStyle::PriceDown() };
 	for (int i = 0; i < 4; ++i)
 	{
 		QwtPlotCurve* curve = new CSessionCurve();
-		curve->setPen(QPen(QColor(colors[i]), i < 2 ? 1.4 : 3.0));
+		curve->setPen(QPen(colors[i], i < 2 ? 1.4 : 3.0));
 		if (i >= 2)
 		{
 			curve->setStyle(QwtPlotCurve::Sticks);

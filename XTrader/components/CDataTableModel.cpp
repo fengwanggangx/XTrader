@@ -145,6 +145,10 @@ QVariant CDataTableModel::data(const QModelIndex& index, int role) const
 		return static_cast<int>(nullptr == config ? column.m_alignment : config->m_alignment);
 	}
 	case Qt::ForegroundRole:
+		if (nullptr != cell && nullptr != cell->m_theme_color)
+		{
+			return QBrush(cell->m_theme_color());
+		}
 		if (nullptr != cell && Qt::NoBrush != cell->m_foreground.style())
 		{
 			return cell->m_foreground;

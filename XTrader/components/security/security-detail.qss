@@ -1,7 +1,8 @@
 #securityDetail, #securityDetail QWidget#CSecurityQuotePanel, #securityDetail QScrollArea {background:palette(window); color:palette(window-text);}
 #securityDetail QLabel {color:palette(window-text);font-size:14px;background:transparent;}
 #securityDetail QLabel#lastPrice {font-size:26px;font-weight:bold;}
-#securityDetail QLabel#securityTitle {font-size:14px;font-weight:bold;}
+#securityDetail QLabel#securityTitle {font-size:14px;font-weight:bold;color:#159CAA;}
+#securityDetail[dark="true"] QLabel#securityTitle {color:#02e2f4;}
 #securityDetail #CSecurityQuotePanel QPushButton {padding:3px;font-size:13px;}
 #securityDetail[dark="true"] QTableView {background:palette(window);alternate-background-color:palette(window);}
 #securityDetail QWidget#CSecurityQuotePanel {border:none;border-left:1px solid #cbd6e3;}
@@ -18,10 +19,9 @@
 #securityDetail QToolButton:hover, #securityDetail QPushButton:hover {background:palette(alternate-base);}
 #securityDetail QToolButton:checked, #securityDetail QPushButton:checked {color:#ac6c00;border-bottom:2px solid #db911b;font-weight:bold;}
 #securityDetail QToolButton::menu-indicator {width:0px;}
-#securityDetail QLabel[tone="up"] {color:#c92636;}
-#securityDetail QLabel[tone="down"] {color:#00805a;}
-#securityDetail[dark="true"] QLabel[tone="up"] {color:#ff515b;}
-#securityDetail[dark="true"] QLabel[tone="down"] {color:#18d39a;}
+#securityDetail QLabel[tone="up"] {color:#FF3232;}
+#securityDetail QLabel[tone="down"] {color:#159715;}
+#securityDetail[dark="true"] QLabel[tone="down"] {color:#00E600;}
 #securityDetail[dark="true"] QToolButton:checked, #securityDetail[dark="true"] QPushButton:checked {color:#ffbf49;background:#30291e;}
 #securityDetail[dark="true"] QLabel#caption {color:#929da9;}
 #securityDetail #chartTools QToolButton {padding:0 4px;font-size:12px;}

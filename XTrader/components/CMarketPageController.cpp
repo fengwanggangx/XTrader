@@ -5,6 +5,7 @@
 #include "CDataTableModel.h"
 #include "CQuoteTableUpdateState.h"
 #include "CUICurve.h"
+#include "CUIStyle.h"
 #include "../service/watchlist/CWatchlistService.h"
 
 #include <QAbstractButton>
@@ -561,7 +562,7 @@ void CMarketPageController::RefreshPresentation(const CDataTableView& view, cons
 		}
 		cells[{ row, 1 }].m_display = QString::fromStdString(std::get<std::string>(code)).section('.', 0, 0);
 		double lastPrice = std::get<double>(price);
-		QBrush color(QColor(0.0 <= std::get<double>(percent) ? "#f04455" : "#00b987"));
+		bool rising = 0.0 <= std::get<double>(percent);
 		for (_TyTableColumnId column = 3; column <= (MarketTableMode::Constituents == m_mode ? 7 : 6); ++column)
 		{
 			CTableCell cell;
@@ -571,7 +572,14 @@ void CMarketPageController::RefreshPresentation(const CDataTableView& view, cons
 			}
 			if (5 >= column)
 			{
-				cell.m_foreground = color;
+				if (rising)
+				{
+					cell.m_foreground = UIStyle::PriceUp;
+				}
+				else
+				{
+					cell.m_theme_color = UIStyle::PriceDown;
+				}
 			}
 			cells.emplace(std::make_pair(row, column), std::move(cell));
 		}

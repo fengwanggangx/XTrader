@@ -13,7 +13,7 @@ QTabBar::tab:first { margin-left: 0; }
 QTabBar::tab:selected { color: #1677ff; background: #edf5fd; border-bottom: 2px solid #1677ff; font-weight: 600; }
 QFrame#shanghaiCard, QFrame#shenzhenCard, QFrame#chinextCard, QFrame#chartFrame, QFrame#depthFrame, QFrame#watchlistFrame { background: white; border: 1px solid #e4eaf2; border-radius: 7px; }
 QFrame[summaryCard="true"] { background: white; border: 1px solid #e4eaf2; border-radius: 7px; }
-#shanghaiPrice, #shenzhenPrice, #chinextPrice { color: #f04455; font-size: 23px; font-weight: 700; }
+#shanghaiPrice, #shenzhenPrice, #chinextPrice { font-size: 23px; font-weight: 700; }
 #chartTitle, #depthTitle, #watchlistTitle { color: #1d2a3c; font-size: 14px; font-weight: 600; }
 #chartPlaceholder { color: #8b98aa; background: #fafcff; border: 1px dashed #dce4ef; }
 QTableView { background: white; alternate-background-color: #f8fafd; border: none; gridline-color: #edf1f6; color: #344258; selection-background-color: #edf5fd; selection-color: #162033; }

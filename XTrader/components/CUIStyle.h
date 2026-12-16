@@ -1,12 +1,19 @@
 #ifndef XTRADER_COMPONENTS_CUISTYLE_H
 #define XTRADER_COMPONENTS_CUISTYLE_H
 
+#include <QColor>
 #include <QString>
 class QLineEdit;
 class QWidget;
 
 namespace UIStyle
 {
+	inline constexpr QColor PriceUp{ 255, 50, 50 };
+	inline constexpr QColor PriceDownLight{ 21, 151, 21 };
+	inline constexpr QColor PriceDownDark{ 0, 230, 0 };
+
+	QColor PriceDown();
+
 	QString Load(const QString& strResource);
 	void Apply(QWidget& widget, const QString& strResource);
 	void Refresh(QWidget& widget);

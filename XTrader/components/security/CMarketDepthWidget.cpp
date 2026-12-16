@@ -1,4 +1,5 @@
 #include "CMarketDepthWidget.h"
+#include "../CUIStyle.h"
 #include <QDateTime>
 #include <QLocale>
 #include <QPainter>
@@ -50,7 +51,9 @@ void CMarketDepthWidget::paintEvent(QPaintEvent*)
 	numberFont.setBold(true);
 	QColor normal = palette().color(QPalette::WindowText);
 	bool dark = 128 < normal.lightness();
-	QColor up(dark ? "#ff515b" : "#c92636"), down(dark ? "#18d39a" : "#00805a");
+	const QColor& up = UIStyle::PriceUp;
+	const QColor& down = dark ? UIStyle::PriceDownDark : UIStyle::PriceDownLight;
+	QColor quantity(dark ? "#02e2f4" : "#13828D");
 	QColor muted(dark ? "#9eb3c7" : "#536576");
 	QColor line(dark ? "#36516a" : "#cbd6e3");
 	int right = width() - 5;
@@ -112,6 +115,6 @@ void CMarketDepthWidget::paintEvent(QPaintEvent*)
 			price = level.m_fPrice > m_reference ? up : down;
 		}
 		draw(43, y, priceRight, 23, valid ? QString::number(level.m_fPrice, 'f', Exchange::hkex == m_depth.m_security.m_hq ? 3 : 2) : "--", price);
-		draw(priceRight + 4, y, right, 23, valid ? Quantity(level.m_nVolume) : "--", normal);
+		draw(priceRight + 4, y, right, 23, valid ? Quantity(level.m_nVolume) : "--", valid ? quantity : normal);
 	}
 }

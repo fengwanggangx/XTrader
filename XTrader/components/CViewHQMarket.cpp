@@ -390,9 +390,13 @@ void CViewHQMarket::PublishSectors()
 		if (sector.m_change_available)
 		{
 			percent = QStringLiteral("%1%2%").arg(0.0 < sector.m_fChangePercent ? "+" : "", QString::number(sector.m_fChangePercent, 'f', 2));
-			if (0.0 != sector.m_fChangePercent)
+			if (0.0 < sector.m_fChangePercent)
 			{
-				cell.m_foreground = QBrush(QColor(0.0 < sector.m_fChangePercent ? "#f04455" : "#00b987"));
+				cell.m_foreground = UIStyle::PriceUp;
+			}
+			else if (0.0 > sector.m_fChangePercent)
+			{
+				cell.m_theme_color = UIStyle::PriceDown;
 			}
 		}
 		rows.push_back({ mIter->second, { sector.m_strName, percent.toStdString() } });

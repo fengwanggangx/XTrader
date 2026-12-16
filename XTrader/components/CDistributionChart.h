@@ -1,7 +1,7 @@
 #ifndef XTRADER_COMPONENTS_CDISTRIBUTIONCHART_H
 #define XTRADER_COMPONENTS_CDISTRIBUTIONCHART_H
 
-#include <QColor>
+#include "CUIStyle.h"
 #include <QVector>
 #include <QWidget>
 
@@ -23,8 +23,8 @@ protected:
 
 private:
 	QVector<int> m_values;
-	QColor m_risingColor{ Qt::red };
-	QColor m_fallingColor{ Qt::green };
+	QColor m_risingColor{ UIStyle::PriceUp };
+	QColor m_fallingColor{ UIStyle::PriceDown() };
 };
 
 #endif

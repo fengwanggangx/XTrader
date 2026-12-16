@@ -1,5 +1,6 @@
 #include "CUIStyle.h"
 
+#include <QApplication>
 #include <QDebug>
 #include <QFile>
 #include <QHash>
@@ -10,6 +11,11 @@
 
 namespace UIStyle
 {
+	QColor PriceDown()
+	{
+		return 128 > QApplication::palette().color(QPalette::Window).lightness() ? PriceDownDark : PriceDownLight;
+	}
+
 	QString Load(const QString& strResource)
 	{
 		static QHash<QString, QString> styles;

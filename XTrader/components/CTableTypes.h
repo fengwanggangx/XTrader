@@ -94,6 +94,7 @@ struct CTableCell
 	_TyTableActions m_actions;
 	bool m_checkable{ true };
 	bool m_enabled{ true };
+	QColor (*m_theme_color)(){ nullptr };
 };
 
 struct CTableHeaderColumn
