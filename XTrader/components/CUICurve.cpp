@@ -9,6 +9,7 @@
 #include <QDateTime>
 #include <QEvent>
 #include <QMouseEvent>
+#include <QMap>
 #include <QPainter>
 #include <QPalette>
 #include <QPen>
@@ -163,40 +164,6 @@ namespace
 		std::shared_ptr<const std::vector<CMarketBar>> m_bars;
 	};
 
-	class CBarVolumeSeriesData final : public QwtSeriesData<QwtIntervalSample>
-	{
-	public:
-		explicit CBarVolumeSeriesData(const std::shared_ptr<const std::vector<CMarketBar>>& bars) : m_bars(bars)
-		{
-		}
-
-		std::size_t size() const override
-		{
-			return nullptr == m_bars ? 0 : m_bars->size();
-		}
-
-		QwtIntervalSample sample(std::size_t nIndex) const override
-		{
-			return QwtIntervalSample(static_cast<double>((*m_bars)[nIndex].m_nVolume), static_cast<double>(nIndex) - 0.38, static_cast<double>(nIndex) + 0.38);
-		}
-		QRectF boundingRect() const override
-		{
-			if ((nullptr == m_bars) || m_bars->empty())
-			{
-				return QRectF(1.0, 1.0, -2.0, -2.0);
-			}
-			std::int64_t nMaximumVolume = 0;
-			for (const CMarketBar& bar : *m_bars)
-			{
-				nMaximumVolume = (std::max)(nMaximumVolume, bar.m_nVolume);
-			}
-			return QRectF(-0.38, 0.0, static_cast<double>(m_bars->size()), static_cast<double>(nMaximumVolume));
-		}
-
-	private:
-		std::shared_ptr<const std::vector<CMarketBar>> m_bars;
-	};
-
 	class CFinancialTradingCurve final : public QwtPlotTradingCurve
 	{
 	public:
@@ -227,6 +194,17 @@ namespace
 		QColor m_falling{ FallingColor };
 	};
 
+	int NearestIndex(const std::vector<double>& positions, double x)
+	{
+		const auto vIter = std::lower_bound(positions.begin(), positions.end(), x);
+		int index = static_cast<int>(vIter - positions.begin());
+		if (0 < index && (positions.end() == vIter || x - positions[index - 1] <= *vIter - x))
+		{
+			--index;
+		}
+		return index;
+	}
+
 	class CColoredHistogram final : public QwtPlotHistogram
 	{
 	public:
@@ -236,8 +214,9 @@ namespace
 			m_fallingColor = falling;
 		}
 
-		void SetBars(const std::shared_ptr<const std::vector<CMarketBar>>& bars, bool bIntraday, double fReferencePrice)
+		void SetBars(const std::shared_ptr<const std::vector<CMarketBar>>& bars, bool bIntraday, double fReferencePrice, const std::vector<double>& positions)
 		{
+			m_positions = positions;
 			m_rising.clear();
 			if (nullptr == bars)
 			{
@@ -280,7 +259,7 @@ namespace
 	protected:
 		void drawColumn(QPainter* pPainter, const QwtColumnRect& rect, const QwtIntervalSample& sample) const override
 		{
-			int nIndex = qRound((sample.interval.minValue() + sample.interval.maxValue()) * 0.5);
+			int nIndex = NearestIndex(m_positions, (sample.interval.minValue() + sample.interval.maxValue()) * 0.5);
 			QColor color = m_fallingColor;
 			if ((0 <= nIndex) && (static_cast<std::size_t>(nIndex) < m_rising.size()))
 			{
@@ -295,91 +274,174 @@ namespace
 
 	private:
 		std::vector<bool> m_rising;
+		std::vector<double> m_positions;
 		QColor m_risingColor{ RisingColor };
 		QColor m_fallingColor{ FallingColor };
+	};
+
+	// Qwt may filter out NaN samples before drawing a polyline. Split explicitly
+	// so that missing minutes and overnight breaks never become trades.
+	class CSessionCurve final : public QwtPlotCurve
+	{
+	public:
+		using QwtPlotCurve::QwtPlotCurve;
+
+	protected:
+		void drawLines(QPainter* painter, const QwtScaleMap& xMap, const QwtScaleMap& yMap, const QRectF& rect, int from, int to) const override
+		{
+			int start = from;
+			for (int i = from; i <= to; ++i)
+			{
+				if (!std::isfinite(sample(i).y()))
+				{
+					if (start < i)
+					{
+						QwtPlotCurve::drawLines(painter, xMap, yMap, rect, start, i - 1);
+					}
+					start = i + 1;
+				}
+			}
+			if (start <= to)
+			{
+				QwtPlotCurve::drawLines(painter, xMap, yMap, rect, start, to);
+			}
+		}
+	};
+
+	class CSessionGrid final : public QwtPlotGrid
+	{
+	public:
+		void SetBreak(double position)
+		{
+			m_break = position;
+		}
+		void draw(QPainter* painter, const QwtScaleMap& xMap, const QwtScaleMap& yMap, const QRectF& rect) const override
+		{
+			QwtPlotGrid::draw(painter, xMap, yMap, rect);
+			if (0 < m_break)
+			{
+				painter->save();
+				QColor color = majorPen().color();
+				color.setAlpha(205);
+				painter->setPen(QPen(color, 1, Qt::SolidLine));
+				double x = xMap.transform(m_break);
+				painter->drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()));
+				painter->restore();
+			}
+		}
+
+	private:
+		double m_break{ 0 };
 	};
 
 	class CTimeScaleDraw final : public QwtScaleDraw
 	{
 	public:
-		void SetBars(const std::shared_ptr<const std::vector<CMarketBar>>& bars, CurveMode mode, int nDays)
+		void SetLabels(const QMap<double, QString>& labels)
 		{
-			m_bars = bars;
-			m_mode = mode;
-			m_nDays = nDays;
+			m_labels = labels;
+			invalidateCache();
 		}
-		void SetFixedLabels(std::vector<std::pair<int, QString>> labels)
+
+		QwtText label(double x) const override
 		{
-			m_fixedLabels = std::move(labels);
-		}
-		QwtText label(double fValue) const override
-		{
-			for (const auto& value : m_fixedLabels)
-			{
-				if (0.01 > std::abs(fValue - static_cast<double>(value.first)))
-				{
-					return QwtText(value.second);
-				}
-			}
-			if ((nullptr == m_bars) || m_bars->empty())
-			{
-				return QwtText();
-			}
-			int nIndex = qRound(fValue);
-			if ((0 > nIndex) || (static_cast<std::size_t>(nIndex) >= m_bars->size()))
-			{
-				return QwtText();
-			}
-			QDateTime value = BarDateTime((*m_bars)[static_cast<std::size_t>(nIndex)]);
-			if (CurveMode::Intraday == m_mode)
-			{
-				return QwtText(1 == m_nDays ? value.time().toString("HH:mm") : value.date().toString("MM-dd"));
-			}
-			if (CurveMode::Year == m_mode || CurveMode::Quarter == m_mode || CurveMode::Month == m_mode)
-			{
-				return QwtText(value.date().toString(CurveMode::Year == m_mode ? "yyyy" : "yyyy-MM"));
-			}
-			return QwtText(IsMinuteCurveMode(m_mode) ? value.toString("MM-dd HH:mm") : value.date().toString("MM-dd"));
+			return QwtText(m_labels.value(x));
 		}
 
 	private:
-		std::shared_ptr<const std::vector<CMarketBar>> m_bars;
-		CurveMode m_mode{ CurveMode::Day };
-		int m_nDays{ 1 };
-		std::vector<std::pair<int, QString>> m_fixedLabels;
+		QMap<double, QString> m_labels;
 	};
 
-	class CPercentScaleDraw final : public QwtScaleDraw
+	QString VolumeText(double volume, bool hk)
 	{
-	public:
-		QwtText label(double fValue) const override
+		double units = hk ? volume : volume / 100.0;
+		double factor = 1e8 <= units ? 1e8 : 1e4 <= units ? 1e4
+														  : 1;
+		QString number = QString::number(units / factor, 'f', 2);
+		while (number.endsWith('0'))
 		{
-			QwtText text(QString("%1%2%").arg(0.0 < fValue ? "+" : "").arg(fValue, 0, 'f', 2));
-			text.setColor(FinancialColor(fValue));
-			return text;
+			number.chop(1);
 		}
+		if (number.endsWith('.'))
+		{
+			number.chop(1);
+		}
+		return number + (1e8 == factor ? "亿" : 1e4 == factor ? "万"
+															  : "") +
+			   (hk ? "股" : "手");
+	}
+
+	enum class AxisUnit
+	{
+		Price,
+		Percent,
+		Volume,
+		Indicator,
+		Blank
 	};
 
-	class CPriceScaleDraw final : public QwtScaleDraw
+	class CValueScaleDraw final : public QwtScaleDraw
 	{
 	public:
-		void SetReferencePrice(double fReferencePrice, bool bColorize)
+		void Configure(AxisUnit unit, bool hk, double reference = 0)
 		{
-			m_fReferencePrice = fReferencePrice;
-			m_bColorize = bColorize;
+			m_unit = unit;
+			m_hk = hk;
+			m_reference = reference;
+			invalidateCache();
 		}
 
-		QwtText label(double fValue) const override
+		QwtText label(double value) const override
 		{
-			QwtText text(QString::number(fValue, 'f', 2));
-			text.setColor(m_bColorize ? FinancialColor(fValue - m_fReferencePrice) : qApp->palette().color(QPalette::Text));
+			if (AxisUnit::Blank == m_unit)
+			{
+				return QwtText();
+			}
+			if (AxisUnit::Volume == m_unit)
+			{
+				return QwtText(VolumeText(value, m_hk));
+			}
+			if (AxisUnit::Percent == m_unit)
+			{
+				QwtText text(QString("%1%2%").arg(0.0 < value ? "+" : "").arg(value, 0, 'f', 2));
+				text.setColor(FinancialColor(value));
+				return text;
+			}
+			if (AxisUnit::Indicator == m_unit)
+			{
+				QwtText text(QString::number(value, 'f', 3));
+				text.setColor(FinancialColor(value));
+				return text;
+			}
+			QwtText text(QString::number(value, 'f', m_hk ? 3 : 2));
+			if (0 < m_reference)
+			{
+				text.setColor(FinancialColor(value - m_reference));
+			}
 			return text;
 		}
 
 	private:
-		double m_fReferencePrice{ 0.0 };
-		bool m_bColorize{ false };
+		bool m_hk{ false };
+		double m_reference{ 0 };
+		AxisUnit m_unit{ AxisUnit::Price };
 	};
+
+	void SetupAxes(QwtPlot* plot)
+	{
+		plot->setAxisScaleDraw(QwtAxis::XBottom, new CTimeScaleDraw());
+		for (int axis : { QwtAxis::YLeft, QwtAxis::YRight })
+		{
+			plot->setAxisScaleDraw(axis, new CValueScaleDraw());
+		}
+		for (int axis : { QwtAxis::YLeft, QwtAxis::YRight, QwtAxis::XBottom })
+		{
+			QwtScaleDraw* draw = plot->axisScaleDraw(axis);
+			draw->enableComponent(QwtAbstractScaleDraw::Ticks, false);
+			draw->enableComponent(QwtAbstractScaleDraw::Backbone, false);
+			draw->setSpacing(3);
+		}
+	}
 
 	class CCurvePicker final : public QwtPlotPicker
 	{
@@ -388,9 +450,11 @@ namespace
 		{
 			setStateMachine(new QwtPickerTrackerMachine());
 		}
-		void SetBars(const std::shared_ptr<const std::vector<CMarketBar>>& bars, CurveMode mode)
+		void SetBars(const std::shared_ptr<const std::vector<CMarketBar>>& bars, CurveMode mode, const std::vector<double>& positions, bool hk)
 		{
 			m_bars = bars;
+			m_positions = positions;
+			m_hk = hk;
 			m_mode = mode;
 		}
 		QwtText trackerTextF(const QPointF& point) const override
@@ -399,23 +463,27 @@ namespace
 			{
 				return QwtText();
 			}
-			int nIndex = (std::clamp)(qRound(point.x()), 0, static_cast<int>(m_bars->size()) - 1);
+			int nIndex = NearestIndex(m_positions, point.x());
+			if (CurveMode::Intraday == m_mode && 0.51 < std::abs(m_positions[nIndex] - point.x()))
+			{
+				return QwtText();
+			}
 			const CMarketBar& bar = (*m_bars)[static_cast<std::size_t>(nIndex)];
 			QDateTime time = BarDateTime(bar);
 			QString strText;
 			if (CurveMode::Intraday == m_mode)
 			{
-				strText = QString("%1\n价格 %2\n成交量 %3").arg(time.toString("yyyy-MM-dd HH:mm")).arg(bar.m_fClose, 0, 'f', 2).arg(bar.m_nVolume);
+				strText = QString("%1\n价格 %2\n成交量 %3").arg(time.toString("yyyy-MM-dd HH:mm")).arg(bar.m_fClose, 0, 'f', m_hk ? 3 : 2).arg(VolumeText(bar.m_nVolume, m_hk));
 			}
 			else
 			{
 				strText = QString("%1\n开 %2  高 %3\n低 %4  收 %5\n成交量 %6")
 							  .arg(time.toString(IsMinuteCurveMode(m_mode) ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd"))
-							  .arg(bar.m_fOpen, 0, 'f', 2)
-							  .arg(bar.m_fHigh, 0, 'f', 2)
-							  .arg(bar.m_fLow, 0, 'f', 2)
-							  .arg(bar.m_fClose, 0, 'f', 2)
-							  .arg(bar.m_nVolume);
+							  .arg(bar.m_fOpen, 0, 'f', m_hk ? 3 : 2)
+							  .arg(bar.m_fHigh, 0, 'f', m_hk ? 3 : 2)
+							  .arg(bar.m_fLow, 0, 'f', m_hk ? 3 : 2)
+							  .arg(bar.m_fClose, 0, 'f', m_hk ? 3 : 2)
+							  .arg(VolumeText(bar.m_nVolume, m_hk));
 			}
 			QPalette palette = qApp->palette();
 			QColor background = palette.color(QPalette::Base);
@@ -430,6 +498,8 @@ namespace
 	private:
 		std::shared_ptr<const std::vector<CMarketBar>> m_bars;
 		CurveMode m_mode{ CurveMode::Day };
+		std::vector<double> m_positions;
+		bool m_hk{ false };
 	};
 
 	QVector<QPointF> MovingAveragePoints(const std::shared_ptr<const std::vector<CMarketBar>>& fullBars, const std::shared_ptr<const std::vector<CMarketBar>>& visibleBars, std::size_t nPeriod)
@@ -496,6 +566,10 @@ bool CUICurve::IsMinuteMode() const noexcept
 
 void CUICurve::SetIntradayDays(int nDays)
 {
+	if (nDays != m_nIntradayDays)
+	{
+		m_span = 0;
+	}
 	m_nIntradayDays = (std::clamp)(nDays, 1, 10);
 	if (CurveMode::Intraday == m_mode)
 	{
@@ -524,12 +598,18 @@ void CUICurve::SetHongKong(bool enabled)
 	m_hong_kong = enabled;
 }
 
-void CUICurve::SetReferencePrice(double fPrice)
+void CUICurve::SetReferencePrice(double fPrice, double high, double low)
 {
-	if (m_fReferencePrice == fPrice)
+	if (m_fReferencePrice == fPrice && high == m_daily_high && low == m_daily_low)
 	{
 		return;
 	}
+	if (m_fReferencePrice != fPrice)
+	{
+		m_span = 0;
+	}
+	m_daily_high = high;
+	m_daily_low = low;
 	m_fReferencePrice = fPrice;
 	if (CurveMode::Intraday == m_mode)
 	{
@@ -558,12 +638,19 @@ void CUICurve::SetBars(const std::vector<CMarketBar>& bars)
 
 void CUICurve::Clear()
 {
+	m_span = 0;
+	if (!m_detail)
+	{
+		m_ranges.clear();
+	}
 	m_bars = std::make_shared<const std::vector<CMarketBar>>();
 	Refresh();
 }
 
 void CUICurve::InitializePlots()
 {
+	m_ui->plotLayout->setSpacing(1);
+	m_ui->plotLayout->setStretch(0, 3);
 	m_pPricePlot = m_ui->pricePlot;
 	m_pVolumePlot = m_ui->volumePlot;
 	m_pPricePlot->canvas()->setObjectName("curveCanvas");
@@ -571,13 +658,13 @@ void CUICurve::InitializePlots()
 	m_pVolumePlot->setAxisMaxMajor(QwtAxis::YLeft, 2);
 	m_pVolumePlot->setAxisMaxMinor(QwtAxis::YLeft, 0);
 	m_pTradingCurve = new CFinancialTradingCurve("K线");
-	m_pTradingCurve->setMinSymbolWidth(3.0);
+	m_pTradingCurve->setMinSymbolWidth(1.0);
 	m_pTradingCurve->setMaxSymbolWidth(9.0);
 	m_pTradingCurve->attach(m_pPricePlot);
-	m_pIntradayCurve = new QwtPlotCurve("价格");
+	m_pIntradayCurve = new CSessionCurve("价格");
 	m_pIntradayCurve->setPen(QPen(QColor("#3187f5"), 1.35));
 	m_pIntradayCurve->attach(m_pPricePlot);
-	m_pAverageCurve = new QwtPlotCurve("均价");
+	m_pAverageCurve = new CSessionCurve("均价");
 	m_pAverageCurve->setPen(QPen(QColor("#e5a900"), 1.15));
 	m_pAverageCurve->attach(m_pPricePlot);
 	QwtPlotCurve** movingAverages[] = { &m_pMovingAverage5, &m_pMovingAverage10, &m_pMovingAverage20, &m_pMovingAverage60 };
@@ -593,20 +680,18 @@ void CUICurve::InitializePlots()
 	pVolume->setTitle("成交量");
 	pVolume->attach(m_pVolumePlot);
 	m_pVolumeCurve = pVolume;
-	m_pPriceGrid = new QwtPlotGrid();
+	m_pPriceGrid = new CSessionGrid();
 	m_pPriceGrid->enableX(true);
 	m_pPriceGrid->enableY(true);
 	m_pPriceGrid->attach(m_pPricePlot);
-	m_pVolumeGrid = new QwtPlotGrid();
+	m_pVolumeGrid = new CSessionGrid();
 	m_pVolumeGrid->enableX(true);
 	m_pVolumeGrid->enableY(true);
 	m_pVolumeGrid->attach(m_pVolumePlot);
-	m_pPricePlot->setAxisScaleDraw(QwtAxis::XBottom, new CTimeScaleDraw());
-	m_pVolumePlot->setAxisScaleDraw(QwtAxis::XBottom, new CTimeScaleDraw());
-	m_pPricePlot->setAxisScaleDraw(QwtAxis::YLeft, new CPriceScaleDraw());
-	m_pPricePlot->setAxisScaleDraw(QwtAxis::YRight, new CPercentScaleDraw());
-	m_pPricePlot->enableAxis(QwtAxis::XBottom, true);
-	m_pVolumePlot->enableAxis(QwtAxis::XBottom, false);
+	SetupAxes(m_pPricePlot);
+	SetupAxes(m_pVolumePlot);
+	m_pPriceGrid->enableXMin(true);
+	m_pVolumeGrid->enableXMin(true);
 	m_pHighMarker = new QwtPlotMarker();
 	m_pHighMarker->setZ(90.0);
 	m_pHighMarker->setVisible(false);
@@ -643,40 +728,18 @@ void CUICurve::InitializePlots()
 	pMagnifier->setAxisEnabled(QwtAxis::YLeft, false);
 	pMagnifier->setAxisEnabled(QwtAxis::YRight, false);
 	pMagnifier->setAxisEnabled(QwtAxis::XTop, false);
-	connect(pPanner, &QwtPlotPanner::panned, this, [this]()
-	{
-		if (m_bSynchronizingScale)
-		{
-			return;
-		}
-		QScopedValueRollback<bool> guard(m_bSynchronizingScale, true);
-		if (nullptr != m_macd && !m_macd->isHidden())
-		{
-			m_macd->setAxisScaleDiv(QwtAxis::XBottom, m_pPricePlot->axisScaleDiv(QwtAxis::XBottom));
-			m_macd->replot();
-		}
-		m_pVolumePlot->setAxisScaleDiv(QwtAxis::XBottom, m_pPricePlot->axisScaleDiv(QwtAxis::XBottom));
-		m_pVolumePlot->replot();
-	});
 	connect(m_pPricePlot->axisWidget(QwtAxis::XBottom), &QwtScaleWidget::scaleDivChanged, this, [this]()
 	{
-		if (m_bSynchronizingScale)
+		if (m_refreshing || m_bSynchronizingScale || nullptr == m_hoverBars || m_hoverBars->empty())
 		{
 			return;
 		}
-		if (m_detail && !m_refreshing && nullptr != m_hoverBars && !m_hoverBars->empty())
+		const QwtScaleDiv& axis = m_pPricePlot->axisScaleDiv(QwtAxis::XBottom);
+		if (CurveMode::Intraday != m_mode)
 		{
-			const QwtScaleDiv& axis = m_pPricePlot->axisScaleDiv(QwtAxis::XBottom);
 			m_ranges.insert(RangeKey(), { axis.lowerBound(), axis.upperBound() });
 		}
-		QScopedValueRollback<bool> guard(m_bSynchronizingScale, true);
-		if (nullptr != m_macd && !m_macd->isHidden())
-		{
-			m_macd->setAxisScaleDiv(QwtAxis::XBottom, m_pPricePlot->axisScaleDiv(QwtAxis::XBottom));
-			m_macd->replot();
-		}
-		m_pVolumePlot->setAxisScaleDiv(QwtAxis::XBottom, m_pPricePlot->axisScaleDiv(QwtAxis::XBottom));
-		m_pVolumePlot->replot();
+		ScheduleAxes();
 	});
 	ApplyPalette();
 }
@@ -692,15 +755,6 @@ void CUICurve::changeEvent(QEvent* pEvent)
 
 bool CUICurve::eventFilter(QObject* pObject, QEvent* pEvent)
 {
-	if (m_detail && QEvent::Resize == pEvent->type() && pObject == m_pPricePlot->axisWidget(QwtAxis::YRight) && CurveMode::Intraday == m_mode)
-	{
-		int right = m_pPricePlot->axisWidget(QwtAxis::YRight)->width();
-		m_pVolumePlot->setContentsMargins(0, 0, right, 0);
-		if (nullptr != m_macd)
-		{
-			m_macd->setContentsMargins(0, 0, right, 0);
-		}
-	}
 	bool bPriceCanvas = pObject == m_pPricePlot->canvas();
 	bool bVolumeCanvas = pObject == m_pVolumePlot->canvas();
 	if (bPriceCanvas || bVolumeCanvas || (nullptr != m_macd && pObject == m_macd->canvas()))
@@ -714,22 +768,28 @@ bool CUICurve::eventFilter(QObject* pObject, QEvent* pEvent)
 			QMouseEvent* pMouse = static_cast<QMouseEvent*>(pEvent);
 			QwtPlot* pPlot = bPriceCanvas ? m_pPricePlot : bVolumeCanvas ? m_pVolumePlot
 																		 : m_macd;
-			int nIndex = (std::clamp)(qRound(pPlot->invTransform(QwtAxis::XBottom, pMouse->position().x())), 0, static_cast<int>(m_hoverBars->size()) - 1);
+			double x = pPlot->invTransform(QwtAxis::XBottom, pMouse->position().x());
+			int nIndex = NearestIndex(m_positions, x);
+			if (CurveMode::Intraday == m_mode && 0.51 < std::abs(m_positions[nIndex] - x))
+			{
+				HideCrosshair();
+				return false;
+			}
 			double fPrice = bPriceCanvas ? m_pPricePlot->invTransform(QwtAxis::YLeft, pMouse->position().y()) : (*m_hoverBars)[static_cast<std::size_t>(nIndex)].m_fClose;
 			bool bIndexChanged = nIndex != m_nHoverIndex;
 			if (bIndexChanged || (0.0001 < std::abs(fPrice - m_fHoverPrice)))
 			{
 				m_nHoverIndex = nIndex;
 				m_fHoverPrice = fPrice;
-				m_pPriceVerticalMarker->setXValue(static_cast<double>(nIndex));
+				m_pPriceVerticalMarker->setXValue(m_positions[nIndex]);
 				m_pPriceHorizontalMarker->setYValue(fPrice);
-				m_pVolumeMarker->setXValue(static_cast<double>(nIndex));
+				m_pVolumeMarker->setXValue(m_positions[nIndex]);
 				m_pPriceVerticalMarker->setVisible(true);
 				m_pPriceHorizontalMarker->setVisible(true);
 				m_pVolumeMarker->setVisible(true);
 				if (nullptr != m_cursor && !m_macd->isHidden())
 				{
-					m_cursor->setXValue(nIndex);
+					m_cursor->setXValue(m_positions[nIndex]);
 					m_cursor->setVisible(true);
 					m_macd->replot();
 				}
@@ -833,7 +893,19 @@ void CUICurve::ApplyPalette()
 	m_pPriceHorizontalMarker->setLinePen(crosshairPen);
 	m_pVolumeMarker->setLinePen(crosshairPen);
 	m_pTradingCurve->setSymbolPen(foreground, 1.0);
+	grid.setAlpha(145);
 	m_pPriceGrid->setMajorPen(QPen(grid, 0.8, Qt::DashLine));
+	m_pPriceGrid->setMinorPen(QPen(grid, 0.6, Qt::DotLine));
+	m_pVolumeGrid->setMinorPen(QPen(grid, 0.6, Qt::DotLine));
+	if (m_macd)
+	{
+		for (QwtPlotItem* item : m_macd->itemList(QwtPlotItem::Rtti_PlotGrid))
+		{
+			QwtPlotGrid* indicatorGrid = static_cast<QwtPlotGrid*>(item);
+			indicatorGrid->setMajorPen(m_pPriceGrid->majorPen());
+			indicatorGrid->setMinorPen(m_pPriceGrid->minorPen());
+		}
+	}
 	m_pVolumeGrid->setMajorPen(QPen(grid, 0.8, Qt::DashLine));
 	QString strStyle = UIStyle::Load(":/styles/curve.qss").arg(palette.color(QPalette::Window).name(), foreground.name(), background.name());
 	if (styleSheet() != strStyle)
@@ -866,40 +938,286 @@ void CUICurve::ApplyPalette()
 		}
 		pPlot->replot();
 	}
-	AlignLeftAxes();
+	AlignAxes();
 }
 
-void CUICurve::AlignLeftAxes()
+void CUICurve::AlignAxes()
 {
-	QwtScaleDraw* pPriceScale = m_pPricePlot->axisScaleDraw(QwtAxis::YLeft);
-	QwtScaleDraw* pVolumeScale = m_pVolumePlot->axisScaleDraw(QwtAxis::YLeft);
-	m_pPricePlot->updateAxes();
-	m_pVolumePlot->updateAxes();
-	pPriceScale->setMinimumExtent(0.0);
-	pVolumeScale->setMinimumExtent(0.0);
-	double fExtent = (std::max)(pPriceScale->extent(m_pPricePlot->axisWidget(QwtAxis::YLeft)->font()), pVolumeScale->extent(m_pVolumePlot->axisWidget(QwtAxis::YLeft)->font()));
-	if (nullptr != m_macd && !m_macd->isHidden())
+	QList<QwtPlot*> plots{ m_pPricePlot, m_pVolumePlot };
+	if (m_macd && !m_macd->isHidden())
 	{
-		m_macd->updateAxes();
-		QwtScaleDraw* scale = m_macd->axisScaleDraw(QwtAxis::YLeft);
-		scale->setMinimumExtent(0);
-		fExtent = (std::max)(fExtent, scale->extent(m_macd->axisWidget(QwtAxis::YLeft)->font()));
-		scale->setMinimumExtent(fExtent);
-		m_macd->setAxisScaleDiv(QwtAxis::XBottom, m_pPricePlot->axisScaleDiv(QwtAxis::XBottom));
-		m_macd->replot();
+		plots.append(m_macd);
 	}
-	pPriceScale->setMinimumExtent(fExtent);
-	pVolumeScale->setMinimumExtent(fExtent);
-	m_pPricePlot->updateLayout();
-	if (m_detail)
+	for (QwtPlot* plot : plots)
 	{
-		int right = CurveMode::Intraday == m_mode ? m_pPricePlot->axisWidget(QwtAxis::YRight)->width() : 0;
-		m_pVolumePlot->setContentsMargins(0, 0, right, 0);
-		m_macd->setContentsMargins(0, 0, right, 0);
+		plot->updateAxes();
 	}
-	m_pVolumePlot->updateLayout();
-	m_pPricePlot->replot();
-	m_pVolumePlot->replot();
+	for (int axis : { QwtAxis::YLeft, QwtAxis::YRight })
+	{
+		double extent = 0;
+		for (QwtPlot* plot : plots)
+		{
+			QwtScaleDraw* draw = plot->axisScaleDraw(axis);
+			draw->setMinimumExtent(0);
+			extent = qMax(extent, draw->extent(plot->axisWidget(axis)->font()));
+		}
+		for (QwtPlot* plot : plots)
+		{
+			plot->axisScaleDraw(axis)->setMinimumExtent(extent);
+		}
+	}
+	for (QwtPlot* plot : plots)
+	{
+		plot->updateLayout();
+		plot->replot();
+	}
+}
+
+void CUICurve::ScheduleAxes()
+{
+	if (m_axes_pending)
+	{
+		return;
+	}
+	m_axes_pending = true;
+	QTimer::singleShot(0, this, [this]()
+	{
+		m_axes_pending = false;
+		UpdateAxes();
+	});
+}
+
+void CUICurve::resizeEvent(QResizeEvent* ev)
+{
+	QWidget::resizeEvent(ev);
+	ScheduleAxes();
+}
+
+int CUICurve::IndexAt(double x) const
+{
+	return NearestIndex(m_positions, x);
+}
+
+namespace
+{
+	void SetVertical(QwtPlot* plot, const QwtScaleDiv& scale, AxisUnit unit, bool hk, double reference = 0)
+	{
+		for (int axis : { QwtAxis::YLeft, QwtAxis::YRight })
+		{
+			static_cast<CValueScaleDraw*>(plot->axisScaleDraw(axis))->Configure(unit, hk, reference);
+			plot->setAxisScaleDiv(axis, scale);
+		}
+	}
+
+	QwtScaleDiv LinearScale(double low, double high, int count)
+	{
+		QList<double> ticks;
+		for (int i = 0; i <= count; ++i)
+		{
+			ticks.append(low + (high - low) * i / count);
+		}
+		return QwtScaleDiv(low, high, {}, {}, ticks);
+	}
+} // namespace
+
+void CUICurve::UpdateAxes()
+{
+	if (!m_hoverBars)
+	{
+		return;
+	}
+	QScopedValueRollback<bool> guard(m_bSynchronizingScale, true);
+	const auto& bars = *m_hoverBars;
+	const int size = static_cast<int>(bars.size());
+	const bool intraday = CurveMode::Intraday == m_mode;
+	const bool macd = m_macd && m_indicators[4];
+	if (m_macd)
+	{
+		m_macd->setVisible(macd);
+	}
+	if (QwtPlotPanner* panner = m_pPricePlot->canvas()->findChild<QwtPlotPanner*>())
+	{
+		panner->setEnabled(!intraday);
+	}
+	if (QwtPlotMagnifier* magnifier = m_pPricePlot->canvas()->findChild<QwtPlotMagnifier*>())
+	{
+		magnifier->setEnabled(!intraday);
+	}
+	const int width = qMax(1, m_pPricePlot->canvas()->width());
+	double left = -0.5, right = size - 0.5;
+	QMap<double, QString> labels;
+	QList<double> minor;
+	if (intraday)
+	{
+		const int duration = m_hong_kong ? 330 : 240;
+		left = 0;
+		right = duration;
+		if (1 == m_nIntradayDays)
+		{
+			labels = { { 0, "09:30" }, { 60, "10:30" }, { m_hong_kong ? 150.0 : 120.0, m_hong_kong ? "12:00" : "11:30" }, { m_hong_kong ? 240.0 : 180.0, "14:00" }, { right, m_hong_kong ? "16:00" : "15:00" } };
+			for (int i = 30; i < duration; i += 30)
+			{
+				if (!labels.contains(i))
+				{
+					minor.append(i);
+				}
+			}
+		}
+		else
+		{
+			int day = 0;
+			for (int i = 0; i < size; ++i)
+			{
+				if (0 == i || BarDate(bars[i]) != BarDate(bars[i - 1]))
+				{
+					if (0 < day)
+					{
+						minor.append(day * duration);
+					}
+					labels.insert((day + 0.5) * duration, BarDate(bars[i]).toString("MM-dd"));
+					++day;
+				}
+			}
+			right = qMax(1, day) * duration;
+		}
+	}
+	else
+	{
+		double span = qMax(5, width / 7);
+		const auto it = m_ranges.constFind(RangeKey());
+		if (m_ranges.constEnd() != it)
+		{
+			span = qMax(5.0, it->second - it->first);
+			right = it->second;
+		}
+		span = qMin(span, double(qMax(1, size)));
+		right = qBound(span - 0.5, right, qMax(0.5, size - 0.5));
+		left = right - span;
+		int step = qMax(1, qCeil(span * (IsMinuteMode() ? 120 : 86) / width));
+		int start = qMax(0, qCeil(left + step * 0.45));
+		for (int i = start; i < size && i < right - step * 0.4; i += step)
+		{
+			QDateTime date = BarDateTime(bars[i]);
+			QString format = "MM-dd";
+			if (IsMinuteMode())
+			{
+				format = "MM-dd HH:mm";
+			}
+			else if (CurveMode::Year == m_mode)
+			{
+				format = "yyyy";
+			}
+			else if (CurveMode::Day != m_mode && CurveMode::Week != m_mode)
+			{
+				format = "yyyy-MM";
+			}
+			else if (0 == i || i < step || date.date().year() != BarDate(bars[i - step]).year())
+			{
+				format = "yyyy-MM-dd";
+			}
+			labels.insert(i, date.toString(format));
+		}
+	}
+	QwtScaleDiv horizontal(left, right, minor, {}, labels.keys());
+	for (QwtPlot* plot : { m_pPricePlot, m_pVolumePlot, m_macd })
+	{
+		if (!plot)
+		{
+			continue;
+		}
+		for (QwtPlotItem* item : plot->itemList(QwtPlotItem::Rtti_PlotGrid))
+		{
+			if (CSessionGrid* grid = dynamic_cast<CSessionGrid*>(item))
+			{
+				grid->SetBreak(intraday && 1 == m_nIntradayDays ? (m_hong_kong ? 150 : 120) : 0);
+			}
+		}
+		plot->enableAxis(QwtAxis::YLeft, intraday);
+		plot->enableAxis(QwtAxis::YRight, true);
+		plot->enableAxis(QwtAxis::XBottom, plot == (macd ? m_macd : m_pVolumePlot));
+		static_cast<CTimeScaleDraw*>(plot->axisScaleDraw(QwtAxis::XBottom))->SetLabels(labels);
+		plot->setAxisScaleDiv(QwtAxis::XBottom, horizontal);
+	}
+	int first = intraday ? 0 : qMax(0, qCeil(left));
+	int end = intraday ? size : qMin(size, qFloor(right) + 1);
+	double high = 0, low = std::numeric_limits<double>::max(), volume = 0;
+	int hi = first, lo = first;
+	for (int i = first; i < end; ++i)
+	{
+		const CMarketBar& bar = bars[i];
+		double top = intraday ? bar.m_fClose : bar.m_fHigh;
+		double bottom = intraday ? bar.m_fClose : bar.m_fLow;
+		if (top > high)
+		{
+			hi = i;
+			high = top;
+		}
+		if (0 < bottom && bottom < low)
+		{
+			lo = i;
+			low = bottom;
+		}
+		volume = qMax(volume, double(bar.m_nVolume));
+	}
+	int height = qMax(1, m_pPricePlot->canvas()->height());
+	const double tick = m_hong_kong ? 0.001 : 0.01;
+	if (low > high)
+	{
+		low = 0;
+		high = 1;
+	}
+	if (intraday)
+	{
+		double ref = 0 < m_fReferencePrice ? m_fReferencePrice : (!bars.empty() && 0 < bars.front().m_fClose ? bars.front().m_fClose : 1);
+		if (0 < m_daily_low)
+		{
+			low = qMin(low, m_daily_low);
+		}
+		high = qMax(high, m_daily_high);
+		double deviation = qMax(high - ref, ref - low);
+		if (!bars.empty())
+		{
+			m_span = qMax(m_span, deviation);
+		}
+		int count = qBound(2, qRound(height / 56.0), 12);
+		double span = qMax(count * tick, m_span);
+		QwtScaleDiv scale = LinearScale(ref - span, ref + span, 2 * count);
+		SetVertical(m_pPricePlot, scale, AxisUnit::Price, m_hong_kong, ref);
+		static_cast<CValueScaleDraw*>(m_pPricePlot->axisScaleDraw(QwtAxis::YRight))->Configure(AxisUnit::Percent, m_hong_kong);
+		double percent = span * 100 / ref;
+		m_pPricePlot->setAxisScaleDiv(QwtAxis::YRight, LinearScale(-percent, percent, 2 * count));
+	}
+	else
+	{
+		double pad = qMax(tick * 4, (high - low) * 0.065);
+		SetVertical(m_pPricePlot, LinearScale(low - pad, high + pad, qBound(5, height / 70, 8)), AxisUnit::Price, m_hong_kong);
+	}
+	for (QwtPlotMarker* marker : { m_pHighMarker, m_pLowMarker })
+	{
+		bool show = !intraday && first < end && high > low;
+		marker->setVisible(show);
+		if (!show)
+		{
+			continue;
+		}
+		bool upper = marker == m_pHighMarker;
+		int index = upper ? hi : lo;
+		double value = upper ? high : low;
+		bool flip = index > (left + right) / 2;
+		marker->setValue(index, value);
+		QwtText label(QString(flip ? "%1 →" : "← %1").arg(value, 0, 'f', m_hong_kong ? 3 : 2));
+		label.setColor(qApp->palette().color(QPalette::Text));
+		marker->setLabel(label);
+		marker->setLabelAlignment((flip ? Qt::AlignLeft : Qt::AlignRight) | (upper ? Qt::AlignTop : Qt::AlignBottom));
+	}
+	int divisions = qBound(2, m_pVolumePlot->canvas()->height() / 30, 5);
+	double spacing = NiceStep(qMax(1.0, volume) / divisions);
+	SetVertical(m_pVolumePlot, LinearScale(0, spacing * qMax(1, qCeil(volume / spacing)), qMax(1, qCeil(volume / spacing))), AxisUnit::Volume, m_hong_kong);
+	if (macd)
+	{
+		RefreshMacd(bars, first, end);
+	}
+	AlignAxes();
 }
 
 int CUICurve::RangeKey() const
@@ -931,17 +1249,44 @@ void CUICurve::Refresh()
 	double fWeightedValue = 0.0;
 	double fTotalVolume = 0.0;
 	QDate previousDate;
-	std::int64_t nPreviousTime = 0;
+	m_positions.clear();
+	int offset = 0;
+	if (bIntraday && !bars->empty() && m_session != BarDate(bars->front()).toJulianDay())
+	{
+		m_session = BarDate(bars->front()).toJulianDay();
+		m_span = 0;
+	}
 	std::size_t nSize = bars->size();
 	for (std::size_t nIndex = 0; nSize > nIndex; ++nIndex)
 	{
 		const CMarketBar& bar = (*bars)[nIndex];
 		QDate date = BarDate(bar);
-		bool bGap = date != previousDate || ((0 != nPreviousTime) && (5 * 60 * 1000 < bar.m_nBeginTime - nPreviousTime));
+		double x = double(nIndex);
+		if (bIntraday)
+		{
+			const int duration = m_hong_kong ? 330 : 240;
+			if (0 != nIndex && date != previousDate)
+			{
+				offset += duration;
+			}
+			QTime time = BarDateTime(bar).time();
+			int minute = SessionMinute(time, m_hong_kong);
+			if (time == QTime(m_hong_kong ? 16 : 15, 0) || time == (m_hong_kong ? QTime(12, 0) : QTime(11, 30)))
+			{
+				++minute;
+			}
+			x = offset + minute;
+			if (0 != nIndex && x <= m_positions.back())
+			{
+				x = m_positions.back() + 0.25;
+			}
+		}
+		bool bGap = bIntraday && (m_positions.empty() || date != previousDate || x - m_positions.back() > 1.5);
+		m_positions.push_back(x);
 		if ((0 != nIndex) && bGap)
 		{
-			pricePoints.emplace_back(static_cast<double>(nIndex) - 0.5, InvalidValue);
-			averagePoints.emplace_back(static_cast<double>(nIndex) - 0.5, InvalidValue);
+			pricePoints.emplace_back(x - 0.5, InvalidValue);
+			averagePoints.emplace_back(x - 0.5, InvalidValue);
 		}
 		if (date != previousDate)
 		{
@@ -950,10 +1295,9 @@ void CUICurve::Refresh()
 		}
 		fWeightedValue += bIntraday && m_hong_kong && 0 < bar.m_nTurnover ? static_cast<double>(bar.m_nTurnover) / 100.0 : bar.m_fClose * static_cast<double>(bar.m_nVolume);
 		fTotalVolume += static_cast<double>(bar.m_nVolume);
-		pricePoints.emplace_back(static_cast<double>(nIndex), bar.m_fClose);
-		averagePoints.emplace_back(static_cast<double>(nIndex), 0.0 < fTotalVolume ? fWeightedValue / fTotalVolume : bar.m_fClose);
+		pricePoints.emplace_back(x, bar.m_fClose);
+		averagePoints.emplace_back(x, 0.0 < fTotalVolume ? fWeightedValue / fTotalVolume : bar.m_fClose);
 		previousDate = date;
-		nPreviousTime = bar.m_nBeginTime;
 	}
 	m_pIntradayCurve->setSamples(pricePoints);
 	m_pAverageCurve->setSamples(averagePoints);
@@ -964,7 +1308,7 @@ void CUICurve::Refresh()
 		m_legend.clear();
 		if (!bars->empty())
 		{
-			m_legend = QString("收盘 %1    成交量 %2").arg(bars->back().m_fClose, 0, 'f', m_hong_kong ? 3 : 2).arg(bars->back().m_nVolume);
+			m_legend = QString("收盘 %1    成交量 %2").arg(bars->back().m_fClose, 0, 'f', m_hong_kong ? 3 : 2).arg(VolumeText(bars->back().m_nVolume, m_hong_kong));
 			if (bIntraday && !averagePoints.empty())
 			{
 				m_legend = QString("分时 %1    均价 %2").arg(bars->back().m_fClose, 0, 'f', m_hong_kong ? 3 : 2).arg(averagePoints.back().y(), 0, 'f', m_hong_kong ? 3 : 2);
@@ -980,186 +1324,25 @@ void CUICurve::Refresh()
 						{
 							total += (*bars)[bars->size() - j].m_fClose;
 						}
-						m_legend += QString("    MA%1 %2").arg(period).arg(total / period, 0, 'f', 2);
+						m_legend += QString("    MA%1 %2").arg(period).arg(total / period, 0, 'f', m_hong_kong ? 3 : 2);
 					}
 				}
 			}
 		}
-		RefreshMacd(*bars);
 	}
 	m_pMovingAverage5->setSamples(MovingAveragePoints(fullBars, bars, 5));
 	m_pMovingAverage10->setSamples(MovingAveragePoints(fullBars, bars, 10));
 	m_pMovingAverage20->setSamples(MovingAveragePoints(fullBars, bars, 20));
 	m_pMovingAverage60->setSamples(MovingAveragePoints(fullBars, bars, 60));
-	static_cast<CColoredHistogram*>(m_pVolumeCurve)->SetBars(bars, bIntraday, m_fReferencePrice);
-	m_pVolumeCurve->setSamples(new CBarVolumeSeriesData(bars));
-	static_cast<CTimeScaleDraw*>(m_pPricePlot->axisScaleDraw(QwtAxis::XBottom))->SetBars(bars, m_mode, m_nIntradayDays);
-	static_cast<CTimeScaleDraw*>(m_pVolumePlot->axisScaleDraw(QwtAxis::XBottom))->SetBars(bars, m_mode, m_nIntradayDays);
-	std::vector<std::pair<int, QString>> intradayLabels;
-	if (bIntraday && (1 == m_nIntradayDays) && !bars->empty())
+	static_cast<CColoredHistogram*>(m_pVolumeCurve)->SetBars(bars, bIntraday, m_fReferencePrice, m_positions);
+	QVector<QwtIntervalSample> samples;
+	for (size_t i = 0; i < nSize; ++i)
 	{
-		QTime times[] = { QTime(9, 30), QTime(10, 30), QTime(13, 0), QTime(14, 0), QTime(15, 0) };
-		QString labels[] = { "09:30", "10:30", "11:30", "14:00", "15:00" };
-		if (m_hong_kong)
-		{
-			times[2] = QTime(12, 0);
-			times[3] = QTime(14, 30);
-			times[4] = QTime(16, 0);
-			labels[2] = "12:00";
-			labels[3] = "14:30";
-			labels[4] = "16:00";
-		}
-		for (int nTarget = 0; 5 > nTarget; ++nTarget)
-		{
-			int nBestIndex = -1;
-			int nBestDistance = 6 * 60;
-			std::size_t nBarCount = bars->size();
-			for (std::size_t nIndex = 0; nBarCount > nIndex; ++nIndex)
-			{
-				int nDistance = std::abs(times[nTarget].secsTo(BarDateTime((*bars)[nIndex]).time()));
-				if (nDistance < nBestDistance)
-				{
-					nBestDistance = nDistance;
-					nBestIndex = static_cast<int>(nIndex);
-				}
-			}
-			if ((0 <= nBestIndex) && (intradayLabels.empty() || (intradayLabels.back().first != nBestIndex)))
-			{
-				intradayLabels.emplace_back(nBestIndex, labels[nTarget]);
-			}
-		}
+		samples.append(QwtIntervalSample((*bars)[i].m_nVolume, m_positions[i] - 0.38, m_positions[i] + 0.38));
 	}
-	static_cast<CTimeScaleDraw*>(m_pPricePlot->axisScaleDraw(QwtAxis::XBottom))->SetFixedLabels(intradayLabels);
-	static_cast<CTimeScaleDraw*>(m_pVolumePlot->axisScaleDraw(QwtAxis::XBottom))->SetFixedLabels(intradayLabels);
-	static_cast<CPriceScaleDraw*>(m_pPricePlot->axisScaleDraw(QwtAxis::YLeft))->SetReferencePrice(m_fReferencePrice, bIntraday);
-	static_cast<CCurvePicker*>(m_pPicker)->SetBars(bars, m_mode);
-	m_pHighMarker->setVisible(false);
-	m_pLowMarker->setVisible(false);
-	m_pPricePlot->enableAxis(QwtAxis::YLeft, true);
-	m_pPricePlot->enableAxis(QwtAxis::YRight, bIntraday);
-	m_pVolumePlot->enableAxis(QwtAxis::YLeft, true);
-	m_pVolumePlot->enableAxis(QwtAxis::YRight, false);
-	if (bars->empty())
-	{
-		m_pPricePlot->setAxisAutoScale(QwtAxis::YLeft);
-		m_pVolumePlot->setAxisAutoScale(QwtAxis::YLeft);
-	}
-	else
-	{
-		m_pPricePlot->setAxisAutoScale(QwtAxis::YLeft, false);
-		m_pVolumePlot->setAxisAutoScale(QwtAxis::YLeft, false);
-		double fMaximumX = static_cast<double>(bars->size()) - 0.5;
-		double fMinimumX = -0.5;
-		std::size_t nVisibleStart = 0;
-		if (!bIntraday && (60 < bars->size()))
-		{
-			nVisibleStart = bars->size() - 60;
-			fMinimumX = static_cast<double>(nVisibleStart) - 0.5;
-		}
-		const auto mIter = m_ranges.constFind(RangeKey());
-		if (m_ranges.constEnd() != mIter && mIter->first < fMaximumX && mIter->second > 0)
-		{
-			fMinimumX = mIter->first;
-			fMaximumX = mIter->second;
-			nVisibleStart = static_cast<size_t>((std::max)(0.0, fMinimumX));
-		}
-		m_pPricePlot->setAxisScale(QwtAxis::XBottom, fMinimumX, fMaximumX);
-		m_pVolumePlot->setAxisScale(QwtAxis::XBottom, fMinimumX, fMaximumX);
-		if (1U < intradayLabels.size())
-		{
-			QList<double> majorTicks;
-			for (const auto& value : intradayLabels)
-			{
-				majorTicks.append(static_cast<double>(value.first));
-			}
-			QwtScaleDiv scale(fMinimumX, fMaximumX, QList<double>{}, QList<double>{}, majorTicks);
-			m_pPricePlot->setAxisScaleDiv(QwtAxis::XBottom, scale);
-			m_pVolumePlot->setAxisScaleDiv(QwtAxis::XBottom, scale);
-		}
-		std::int64_t nMaximumVolume = 0;
-		std::size_t nSize = bars->size();
-		for (std::size_t nIndex = nVisibleStart; nSize > nIndex; ++nIndex)
-		{
-			nMaximumVolume = (std::max)(nMaximumVolume, (*bars)[nIndex].m_nVolume);
-		}
-		double fVolumeStep = NiceStep(static_cast<double>(nMaximumVolume) / 4.0);
-		double fMaximumVolume = (std::max)(fVolumeStep, std::ceil(static_cast<double>(nMaximumVolume) / fVolumeStep) * fVolumeStep);
-		m_pVolumePlot->setAxisScale(QwtAxis::YLeft, 0.0, fMaximumVolume, fVolumeStep);
-		if (bIntraday)
-		{
-			double fReference = 0.0 < m_fReferencePrice ? m_fReferencePrice : bars->front().m_fClose;
-			static_cast<CPriceScaleDraw*>(m_pPricePlot->axisScaleDraw(QwtAxis::YLeft))->SetReferencePrice(fReference, true);
-			double fDifference = 0.01;
-			for (const CMarketBar& bar : *bars)
-			{
-				fDifference = (std::max)(fDifference, std::abs(bar.m_fClose - fReference));
-			}
-			fDifference *= 1.08;
-			m_pPricePlot->setAxisScale(QwtAxis::YLeft, fReference - fDifference, fReference + fDifference);
-			double fPercent = 0.0 < fReference ? 100.0 * fDifference / fReference : 0.0;
-			m_pPricePlot->setAxisScale(QwtAxis::YRight, -fPercent, fPercent);
-			if (m_detail)
-			{
-				const auto limits = std::minmax_element(bars->begin(), bars->end(), [](const CMarketBar& left, const CMarketBar& right)
-				{
-					return left.m_fClose < right.m_fClose;
-				});
-				for (QwtPlotMarker* marker : { m_pHighMarker, m_pLowMarker })
-				{
-					bool high = marker == m_pHighMarker;
-					const auto vIter = high ? limits.second : limits.first;
-					marker->setValue(static_cast<double>(vIter - bars->begin()), vIter->m_fClose);
-					QwtText label(QString::number(vIter->m_fClose, 'f', m_hong_kong ? 3 : 2));
-					label.setColor(qApp->palette().color(QPalette::Text));
-					marker->setLabel(label);
-					marker->setLabelAlignment((vIter - bars->begin() > static_cast<ptrdiff_t>(bars->size() / 2) ? Qt::AlignLeft : Qt::AlignRight) | (high ? Qt::AlignTop : Qt::AlignBottom));
-					marker->setVisible(true);
-				}
-			}
-		}
-		else
-		{
-			double fMinimumPrice = (std::numeric_limits<double>::max)();
-			double fMaximumPrice = (std::numeric_limits<double>::lowest)();
-			std::size_t nLowIndex = nVisibleStart;
-			std::size_t nHighIndex = nVisibleStart;
-			for (std::size_t nIndex = nVisibleStart; nSize > nIndex; ++nIndex)
-			{
-				const CMarketBar& bar = (*bars)[nIndex];
-				if (0.0 < bar.m_fLow)
-				{
-					if (bar.m_fLow < fMinimumPrice)
-					{
-						fMinimumPrice = bar.m_fLow;
-						nLowIndex = nIndex;
-					}
-					if (bar.m_fHigh > fMaximumPrice)
-					{
-						fMaximumPrice = bar.m_fHigh;
-						nHighIndex = nIndex;
-					}
-				}
-			}
-			if (fMinimumPrice <= fMaximumPrice)
-			{
-				double fPadding = (std::max)(0.01, (fMaximumPrice - fMinimumPrice) * 0.13);
-				m_pPricePlot->setAxisScale(QwtAxis::YLeft, fMinimumPrice - fPadding, fMaximumPrice + fPadding);
-				QwtText highLabel(QString("← %1").arg(fMaximumPrice, 0, 'f', 2));
-				QwtText lowLabel(QString("← %1").arg(fMinimumPrice, 0, 'f', 2));
-				highLabel.setColor(qApp->palette().color(QPalette::Text));
-				lowLabel.setColor(qApp->palette().color(QPalette::Text));
-				m_pHighMarker->setValue(static_cast<double>(nHighIndex), fMaximumPrice);
-				m_pHighMarker->setLabel(highLabel);
-				m_pHighMarker->setLabelAlignment(Qt::AlignRight | Qt::AlignTop);
-				m_pHighMarker->setVisible(true);
-				m_pLowMarker->setValue(static_cast<double>(nLowIndex), fMinimumPrice);
-				m_pLowMarker->setLabel(lowLabel);
-				m_pLowMarker->setLabelAlignment(Qt::AlignRight | Qt::AlignBottom);
-				m_pLowMarker->setVisible(true);
-			}
-		}
-	}
-	AlignLeftAxes();
+	m_pVolumeCurve->setSamples(samples);
+	static_cast<CCurvePicker*>(m_pPicker)->SetBars(bars, m_mode, m_positions, m_hong_kong);
+	UpdateAxes();
 }
 
 std::shared_ptr<const std::vector<CMarketBar>> CUICurve::ModeBars() const
@@ -1290,9 +1473,16 @@ void CUICurve::SetDetail()
 	m_reference->setLineStyle(QwtPlotMarker::HLine);
 	m_reference->setLinePen(QPen(QColor("#818790"), 1, Qt::DashLine));
 	m_reference->attach(m_pPricePlot);
-	m_pVolumePlot->setMaximumHeight(240);
-	m_ui->plotLayout->setSpacing(6);
+	m_pVolumePlot->setMaximumHeight(QWIDGETSIZE_MAX);
 	m_macd = new QwtPlot(this);
+	SetupAxes(m_macd);
+	m_macd->setObjectName("macdPlot");
+	m_macd->titleLabel()->setFont(font());
+	QwtPlotGrid* grid = new CSessionGrid();
+	grid->enableXMin(true);
+	grid->setMajorPen(m_pPriceGrid->majorPen());
+	grid->setMinorPen(m_pPriceGrid->minorPen());
+	grid->attach(m_macd);
 	m_ui->plotLayout->addWidget(m_macd, 1);
 	m_macd->setMinimumHeight(85);
 	m_macd->enableAxis(QwtAxis::XBottom, false);
@@ -1307,7 +1497,7 @@ void CUICurve::SetDetail()
 	QStringList colors = { "#ffbf49", "#bd94ff", "#ff515b", "#18d39a" };
 	for (int i = 0; i < 4; ++i)
 	{
-		QwtPlotCurve* curve = new QwtPlotCurve();
+		QwtPlotCurve* curve = new CSessionCurve();
 		curve->setPen(QPen(QColor(colors[i]), i < 2 ? 1.4 : 3.0));
 		if (i >= 2)
 		{
@@ -1345,31 +1535,51 @@ void CUICurve::SetIndicator(int index, bool enabled)
 	}
 }
 
-void CUICurve::RefreshMacd(const std::vector<CMarketBar>& bars)
+void CUICurve::RefreshMacd(const std::vector<CMarketBar>& bars, int first, int end)
 {
-	bool visible = m_indicators[4];
-	m_macd->setVisible(visible);
-	if (!visible)
-	{
-		return;
-	}
+	double low = 0, high = 0;
 	std::vector<CMacd> values = CMarketIndicator::Macd(bars);
 	QVector<QPointF> lines[4];
 	int index = 0;
-	for (const auto& v : values)
+	for (const CMacd& v : values)
 	{
-		lines[0].emplaceBack(index, v.m_difference);
-		lines[1].emplaceBack(index, v.m_signal);
-		lines[v.m_histogram >= 0 ? 2 : 3].emplaceBack(index, v.m_histogram);
+		if (index >= first && index < end)
+		{
+			low = (std::min)({ low, v.m_difference, v.m_signal, v.m_histogram });
+			high = (std::max)({ high, v.m_difference, v.m_signal, v.m_histogram });
+		}
+		if (CurveMode::Intraday == m_mode && 0 < index && (BarDate(bars[index]) != BarDate(bars[index - 1]) || 1.5 < m_positions[index] - m_positions[index - 1]))
+		{
+			lines[0].emplaceBack(m_positions[index], InvalidValue);
+			lines[1].emplaceBack(m_positions[index], InvalidValue);
+		}
+		lines[0].emplaceBack(m_positions[index], v.m_difference);
+		lines[1].emplaceBack(m_positions[index], v.m_signal);
+		lines[v.m_histogram >= 0 ? 2 : 3].emplaceBack(m_positions[index], v.m_histogram);
 		++index;
 	}
 	for (int i = 0; i < 4; ++i)
 	{
 		m_series[i]->setSamples(lines[i]);
 	}
-	if (!values.empty())
+	double step = qMax(0.001, NiceStep(qMax(0.001, high - low) / 4));
+	int below = qCeil(-low / step), above = qCeil(high / step);
+	if (0 == below + above)
 	{
-		const CMacd& last = values.back();
+		++above;
+	}
+	SetVertical(m_macd, LinearScale(-below * step, above * step, below + above), AxisUnit::Indicator, m_hong_kong);
+	if (CurveMode::Intraday == m_mode)
+	{
+		static_cast<CValueScaleDraw*>(m_macd->axisScaleDraw(QwtAxis::YRight))->Configure(AxisUnit::Blank, m_hong_kong);
+	}
+	if (first >= end)
+	{
+		m_macd->setTitle(QString());
+	}
+	if (first < end)
+	{
+		const CMacd& last = values[end - 1];
 		QwtText text(QString("MACD (12,26,9)     DIF %1    DEA %2    MACD %3").arg(last.m_difference, 0, 'f', 3).arg(last.m_signal, 0, 'f', 3).arg(last.m_histogram, 0, 'f', 3));
 		text.setFont(font());
 		m_macd->setTitle(text);

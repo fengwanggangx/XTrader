@@ -49,7 +49,7 @@ public:
 	void SetIntradayDays(int nDays);
 	int AvailableTradingDays() const;
 	void SetHongKong(bool enabled);
-	void SetReferencePrice(double fPrice);
+	void SetReferencePrice(double fPrice, double high = 0, double low = 0);
 	void SetBars(const std::vector<CMarketBar>& bars);
 	void Clear();
 	void SetDetail();
@@ -64,7 +64,8 @@ protected:
 
 private:
 	void ApplyPalette();
-	void RefreshMacd(const std::vector<CMarketBar>& bars);
+	void RefreshMacd(const std::vector<CMarketBar>& bars, int first, int end);
+	int IndexAt(double x) const;
 	bool m_detail{ false };
 	bool m_refreshing{ false };
 	QHash<int, QPair<double, double>> m_ranges;
@@ -79,7 +80,17 @@ private:
 
 	void SchedulePaletteUpdate();
 	void InitializePlots();
-	void AlignLeftAxes();
+	void AlignAxes();
+	void UpdateAxes();
+	void ScheduleAxes();
+	void resizeEvent(QResizeEvent* ev) override;
+
+	bool m_axes_pending{ false };
+	double m_daily_high{ 0 };
+	double m_daily_low{ 0 };
+	double m_span{ 0 };
+	qint64 m_session{ 0 };
+	std::vector<double> m_positions;
 	void Refresh();
 	void HideCrosshair();
 	std::shared_ptr<const std::vector<CMarketBar>> ModeBars() const;

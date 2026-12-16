@@ -101,5 +101,5 @@ void CSecurityController::Flush()
 	m_services.m_hq.FindQuote(m_security, quote);
 	m_services.m_hq.FindDepth(m_security, depth);
 	m_panel.Update(quote, depth, online);
-	m_curve.SetReferencePrice(quote.m_fPreClose);
+	m_curve.SetReferencePrice(quote.m_fPreClose, quote.m_high, quote.m_low);
 }

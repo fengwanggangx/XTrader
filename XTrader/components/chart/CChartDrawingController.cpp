@@ -17,14 +17,14 @@ namespace
 		return static_cast<int>(vIter - bars.begin());
 	}
 
-	QVector<QPointF> Points(const QVariantList& item, const std::vector<CMarketBar>& bars)
+	QVector<QPointF> Points(const QVariantList& item, const std::vector<CMarketBar>& bars, const std::vector<double>& positions, double right)
 	{
 		int type = item[0].toInt();
-		QPointF first(Index(bars, item[1].toLongLong()), item[2].toDouble());
-		QPointF last(Index(bars, item[3].toLongLong()), item[4].toDouble());
+		QPointF first(positions[qMin(int(bars.size()) - 1, Index(bars, item[1].toLongLong()))], item[2].toDouble());
+		QPointF last(positions[qMin(int(bars.size()) - 1, Index(bars, item[3].toLongLong()))], item[4].toDouble());
 		if (2 == type)
 		{
-			return { { -1, first.y() }, { static_cast<double>(bars.size()), first.y() } };
+			return { { -1, first.y() }, { qMax(right, double(bars.size())), first.y() } };
 		}
 		if (3 == type)
 		{
@@ -132,7 +132,7 @@ void CChartDrawingController::Refresh()
 		{
 			continue;
 		}
-		line->setSamples(Points(item, *bars));
+		line->setSamples(Points(item, *bars, m_curve.m_positions, plot->axisScaleDiv(QwtAxis::XBottom).upperBound()));
 		line->setPen(QPen(i == m_selected ? QColor("#ffbf49") : QColor("#529aff"), 2));
 		line->setVisible(true);
 	}
@@ -159,7 +159,12 @@ bool CChartDrawingController::eventFilter(QObject*, QEvent* ev)
 	QwtPlot* plot = m_curve.m_pPricePlot;
 	QPointF pos = mouse->position();
 	int end = static_cast<int>(bars.size()) - 1;
-	int x = (std::clamp)(qRound(plot->invTransform(QwtAxis::XBottom, pos.x())), 0, end);
+	double position = plot->invTransform(QwtAxis::XBottom, pos.x());
+	int x = m_curve.IndexAt(position);
+	if (!m_dragging && CurveMode::Intraday == m_curve.GetMode() && 0.51 < qAbs(position - m_curve.m_positions[x]))
+	{
+		return false;
+	}
 	double y = plot->invTransform(QwtAxis::YLeft, pos.y());
 	qint64 time = bars[x].m_nBeginTime;
 	if (QEvent::MouseButtonPress == type)
@@ -182,7 +187,7 @@ bool CChartDrawingController::eventFilter(QObject*, QEvent* ev)
 					continue;
 				}
 				QPainterPath path;
-				for (const QPointF& point : Points(item, bars))
+				for (const QPointF& point : Points(item, bars, m_curve.m_positions, plot->axisScaleDiv(QwtAxis::XBottom).upperBound()))
 				{
 					QPointF pixel(plot->transform(QwtAxis::XBottom, point.x()), plot->transform(QwtAxis::YLeft, point.y()));
 					if (0 == path.elementCount())

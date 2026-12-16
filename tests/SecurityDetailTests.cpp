@@ -52,6 +52,59 @@ namespace
 		Check(2 == values.size() && 0 == values.front().m_histogram && std::abs(values.back().m_histogram - 0.127635327635) < 1e-9, "MACD");
 	}
 
+	void TestAxes()
+	{
+		CUICurve curve;
+		curve.SetDetail();
+		curve.resize(1240, 800);
+		curve.show();
+		curve.SetMode(CurveMode::Intraday);
+		curve.SetReferencePrice(24.86, 25.29, 24.37);
+		curve.SetBars({ Bar(1, 5, 9, 30, 25.08), Bar(1, 5, 11, 30, 24.74) });
+		QApplication::processEvents();
+		QwtPlot* price = curve.findChild<QwtPlot*>("pricePlot");
+		QwtPlot* volume = curve.findChild<QwtPlot*>("volumePlot");
+		QwtPlot* macd = curve.findChild<QwtPlot*>("macdPlot");
+		Check(price && volume && macd, "chart panels");
+		const QwtScaleDiv& time = price->axisScaleDiv(QwtAxis::XBottom);
+		Check(time.ticks(QwtScaleDiv::MajorTick) == QList<double>{ 0, 60, 120, 180, 240 }, "full session");
+		const QwtScaleDiv& scale = price->axisScaleDiv(QwtAxis::YLeft);
+		Check(qAbs(scale.lowerBound() - 24.37) < 1e-6 && qAbs(scale.upperBound() - 25.35) < 1e-6, "quote bounds");
+		const auto prices = scale.ticks(QwtScaleDiv::MajorTick);
+		const auto percents = price->axisScaleDiv(QwtAxis::YRight).ticks(QwtScaleDiv::MajorTick);
+		Check(prices.size() == percents.size() && 0 < prices.size(), "paired scales");
+		for (int i = 0; i < prices.size(); ++i)
+		{
+			Check(qAbs((prices[i] / 24.86 - 1) * 100 - percents[i]) < 1e-6, "percent");
+		}
+		for (QwtPlot* plot : { volume, macd })
+		{
+			Check(plot->axisScaleDiv(QwtAxis::XBottom) == time, "time alignment");
+			Check(plot->canvas()->geometry().left() == price->canvas()->geometry().left() && plot->canvas()->width() == price->canvas()->width(), "pixel alignment");
+		}
+		Check(!price->isAxisVisible(QwtAxis::XBottom) && !volume->isAxisVisible(QwtAxis::XBottom) && macd->isAxisVisible(QwtAxis::XBottom), "bottom labels");
+		curve.SetIndicator(4, false);
+		Check(volume->isAxisVisible(QwtAxis::XBottom) && macd->isHidden(), "volume labels");
+		curve.SetHongKong(true);
+		curve.SetIntradayDays(5);
+		curve.SetBars({ Bar(1, 5, 12, 0, 24), Bar(1, 6, 16, 0, 25) });
+		Check(660 == price->axisScaleDiv(QwtAxis::XBottom).upperBound(), "HK sessions");
+		curve.SetHongKong(false);
+		curve.SetMode(CurveMode::Day);
+		std::vector<CMarketBar> bars;
+		for (int i = 1; i <= 20; ++i)
+		{
+			bars.push_back(Bar(1, i, 10, 0, 10 == i ? 100 : 10));
+		}
+		curve.SetBars(bars);
+		price->setAxisScale(QwtAxis::XBottom, 0, 6);
+		price->replot();
+		QApplication::processEvents();
+		Check(price->isAxisVisible(QwtAxis::YRight) && !price->isAxisVisible(QwtAxis::YLeft), "candle side");
+		Check(12 > price->axisScaleDiv(QwtAxis::YRight).upperBound(), "visible prices");
+		Check(volume->axisScaleDiv(QwtAxis::XBottom) == price->axisScaleDiv(QwtAxis::XBottom), "zoom alignment");
+	}
+
 	void TestPeriods(CUICurve& curve)
 	{
 		QwtPlot* plot = curve.findChild<QwtPlot*>("pricePlot");
@@ -161,6 +214,7 @@ namespace
 		ticks->Clear();
 		Check(labels.front()->isVisible() && "逐笔成交暂未接入" == labels.front()->text(), "restore trade placeholder");
 		page->SetChartMode(CurveMode::Day);
+		TestAxes();
 		TestPeriods(panel->Curve());
 		if (qEnvironmentVariableIsSet("SECURITY_TEST_CAPTURE"))
 		{

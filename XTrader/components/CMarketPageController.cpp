@@ -653,7 +653,7 @@ void CMarketPageController::RefreshSelection()
 	{
 		fReferencePrice = fPrice / (1.0 + fPercent / 100.0);
 	}
-	m_intraday->SetReferencePrice(fReferencePrice);
+	m_intraday->SetReferencePrice(fReferencePrice, quote.m_high, quote.m_low);
 	m_price->setText(0.0 < fPrice ? QString("%1    %2%3%").arg(fPrice, 0, 'f', 2).arg(0 <= fPercent ? "+" : "").arg(fPercent, 0, 'f', 2) : "--");
 	m_price->setProperty("rising", 0 <= fPercent);
 	m_price->style()->unpolish(m_price);
