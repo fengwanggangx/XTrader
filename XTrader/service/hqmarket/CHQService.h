@@ -136,6 +136,7 @@ private:
 	};
 	std::unordered_map<_TyRequestId, CHistoryRequest> m_historyRequests;
 
+	std::unordered_map<std::string, size_t> m_depth_users;
 	std::mutex m_mtx_subscriptions;
 	std::unordered_map<std::string, request::_TyParams> m_subscriptions; // 当前有效订阅
 	std::unordered_set<std::string> m_confirmedSubscriptions;

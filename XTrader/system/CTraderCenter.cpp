@@ -153,3 +153,13 @@ bool CTraderCenter::OnRequestReply(const CRequest& req)
 		return false;
 	}
 }
+
+std::string CTraderCenter::UserName() const
+{
+	if (nullptr == m_pSession)
+	{
+		return {};
+	}
+	std::optional<CLoginInfo> info = m_pSession->GetLoginInfo();
+	return info.has_value() ? info->m_strUser : std::string();
+}

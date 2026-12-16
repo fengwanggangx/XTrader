@@ -19,6 +19,10 @@ class CMarketPageController;
 class CViewConstituents final : public QWidget
 {
 public:
+	CMarketPageController* Controller() const
+	{
+		return m_controller.get();
+	}
 	void RefreshQuoteStatus();
 	void Initialize(CTraderServices& services);
 	void SetStatus(const QString& sector, const QString& status);

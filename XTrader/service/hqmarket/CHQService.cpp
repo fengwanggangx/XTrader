@@ -211,6 +211,13 @@ void CHQService::Initialize()
 				m_subscriptionRequests.clear();
 			}
 			ExpireHistoryRequests(true);
+			{
+				std::unique_lock lock(m_mtx_depths);
+				for (auto& v : m_depths)
+				{
+					v.second.m_bStale = true;
+				}
+			}
 			std::vector<CQuote> quotes;
 			{
 				std::unique_lock lock(m_mtx_quotes);
@@ -335,6 +342,12 @@ void CHQService::RegisterSecurity(const CSecurity& info, const CQuote* pInitialQ
 		{
 			std::unique_lock quoteLock(m_mtx_quotes);
 			const auto mIter = m_quotes.find(strKey);
+			if (m_quotes.end() != mIter && (pInitialQuote->m_unlimited || pInitialQuote->m_limit_up > 0 || pInitialQuote->m_limit_down > 0))
+			{
+				mIter->second.m_limit_up = pInitialQuote->m_limit_up;
+				mIter->second.m_limit_down = pInitialQuote->m_limit_down;
+				mIter->second.m_unlimited = pInitialQuote->m_unlimited;
+			}
 			if (m_quotes.end() == mIter || (0 == mIter->second.m_nSequence &&
 											   (0.0 < pInitialQuote->m_fLastPrice || 0.0 >= mIter->second.m_fLastPrice)))
 			{
@@ -524,6 +537,10 @@ bool CHQService::Subscribe(const std::string& strKey, const request::_TyParams& 
 		return false;
 	}
 	std::lock_guard<std::mutex> lock(m_mtx_subscriptions);
+	if (strKey.starts_with("depth:") && 1 < ++m_depth_users[strKey])
+	{
+		return true;
+	}
 	const auto mIter = m_subscriptions.find(strKey);
 	if (m_subscriptions.end() != mIter && param == mIter->second && m_confirmedSubscriptions.contains(strKey))
 	{
@@ -540,6 +557,19 @@ bool CHQService::Subscribe(const std::string& strKey, const request::_TyParams& 
 bool CHQService::Unsubscribe(const std::string& strKey, const request::_TyParams& param)
 {
 	std::lock_guard<std::mutex> lock(m_mtx_subscriptions);
+	if (strKey.starts_with("depth:"))
+	{
+		const auto mIter = m_depth_users.find(strKey);
+		if (m_depth_users.end() == mIter)
+		{
+			return false;
+		}
+		if (0 < --mIter->second)
+		{
+			return true;
+		}
+		m_depth_users.erase(mIter);
+	}
 	if (0 == m_subscriptions.erase(strKey) && !m_cancelingSubscriptions.contains(strKey))
 	{
 		return false;
@@ -917,6 +947,34 @@ bool CHQService::OnSectorListReply(const CRequest& req)
 	return true;
 }
 
+namespace
+{
+	CQuote InitialQuote(const CSecurity& security, const _TySecurityInfo& v)
+	{
+		CQuote initialQuote{ security };
+		initialQuote.m_fPreClose = static_cast<double>(v.reference_pre_close()) / 10000.0;
+		initialQuote.m_bStale = true;
+		initialQuote.m_limit_up = v.limit_up() / 10000.0;
+		initialQuote.m_limit_down = v.limit_down() / 10000.0;
+		initialQuote.m_unlimited = v.no_price_limit();
+		if (v.has_quote())
+		{
+			const _TyQuoteData& quote = v.quote();
+			double fScale = std::pow(10.0, quote.price_scale());
+			initialQuote.m_fLastPrice = static_cast<double>(quote.last_price()) / fScale;
+			initialQuote.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
+			initialQuote.m_nVolume = quote.volume();
+			initialQuote.m_turnover = quote.turnover();
+			initialQuote.m_open = quote.open_price() / fScale;
+			initialQuote.m_high = quote.high_price() / fScale;
+			initialQuote.m_low = quote.low_price() / fScale;
+			initialQuote.m_exchange_time = quote.exchange_time_ms();
+			initialQuote.m_bStale = quote.stale();
+		}
+		return initialQuote;
+	}
+} // namespace
+
 bool CHQService::OnSectorConstituentsReply(const CRequest& req)
 {
 	std::uint64_t requestId = req.GetId();
@@ -952,19 +1010,7 @@ bool CHQService::OnSectorConstituentsReply(const CRequest& req)
 				continue;
 			}
 			ev.m_securities.emplace_back(security);
-			CQuote initialQuote{ security };
-			initialQuote.m_fPreClose = static_cast<double>(v.reference_pre_close()) / 10000.0;
-			initialQuote.m_bStale = true;
-			if (v.has_quote())
-			{
-				const _TyQuoteData& quote = v.quote();
-				double fScale = std::pow(10.0, quote.price_scale());
-				initialQuote.m_fLastPrice = static_cast<double>(quote.last_price()) / fScale;
-				initialQuote.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
-				initialQuote.m_nVolume = quote.volume();
-				initialQuote.m_turnover = quote.turnover();
-				initialQuote.m_bStale = quote.stale();
-			}
+			CQuote initialQuote = InitialQuote(security, v);
 			RegisterSecurity(security, 0.0 < initialQuote.m_fLastPrice || 0.0 < initialQuote.m_fPreClose ? &initialQuote : nullptr);
 		}
 	}
@@ -993,6 +1039,11 @@ bool CHQService::OnSecurityListReply(const CRequest& req)
 		CSecurity security(v.security().symbol(), v.name(), ToExchange(v.security().exchange()), ParseMarketState(v.status()));
 		security.m_pinyinFullAliases.assign(v.pinyin_full_aliases().begin(), v.pinyin_full_aliases().end());
 		security.m_pinyinShortAliases.assign(v.pinyin_short_aliases().begin(), v.pinyin_short_aliases().end());
+		if (Exchange::sse == security.m_hq || Exchange::szse == security.m_hq || Exchange::bse == security.m_hq || Exchange::hkex == security.m_hq)
+		{
+			CQuote initial = InitialQuote(security, v);
+			RegisterSecurity(security, &initial);
+		}
 		ev.m_securities.emplace_back(std::move(security));
 	}
 	{
@@ -1007,7 +1058,6 @@ bool CHQService::OnSecurityListReply(const CRequest& req)
 		{
 			continue;
 		}
-		RegisterSecurity(v);
 		if (MarketState::delisted != v.m_status)
 		{
 			subscriptions.emplace_back(v);
@@ -1130,11 +1180,19 @@ bool CHQService::OnQuoteReply(const CRequest& req)
 	value.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
 	value.m_nVolume = quote.volume();
 	value.m_turnover = quote.turnover();
+	value.m_open = quote.open_price() / fScale;
+	value.m_high = quote.high_price() / fScale;
+	value.m_low = quote.low_price() / fScale;
+	value.m_exchange_time = quote.exchange_time_ms();
 	value.m_bStale = quote.stale();
 	++m_runtimeMetrics.m_nQuoteAccepted;
 	{
 		std::unique_lock lock(m_mtx_quotes);
-		m_quotes.insert_or_assign(value.m_security.String(), value);
+		CQuote& cached = m_quotes[value.m_security.String()];
+		value.m_limit_up = cached.m_limit_up;
+		value.m_limit_down = cached.m_limit_down;
+		value.m_unlimited = cached.m_unlimited;
+		cached = value;
 	}
 	EnqueueQuote(value);
 

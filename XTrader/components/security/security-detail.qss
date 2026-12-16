@@ -1,0 +1,24 @@
+#securityDetail, #securityDetail QWidget#CSecurityQuotePanel, #securityDetail QScrollArea {background:palette(window); color:palette(window-text);}
+#securityDetail QLabel {color:palette(window-text);font-size:14px;background:transparent;}
+#securityDetail QLabel#lastPrice {font-size:32px;font-weight:bold;}
+#securityDetail QLabel#securityTitle {font-size:17px;font-weight:bold;}
+#securityDetail QLabel#section {background:palette(alternate-base);font-weight:bold;padding-left:14px;}
+#securityDetail QLabel#caption {color:#536576;}
+#securityDetail QLabel#chartTitle {padding:6px 14px;}
+#securityDetail QToolButton, #securityDetail QPushButton {background:transparent;color:palette(window-text);border:none;padding:3px 7px;font-size:14px;}
+#securityDetail QToolButton:hover, #securityDetail QPushButton:hover {background:palette(alternate-base);}
+#securityDetail QToolButton:checked, #securityDetail QPushButton:checked {color:#ac6c00;border-bottom:2px solid #db911b;font-weight:bold;}
+#securityDetail QToolButton::menu-indicator {width:0px;}
+#securityDetail QLabel[tone="up"] {color:#c92636;}
+#securityDetail QLabel[tone="down"] {color:#00805a;}
+#securityDetail[dark="true"], #securityDetail[dark="true"] #CSecurityQuotePanel, #securityDetail[dark="true"] QScrollArea {background:#111419;color:#edf0f4;}
+#securityDetail[dark="true"] QLabel#section {background:#191d23;}
+#securityDetail[dark="true"] QLabel[tone="up"] {color:#ff515b;}
+#securityDetail[dark="true"] QLabel[tone="down"] {color:#18d39a;}
+#securityDetail[dark="true"] QToolButton:checked, #securityDetail[dark="true"] QPushButton:checked {color:#ffbf49;background:#30291e;}
+#securityDetail QSplitter::handle {background:palette(mid);}
+#securityDetail[dark="true"] QLabel#caption {color:#929da9;}
+#securityDetail[dark="true"] QHeaderView::section {background:#191d23;color:#adb8c6;border:0;padding:4px;}
+#securityDetail[dark="true"] QSplitter::handle {background:#30353d;}
+#securityDetail QToolButton#chartTab {padding:0;}
+#securityDetail[dark="true"] QToolButton#chartTab:checked {border:none;border-left:3px solid #ffbf49;}

@@ -18,6 +18,7 @@ public:
 	bool SendRequest(const CRequest& req);
 
 	void CancelAuthentication();
+	std::string UserName() const;
 	bool IsAuthenticated() const noexcept;
 	SessionState GetState() const noexcept;
 	void Authenticate(const CAuthParam& param, CSession::_TyAuthCallback&& cb);

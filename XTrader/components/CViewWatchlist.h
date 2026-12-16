@@ -16,6 +16,10 @@ class CMarketPageController;
 class CViewWatchlist final : public QWidget
 {
 public:
+	CMarketPageController* Controller() const
+	{
+		return m_controller.get();
+	}
 	void Initialize(CTraderServices& services);
 	explicit CViewWatchlist(QWidget* pParent = nullptr);
 	~CViewWatchlist() override;

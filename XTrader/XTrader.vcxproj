@@ -122,6 +122,28 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="components\security\CMarketDepthWidget.cpp" />
+    <ClInclude Include="components\security\CMarketDepthWidget.h" />
+    <ClCompile Include="components\security\CSecurityChartPanel.cpp" />
+    <ClInclude Include="components\security\CSecurityChartPanel.h" />
+    <QtUic Include="components\security\CSecurityChartPanel.ui" />
+    <ClCompile Include="components\security\CSecurityController.cpp" />
+    <ClInclude Include="components\security\CSecurityController.h" />
+    <ClCompile Include="components\security\CSecurityQuotePanel.cpp" />
+    <ClInclude Include="components\security\CSecurityQuotePanel.h" />
+    <QtUic Include="components\security\CSecurityQuotePanel.ui" />
+    <ClCompile Include="components\security\CTradeTickWidget.cpp" />
+    <ClInclude Include="components\security\CTradeTickWidget.h" />
+    <QtUic Include="components\security\CTradeTickWidget.ui" />
+    <ClCompile Include="components\security\CViewSecurity.cpp" />
+    <ClInclude Include="components\security\CViewSecurity.h" />
+    <QtUic Include="components\security\CViewSecurity.ui" />
+    <None Include="components\security\security-detail.qss" />
+    <ClInclude Include="components\chart\CChartDrawingController.h" />
+    <ClCompile Include="components\chart\CChartDrawingController.cpp" />
+    <QtMoc Include="components\CMarketChartController.h" />
+    <ClCompile Include="components\CMarketChartController.cpp" />
+    <ClInclude Include="service\hqmarket\CMarketIndicator.h" />
     <ClCompile Include="basic\CDatable.cpp" />
     <ClCompile Include="basic\CDistributor.cpp" />
     <ClCompile Include="system\CSession.cpp" />
@@ -273,7 +295,7 @@
     <ClInclude Include="basic\CDistributor.h" />
     <ClInclude Include="basic\TMessagePump.h" />
     <ClInclude Include="basic\QtCallbackBridge.h" />
-    <ClInclude Include="components\CMarketPageController.h" />
+    <QtMoc Include="components\CMarketPageController.h" />
     <ClInclude Include="components\CQuoteTableUpdateState.h" />
     <ClInclude Include="components\CTableTypes.h" />
     <ClInclude Include="components\CTableData.h" />

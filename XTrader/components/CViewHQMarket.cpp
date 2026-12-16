@@ -1,3 +1,4 @@
+#include "security/CViewSecurity.h"
 #include "CViewHQMarket.h"
 #include "CUIStyle.h"
 #include "CDataTableModel.h"
@@ -44,6 +45,10 @@ void CViewHQMarket::Initialize(CTraderServices& services)
 	m_ui->asharePage->Initialize(services, MarketTableMode::AShare);
 	m_ui->hongKongPage->Initialize(services, MarketTableMode::HongKong);
 	m_ui->constituentsPage->Initialize(services);
+	for (CMarketPageController* controller : { m_ui->watchlistPage->Controller(), m_ui->indexPage->Controller(), m_ui->asharePage->Controller(), m_ui->hongKongPage->Controller(), m_ui->constituentsPage->Controller() })
+	{
+		connect(controller, &CMarketPageController::SecurityDetailRequested, this, &CViewHQMarket::OpenSecurityTab);
+	}
 	m_ui->marketTabs->tabBar()->setDrawBase(false);
 	m_ui->marketTabs->tabBar()->setExpanding(false);
 	m_ui->marketTabs->tabBar()->setUsesScrollButtons(true);
@@ -482,6 +487,10 @@ void CViewHQMarket::RefreshQuotes(const CDataTableView& view)
 
 void CViewHQMarket::OpenSecurityTab(const CSecurity& security)
 {
+	if (nullptr == m_pServices || !security.IsValid())
+	{
+		return;
+	}
 	QString strKey = QString::fromStdString(security.String());
 	for (int nIndex = m_nFixedTabCount; m_ui->marketTabs->count() > nIndex; ++nIndex)
 	{
@@ -491,7 +500,8 @@ void CViewHQMarket::OpenSecurityTab(const CSecurity& security)
 			return;
 		}
 	}
-	QWidget* pPage = new QWidget(m_ui->marketTabs);
+	CViewSecurity* pPage = new CViewSecurity(m_ui->marketTabs);
+	pPage->Initialize(*m_pServices, security);
 	pPage->setProperty("securityKey", strKey);
 	int nIndex = m_ui->marketTabs->addTab(pPage, QString::fromStdString(security.m_strCode + " " + security.m_strName));
 	QPushButton* pClose = new QPushButton(QStringLiteral("×"), m_ui->marketTabs->tabBar());

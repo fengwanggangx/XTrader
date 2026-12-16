@@ -18,11 +18,18 @@ struct CQuote
 	}
 	CSecurity m_security;			// 证券信息
 	std::uint64_t m_nSequence{ 0 }; // 行情序列号
-	double m_fLastPrice{ 0.0 };		// 最新成交价
-	double m_fPreClose{ 0.0 };		// 前收盘价
-	std::int64_t m_turnover{ 0 };	// 成交额，单位为分
-	std::int64_t m_nVolume{ 0 };	// 成交量
-	bool m_bStale{ false };			// 是否为延迟行情
+	double m_open{ 0 };
+	double m_high{ 0 };
+	double m_low{ 0 };
+	std::int64_t m_exchange_time{ 0 };
+	double m_limit_up{ 0 };
+	double m_limit_down{ 0 };
+	bool m_unlimited{ false };
+	double m_fLastPrice{ 0.0 };	  // 最新成交价
+	double m_fPreClose{ 0.0 };	  // 前收盘价
+	std::int64_t m_turnover{ 0 }; // 成交额，单位为分
+	std::int64_t m_nVolume{ 0 };  // 成交量
+	bool m_bStale{ false };		  // 是否为延迟行情
 };
 
 enum class MarketQuoteColumn : _TyDataColumnId
@@ -66,6 +73,41 @@ struct CMarketDepth
 	std::vector<CPriceLevel> m_asks;   // 卖盘档位
 	bool m_bStale{ false };			   // 是否为延迟行情
 };
+
+struct CMarketTrade
+{
+	CSecurity m_security;
+	std::string m_id;
+	std::int64_t m_time{ 0 };
+	double m_price{ 0 };
+	std::int64_t m_volume{ 0 };
+	int m_direction{ 0 };
+};
+
+struct CDepthTotals
+{
+	std::int64_t m_buy{ 0 };
+	std::int64_t m_sell{ 0 };
+	std::int64_t m_maximum{ 0 };
+};
+
+inline CDepthTotals SummarizeDepth(const CMarketDepth& depth)
+{
+	CDepthTotals totals;
+	for (const auto* levels : { &depth.m_bids, &depth.m_asks })
+	{
+		for (size_t i = 0; i < 5 && i < levels->size(); ++i)
+		{
+			const CPriceLevel& level = (*levels)[i];
+			if (level.m_fPrice > 0 && level.m_nVolume > 0)
+			{
+				(&depth.m_bids == levels ? totals.m_buy : totals.m_sell) += level.m_nVolume;
+				totals.m_maximum = (std::max)(totals.m_maximum, level.m_nVolume);
+			}
+		}
+	}
+	return totals;
+}
 
 // 单个时间周期的行情 K 线
 struct CMarketBar

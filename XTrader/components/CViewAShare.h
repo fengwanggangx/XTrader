@@ -16,6 +16,10 @@ enum class MarketTableMode;
 class CViewAShare final : public QWidget
 {
 public:
+	CMarketPageController* Controller() const
+	{
+		return m_controller.get();
+	}
 	void Initialize(CTraderServices& services, MarketTableMode mode);
 	explicit CViewAShare(QWidget* pParent = nullptr);
 	~CViewAShare() override;

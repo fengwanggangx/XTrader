@@ -6,6 +6,7 @@
 #include <QWidget>
 
 #include <memory>
+#include <QHash>
 #include <vector>
 
 namespace Ui
@@ -30,7 +31,10 @@ enum class CurveMode
 	Minute5,
 	Minute15,
 	Minute30,
-	Minute60
+	Minute60,
+	Minute1,
+	Quarter,
+	Year
 };
 
 class CUICurve final : public QWidget
@@ -48,6 +52,11 @@ public:
 	void SetReferencePrice(double fPrice);
 	void SetBars(const std::vector<CMarketBar>& bars);
 	void Clear();
+	void SetDetail();
+	QString Legend() const;
+	void SetAverageVisible(bool visible);
+	void SetIndicator(int index, bool enabled);
+	friend class CChartDrawingController;
 
 protected:
 	void changeEvent(QEvent* pEvent) override;
@@ -55,6 +64,19 @@ protected:
 
 private:
 	void ApplyPalette();
+	void RefreshMacd(const std::vector<CMarketBar>& bars);
+	bool m_detail{ false };
+	bool m_refreshing{ false };
+	QHash<int, QPair<double, double>> m_ranges;
+	int RangeKey() const;
+	bool m_average{ true };
+	bool m_indicators[5]{ true, true, true, true, true };
+	QwtPlot* m_macd{ nullptr };
+	QwtPlotCurve* m_series[4]{};
+	QwtPlotMarker* m_cursor{ nullptr };
+	QwtPlotMarker* m_reference{ nullptr };
+	QString m_legend;
+
 	void SchedulePaletteUpdate();
 	void InitializePlots();
 	void AlignLeftAxes();

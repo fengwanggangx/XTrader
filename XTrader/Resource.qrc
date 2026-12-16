@@ -22,6 +22,7 @@
         <file alias="styles/theme.qss">components/theme.qss</file>
         <file alias="styles/market-overview.qss">components/market-overview.qss</file>
         <file alias="styles/strategy-pages.qss">components/strategy-pages.qss</file>
+        <file alias="styles/security-detail.qss">components/security/security-detail.qss</file>
         <file alias="styles/curve.qss">components/curve.qss</file>
         <file alias="styles/login.qss">components/login.qss</file>
         <file alias="styles/server-settings.qss">components/server-settings.qss</file>

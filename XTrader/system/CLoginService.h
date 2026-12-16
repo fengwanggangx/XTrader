@@ -73,6 +73,7 @@ public:
 	CLoginService& operator=(const CLoginService& arg) = delete;
 
 	void SetTraderCenter(CTraderCenter* pCenter);
+	std::string UserName() const;
 	bool IsAuthenticated() const noexcept;
 	SessionState GetState() const noexcept;
 	void SetStateCallback(std::function<void(SessionState, const std::string&)>&& callback);

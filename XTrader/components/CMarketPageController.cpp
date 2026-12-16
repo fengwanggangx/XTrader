@@ -1,3 +1,4 @@
+#include "CMarketChartController.h"
 #include "CMarketPageController.h"
 #include "CUITable.h"
 #include "../system/CSession.h"
@@ -8,6 +9,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QEvent>
 #include <QButtonGroup>
 #include <QDateTime>
 #include <QHBoxLayout>
@@ -30,40 +32,6 @@
 #include <map>
 #include <set>
 #include <iterator>
-
-namespace
-{
-	void MergeBars(std::vector<CMarketBar>& destination, const std::vector<CMarketBar>& source)
-	{
-		std::map<std::int64_t, CMarketBar> values;
-		for (const CMarketBar& bar : destination)
-		{
-			values.insert_or_assign(bar.m_nBeginTime, bar);
-		}
-		for (const CMarketBar& bar : source)
-		{
-			values.insert_or_assign(bar.m_nBeginTime, bar);
-		}
-		destination.clear();
-		destination.reserve(values.size());
-		for (const auto& value : values)
-		{
-			destination.emplace_back(value.second);
-		}
-	}
-
-	bool IsTradingTime(const QDateTime& value, bool hk)
-	{
-		int nDay = value.date().dayOfWeek();
-		if ((Qt::Saturday == nDay) || (Qt::Sunday == nDay))
-		{
-			return false;
-		}
-		QTime time = value.time();
-		return ((QTime(9, 30) <= time) && ((hk ? QTime(12, 1) : QTime(11, 31)) >= time)) || ((QTime(13, 0) <= time) && ((hk ? QTime(16, 1) : QTime(15, 1)) >= time));
-	}
-
-} // namespace
 
 class CMarketFilterProxyModel final : public QSortFilterProxyModel
 {
@@ -166,7 +134,20 @@ CMarketPageController::CMarketPageController(CTraderServices& services, MarketTa
 	pQuoteTimer->start();
 	connect(m_table, &CUITable::OperationRequested, this, [this](const CTableOperation& operation)
 	{
-		if (TableOperationKind::Selection == operation.m_kind)
+		if (TableOperationKind::Activate == operation.m_kind)
+		{
+			const CDataTableView& view = m_model->GetView();
+			if (static_cast<_TyTableColumnId>(MarketQuoteColumn::Security) != operation.m_columnId || view.GetSourceId() != operation.m_generation || view.GetVersion() != operation.m_version)
+			{
+				return;
+			}
+			CSecurity security = GetSecurity(operation.m_rowId);
+			if (security.IsValid())
+			{
+				emit SecurityDetailRequested(security);
+			}
+		}
+		else if (TableOperationKind::Selection == operation.m_kind)
 		{
 			RefreshSelection();
 		}
@@ -179,14 +160,29 @@ CMarketPageController::CMarketPageController(CTraderServices& services, MarketTa
 	{
 		ShowSecurityMenu(rowId, globalPos);
 	});
-	BindService();
-	m_pHistoryTimer = new QTimer(this);
-	m_pHistoryTimer->setInterval(60000);
-	connect(m_pHistoryTimer, &QTimer::timeout, this, [this]()
+	m_chart = new CMarketChartController(services.m_hq, this, true);
+	connect(m_chart, &CMarketChartController::BarsChanged, this, [this](CurveMode mode, const std::vector<CMarketBar>& bars)
 	{
-		RefreshMinuteHistory();
+		if (CurveMode::Intraday == mode)
+		{
+			m_intraday->SetBars(bars);
+			UpdateIntradayState();
+		}
+		else
+		{
+			m_candles->SetBars(bars);
+		}
 	});
-	m_pHistoryTimer->start();
+	connect(m_chart, &CMarketChartController::StateChanged, this, [this](const QString& text, const QString& detail)
+	{
+		if (!text.isEmpty())
+		{
+			SetChartState(text, detail);
+		}
+	});
+	m_table->installEventFilter(this);
+	m_chart->SetActive(m_table->isVisible());
+	BindService();
 }
 
 void CMarketPageController::ShowSecurityMenu(_TyDataRowId rowId, const QPoint& globalPos)
@@ -203,12 +199,17 @@ void CMarketPageController::ShowSecurityMenu(_TyDataRowId rowId, const QPoint& g
 	menu.setObjectName("marketContextMenu");
 	QAction* add = menu.addAction(QIcon(":/market/add.svg"), "加入自选");
 	QAction* remove = menu.addAction(QIcon(":/market/minus.svg"), "删除自选");
-	menu.addAction(QIcon(":/market/right_arrow.svg"), "股票详情")->setEnabled(false);
+	QAction* detail = menu.addAction(QIcon(":/market/right_arrow.svg"), "证券详情");
 	add->setVisible(MarketTableMode::Watchlist != m_mode);
 	add->setEnabled(included.has_value() && !*included);
 	remove->setEnabled(included.value_or(false));
 	QPointer<CMarketPageController> self(this);
 	QAction* chosen = menu.exec(globalPos);
+	if (!self.isNull() && detail == chosen)
+	{
+		emit SecurityDetailRequested(security);
+		return;
+	}
 	if (self.isNull() || (chosen != add && chosen != remove))
 	{
 		return;
@@ -232,11 +233,6 @@ CMarketPageController::~CMarketPageController()
 	{
 		service.RemoveQuoteTableHandler(m_quoteTableToken);
 		m_quoteTableToken = 0;
-	}
-	if (0 != m_historyToken)
-	{
-		service.RemoveHistoryHandler(m_historyToken);
-		m_historyToken = 0;
 	}
 	if (nullptr != m_table)
 	{
@@ -366,10 +362,7 @@ void CMarketPageController::SetIntradayDays(int nDays)
 	if (nullptr != m_intraday)
 	{
 		m_intraday->SetIntradayDays(m_nIntradayDays);
-		if (m_intraday->AvailableTradingDays() < m_nIntradayDays)
-		{
-			RequestIntraday(false);
-		}
+		m_chart->SetIntradayDays(m_nIntradayDays);
 		UpdateIntradayState();
 	}
 }
@@ -446,20 +439,6 @@ void CMarketPageController::BindService()
 		quoteUpdateState->Publish(view, changes);
 	});
 	QPointer<CMarketPageController> safeThis(this);
-	m_historyToken = service.AddHistoryHandler([safeThis](std::uint64_t nId, const std::string& strSecurity, MarketBarPeriod period, const std::vector<CMarketBar>& bars, const std::string& strError)
-	{
-		if (safeThis.isNull())
-		{
-			return;
-		}
-		QMetaObject::invokeMethod(safeThis.data(), [safeThis, nId, strSecurity, period, bars, strError]()
-		{
-			if (!safeThis.isNull())
-			{
-				safeThis->HandleHistory(nId, strSecurity, period, bars, strError);
-			}
-		}, Qt::QueuedConnection);
-	});
 	OnQuoteTableUpdate(service.GetQuoteTableView(), CDataChangeSet{});
 	m_pServices->m_login.RegisterStateHandler([safeThis](SessionState state, const std::string& strMessage)
 	{
@@ -479,9 +458,7 @@ void CMarketPageController::BindService()
 				else if (nullptr != safeThis->m_chartState)
 				{
 					safeThis->SetChartState("连接不可用", QString::fromStdString(strMessage));
-					safeThis->m_intraday_request_id = 0;
-					safeThis->m_minuteRequestId = 0;
-					safeThis->m_dayRequestId = 0;
+					safeThis->m_chart->Clear();
 					safeThis->m_intraday->Clear();
 					safeThis->m_candles->Clear();
 				}
@@ -656,12 +633,7 @@ void CMarketPageController::RefreshSelection()
 		SetChartState(m_pServices->m_login.IsAuthenticated() ? "暂无证券数据" : "连接不可用");
 		m_intraday->Clear();
 		m_candles->Clear();
-		m_intraday_points.clear();
-		m_intraday_request_id = 0;
-		m_minuteBars.clear();
-		m_dayBars.clear();
-		m_minuteRequestId = 0;
-		m_dayRequestId = 0;
+		m_chart->Clear();
 		return;
 	}
 	m_stockTitle->setText(QString::fromStdString(security.m_strName + "  " + security.String()));
@@ -695,12 +667,7 @@ void CMarketPageController::RefreshSelection()
 	m_candles->SetHongKong(Exchange::hkex == security.m_hq);
 	m_intraday->Clear();
 	m_candles->Clear();
-	m_intraday_points.clear();
-	m_intraday_request_id = 0;
-	m_minuteBars.clear();
-	m_dayBars.clear();
-	m_minuteRequestId = 0;
-	m_dayRequestId = 0;
+	m_chart->SetSecurity(security);
 	SetChartState("正在查询历史行情");
 	RequestHistory(CurveMode::Intraday);
 	RequestHistory(m_candles->GetMode());
@@ -708,107 +675,21 @@ void CMarketPageController::RefreshSelection()
 
 void CMarketPageController::RequestHistory(CurveMode mode)
 {
-	CSecurity security = GetSecurity(m_table->SelectedRowId());
-	if (!security.IsValid())
+	if (CurveMode::Intraday != mode && nullptr != m_candles)
 	{
-		return;
+		m_candles->Clear();
+		m_candles->SetMode(mode);
 	}
-	if (CurveMode::Intraday == mode)
-	{
-		RequestIntraday(false);
-		return;
-	}
-	CUICurve* curve = m_candles;
-	if (nullptr == curve)
-	{
-		return;
-	}
-	curve->Clear();
-	curve->SetMode(mode);
-	if (curve->IsMinuteMode())
-	{
-		if (!m_minuteBars.empty())
-		{
-			curve->SetBars(m_minuteBars);
-			return;
-		}
-		RequestMinuteHistory(false);
-		return;
-	}
-	if (!m_dayBars.empty())
-	{
-		curve->SetBars(m_dayBars);
-		return;
-	}
-	if (0 != m_dayRequestId)
-	{
-		return;
-	}
-	QDateTime now = QDateTime::currentDateTime();
-	std::int64_t nBegin = now.addYears(-10).toMSecsSinceEpoch();
-	if (!m_pServices->m_hq.QueryHistory(security, MarketBarPeriod::Day, nBegin, now.toMSecsSinceEpoch(), &m_dayRequestId))
-	{
-		SetChartState("历史查询未发送，请检查连接");
-	}
+	m_chart->RequestHistory(mode);
 }
 
-void CMarketPageController::RequestMinuteHistory(bool bIncremental)
+bool CMarketPageController::eventFilter(QObject* target, QEvent* ev)
 {
-	if (0 != m_minuteRequestId)
+	if (target == m_table && (QEvent::Show == ev->type() || QEvent::Hide == ev->type()))
 	{
-		return;
+		m_chart->SetActive(QEvent::Show == ev->type());
 	}
-	CSecurity security = GetSecurity(m_table->SelectedRowId());
-	if (!security.IsValid())
-	{
-		return;
-	}
-	QDateTime now = QDateTime::currentDateTime();
-	std::int64_t nBegin = now.addDays(-21).toMSecsSinceEpoch();
-	if (bIncremental && !m_minuteBars.empty())
-	{
-		nBegin = m_minuteBars.back().m_nBeginTime;
-	}
-	if (!m_pServices->m_hq.QueryHistory(security, MarketBarPeriod::Minute, nBegin, now.toMSecsSinceEpoch(), &m_minuteRequestId))
-	{
-		m_minuteRequestId = 0;
-		SetChartState("历史查询未发送，请检查连接");
-	}
-}
-
-void CMarketPageController::RequestIntraday(bool incremental)
-{
-	if (0 != m_intraday_request_id || m_selectedSecurity.empty())
-	{
-		return;
-	}
-	CSecurity security = GetSecurity(m_table->SelectedRowId());
-	if (!security.IsValid())
-	{
-		return;
-	}
-	QDateTime now = QDateTime::currentDateTime();
-	bool refresh = incremental && !m_intraday_points.empty();
-	std::int64_t begin = refresh ? m_intraday_points.back().m_nBeginTime : now.addDays(-21).toMSecsSinceEpoch();
-	m_requested_days = m_nIntradayDays;
-	if (!m_pServices->m_hq.QueryHistory(security, MarketBarPeriod::Intraday, begin, now.toMSecsSinceEpoch(), &m_intraday_request_id, refresh ? 1 : m_requested_days))
-	{
-		m_intraday_request_id = 0;
-		SetChartState("分时查询未发送，请检查连接");
-	}
-}
-
-void CMarketPageController::RefreshMinuteHistory()
-{
-	if ((nullptr == m_table) || !m_table->isVisible() || m_selectedSecurity.empty() || !IsTradingTime(QDateTime::currentDateTime(), Exchange::hkex == GetSecurity(m_table->SelectedRowId()).m_hq))
-	{
-		return;
-	}
-	RequestIntraday(true);
-	if (m_candles->IsMinuteMode())
-	{
-		RequestMinuteHistory(true);
-	}
+	return QObject::eventFilter(target, ev);
 }
 
 void CMarketPageController::UpdateIntradayState()
@@ -824,51 +705,4 @@ void CMarketPageController::UpdateIntradayState()
 		return;
 	}
 	SetChartState(nAvailable < m_nIntradayDays ? QString("仅有 %1 日数据").arg(nAvailable) : QString("%1 日分时已加载").arg(m_nIntradayDays));
-}
-
-void CMarketPageController::HandleHistory(std::uint64_t nId, const std::string& strSecurity, MarketBarPeriod period, const std::vector<CMarketBar>& bars, const std::string& strError)
-{
-	if (strSecurity != GetSecurity(m_table->SelectedRowId()).String())
-	{
-		return;
-	}
-	bool intraday = MarketBarPeriod::Intraday == period;
-	bool minute = MarketBarPeriod::Minute == period;
-	std::uint64_t& pending = intraday ? m_intraday_request_id : (minute ? m_minuteRequestId : m_dayRequestId);
-	if (0 == nId || pending != nId)
-	{
-		return;
-	}
-	pending = 0;
-	if (!strError.empty())
-	{
-		if (intraday || minute == m_candles->IsMinuteMode())
-		{
-			SetChartState(intraday ? "分时行情加载失败" : "K线行情加载失败", QString::fromStdString(strError));
-		}
-		return;
-	}
-	if (intraday)
-	{
-		MergeBars(m_intraday_points, bars);
-		m_intraday->SetBars(m_intraday_points);
-		UpdateIntradayState();
-		if (m_requested_days < m_nIntradayDays && m_intraday->AvailableTradingDays() < m_nIntradayDays)
-		{
-			RequestIntraday(false);
-		}
-		return;
-	}
-	if (minute)
-	{
-		MergeBars(m_minuteBars, bars);
-	}
-	else
-	{
-		m_dayBars = bars;
-	}
-	if (minute == m_candles->IsMinuteMode())
-	{
-		m_candles->SetBars(minute ? m_minuteBars : m_dayBars);
-	}
 }

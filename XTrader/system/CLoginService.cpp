@@ -104,3 +104,8 @@ void CLoginService::RegisterStateHandler(std::function<void(SessionState, const 
 		m_pTraderCenter->RegisterStateHandler(std::move(callback));
 	}
 }
+
+std::string CLoginService::UserName() const
+{
+	return nullptr != m_pTraderCenter ? m_pTraderCenter->UserName() : std::string();
+}
