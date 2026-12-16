@@ -241,28 +241,42 @@ QWidget#keyboardSprite[darkTheme="true"] QLineEdit[searchField="true"] {
 CMainWindow[darkTheme="true"] QLineEdit[searchField="true"]:focus,
 QWidget#keyboardSprite[darkTheme="true"] QLineEdit[searchField="true"]:focus { border-color: #3686ff; }
 
-CUITable QScrollBar:vertical, CUITable QScrollBar:horizontal {
+CUITable QScrollBar:vertical, CUITable QScrollBar:horizontal,
+#aiPage QScrollBar:vertical, #aiPage QScrollBar:horizontal {
     background: #f4f7fb;
     border-radius: 4px;
 }
-CUITable QScrollBar:vertical { width: 14px; margin: 3px 1px 3px 3px; }
-CUITable QScrollBar:horizontal { height: 14px; margin: 3px 3px 1px 3px; }
-CUITable QScrollBar::handle {
+CUITable QScrollBar:vertical,
+#aiPage QScrollBar:vertical { width: 14px; margin: 3px 1px 3px 3px; }
+CUITable QScrollBar:horizontal,
+#aiPage QScrollBar:horizontal { height: 14px; margin: 3px 3px 1px 3px; }
+CUITable QScrollBar::handle,
+#aiPage QScrollBar::handle {
     border-radius: 4px;
     background: #b7c2d0;
 }
-CUITable QScrollBar::handle:vertical { min-width: 0; min-height: 24px; margin: 0 1px; }
-CUITable QScrollBar::handle:horizontal { min-width: 24px; min-height: 0; margin: 1px 0; }
-CUITable QScrollBar::handle:hover { background: #8e9fb4; }
-CUITable QScrollBar::sub-line, CUITable QScrollBar::add-line {
+CUITable QScrollBar::handle:vertical,
+#aiPage QScrollBar::handle:vertical { min-width: 0; min-height: 24px; margin: 0 1px; }
+CUITable QScrollBar::handle:horizontal,
+#aiPage QScrollBar::handle:horizontal { min-width: 24px; min-height: 0; margin: 1px 0; }
+CUITable QScrollBar::handle:hover,
+#aiPage QScrollBar::handle:hover { background: #8e9fb4; }
+CUITable QScrollBar::sub-line, CUITable QScrollBar::add-line,
+#aiPage QScrollBar::sub-line, #aiPage QScrollBar::add-line {
     width: 0;
     height: 0;
     border: 0;
     background: transparent;
 }
 CUITable QScrollBar::up-arrow, CUITable QScrollBar::down-arrow,
-CUITable QScrollBar::left-arrow, CUITable QScrollBar::right-arrow { image: none; }
+CUITable QScrollBar::left-arrow, CUITable QScrollBar::right-arrow,
+#aiPage QScrollBar::up-arrow, #aiPage QScrollBar::down-arrow,
+#aiPage QScrollBar::left-arrow, #aiPage QScrollBar::right-arrow { image: none; }
 CMainWindow[darkTheme="true"] CUITable QScrollBar:vertical,
-CMainWindow[darkTheme="true"] CUITable QScrollBar:horizontal { background: #172638; }
-CMainWindow[darkTheme="true"] CUITable QScrollBar::handle { background: #4d6882; }
-CMainWindow[darkTheme="true"] CUITable QScrollBar::handle:hover { background: #6987a1; }
+CMainWindow[darkTheme="true"] CUITable QScrollBar:horizontal,
+CMainWindow[darkTheme="true"] #aiPage QScrollBar:vertical,
+CMainWindow[darkTheme="true"] #aiPage QScrollBar:horizontal { background: #172638; }
+CMainWindow[darkTheme="true"] CUITable QScrollBar::handle,
+CMainWindow[darkTheme="true"] #aiPage QScrollBar::handle { background: #4d6882; }
+CMainWindow[darkTheme="true"] CUITable QScrollBar::handle:hover,
+CMainWindow[darkTheme="true"] #aiPage QScrollBar::handle:hover { background: #6987a1; }

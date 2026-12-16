@@ -20,6 +20,8 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QStringList>
+#include <QTextCursor>
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QVBoxLayout>
@@ -75,7 +77,6 @@ public:
 		m_send = new QPushButton(composer);
 		m_send->setObjectName("aiSend");
 		m_send->setFixedSize(28, 28);
-		m_send->setIconSize(QSize(16, 16));
 		m_send->setCursor(Qt::PointingHandCursor);
 		layout->addWidget(m_send, 0, Qt::AlignRight);
 		pConversationLayout->addWidget(composer);
@@ -236,13 +237,43 @@ private:
 		if (object == m_input && QEvent::KeyPress == event->type())
 		{
 			QKeyEvent* key = static_cast<QKeyEvent*>(event);
-			if ((Qt::Key_Return == key->key() || Qt::Key_Enter == key->key()) && !key->modifiers().testFlag(Qt::ShiftModifier))
+			int code = key->key();
+			Qt::KeyboardModifiers modifiers = key->modifiers();
+			if (!m_composing && Qt::NoModifier == modifiers && (Qt::Key_Up == code || Qt::Key_Down == code) && BrowseInputHistory(Qt::Key_Up == code))
+			{
+				return true;
+			}
+			if ((Qt::Key_Return == code || Qt::Key_Enter == code) && !modifiers.testFlag(Qt::ShiftModifier))
 			{
 				Send();
 				return true;
 			}
 		}
 		return QWidget::eventFilter(object, event);
+	}
+
+	bool BrowseInputHistory(bool older)
+	{
+		qsizetype count = m_input_history.size();
+		if (older ? 0 == m_history_index : count == m_history_index)
+		{
+			return false;
+		}
+
+		QTextCursor cursor = m_input->textCursor();
+		if (cursor.hasSelection() || cursor.movePosition(older ? QTextCursor::Up : QTextCursor::Down))
+		{
+			return false;
+		}
+
+		if (count == m_history_index)
+		{
+			m_input_draft = m_input->toPlainText();
+		}
+		m_history_index += older ? -1 : 1;
+		m_input->setPlainText(count == m_history_index ? m_input_draft : m_input_history.at(m_history_index));
+		m_input->moveCursor(QTextCursor::End);
+		return true;
 	}
 
 	static QIcon ComposerIcon(const QString& path, bool arrow)
@@ -272,11 +303,12 @@ private:
 	void UpdateSendButton()
 	{
 		static const QIcon idle = ComposerIcon(":/navigation/ai-trade-white.png", false);
+		static QIcon cancel = ComposerIcon(":/strategy/cancel.svg", false);
 		static const QIcon send = ComposerIcon(":/ai/circle-arrow-up.svg", true);
 		bool hasText = !m_input->toPlainText().trimmed().isEmpty();
 		m_send->setEnabled(m_connected && (m_pending || hasText));
-		m_send->setIcon(m_pending ? QIcon() : (hasText ? send : idle));
-		m_send->setText(m_pending ? "■" : "");
+		m_send->setIconSize(m_pending ? QSize(13, 13) : QSize(16, 16));
+		m_send->setIcon(m_pending ? cancel : (hasText ? send : idle));
 		m_send->setAccessibleName(m_pending ? tr("取消") : tr("发送"));
 		m_send->setToolTip(m_pending ? tr("取消") : tr("发送 (Enter)，换行 (Shift+Enter)"));
 	}
@@ -297,6 +329,9 @@ private:
 		}
 		m_elapsed.start();
 		m_history->User(text);
+		m_input_history.append(text);
+		m_history_index = m_input_history.size();
+		m_input_draft.clear();
 		m_input->clear();
 		m_pending = true;
 		UpdateComposer();
@@ -311,6 +346,9 @@ private:
 		m_pending = false;
 		m_elapsed.invalidate();
 		m_history->Clear();
+		m_input_history.clear();
+		m_history_index = 0;
+		m_input_draft.clear();
 		m_input->clear();
 		m_detail->setWidget(new QWidget(m_detail));
 		m_snapshots.clear();
@@ -518,6 +556,10 @@ private:
 	QStackedWidget* m_results{ nullptr };
 	QPushButton* m_return_screen{ nullptr };
 	AIView::CAIMessageList* m_history{ nullptr };
+
+	QString m_input_draft;
+	QStringList m_input_history;
+	qsizetype m_history_index{ 0 };
 
 	CAIService* m_service{ nullptr };
 	CAccountService* m_account_service{ nullptr };
