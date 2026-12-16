@@ -31,8 +31,8 @@ namespace
 
 CMarketDepthWidget::CMarketDepthWidget(QWidget* parent) : QWidget(parent)
 {
-	setFixedHeight(285);
-	setToolTip("委比、委差按买卖五档合计计算。增减为相邻快照同侧同价挂单量的净变化，首次出现或无变化时留空。");
+	setFixedHeight(260);
+	setToolTip("委比、委差按买卖五档合计计算。各档依次显示价格、挂单量（股）、增减（股）。增减为相邻快照同侧同价挂单量的净变化，首次出现或无变化时留空。");
 }
 
 void CMarketDepthWidget::SetDepth(const CMarketDepth& depth, double reference, bool online)
@@ -90,7 +90,7 @@ void CMarketDepthWidget::paintEvent(QPaintEvent*)
 	bool dark = 128 < normal.lightness();
 	QColor up(dark ? "#ff515b" : "#c92636"), down(dark ? "#18d39a" : "#00805a");
 	QColor muted(dark ? "#9eb3c7" : "#536576");
-	QColor line(dark ? "#203b52" : "#e1e8f0");
+	QColor line(dark ? "#36516a" : "#cbd6e3");
 	int right = width() - 5;
 	int priceRight = right - 132;
 	int volumeRight = right - 62;
@@ -114,30 +114,24 @@ void CMarketDepthWidget::paintEvent(QPaintEvent*)
 	qint64 delta = totals.m_buy - totals.m_sell;
 	QColor tone = 0 < delta ? up : 0 > delta ? down
 											 : normal;
-	painter.fillRect(0, 0, width(), 28, palette().alternateBase());
+	painter.fillRect(0, 0, width(), 29, palette().alternateBase());
+	painter.fillRect(0, 0, width(), 1, line);
 	draw(6, 0, 34, 28, "委比", muted, Qt::AlignLeft);
 	QString ratio = QString::number(100.0 * delta / qMax(1.0, sum), 'f', 2);
 	draw(35, 0, 104, 28, 0 < sum ? (0 < delta ? "+" : "") + ratio + "%" : "--", tone);
 	draw(116, 0, 144, 28, "委差", muted, Qt::AlignLeft);
 	draw(145, 0, right, 28, 0 < sum ? Quantity(delta, true) : "--", tone);
-	int split = 0 < sum ? qRound(width() * totals.m_buy / sum) : 0;
-	painter.fillRect(0, 28, split, 2, up);
-	painter.fillRect(split, 28, width() - split, 2, 0 < sum ? down : line);
-	draw(3, 30, 43, 24, m_delayed ? "已延迟" : "五档", muted, Qt::AlignCenter);
-	draw(44, 30, priceRight, 24, "价格", muted);
-	draw(priceRight + 2, 30, volumeRight, 24, "数量（股）", muted);
-	draw(volumeRight + 2, 30, right, 24, "增减", muted);
-	painter.fillRect(0, 54, width(), 1, line);
-	painter.fillRect(0, 169, width(), 1, line);
-	painter.fillRect(24, 55, 1, 230, line);
+	painter.fillRect(0, 29, width(), 1, line);
+	painter.fillRect(0, 144, width(), 1, line);
+	painter.fillRect(24, 30, 1, 230, line);
 	for (int i = 0; 10 > i; ++i)
 	{
 		bool buy = 5 <= i;
 		int index = buy ? i - 5 : 4 - i;
-		int y = 55 + i * 23;
+		int y = 30 + i * 23;
 		if (0 == i || 5 == i)
 		{
-			draw(0, y, 24, 115, buy ? "买\n盘" : "卖\n盘", buy ? up : down, Qt::AlignCenter);
+			draw(0, y, 24, 115, buy ? "买\n\n\n盘" : "卖\n\n\n盘", buy ? up : down, Qt::AlignCenter);
 		}
 		draw(25, y, 43, 23, QString::number(index + 1), muted, Qt::AlignCenter);
 		const auto& levels = buy ? m_depth.m_bids : m_depth.m_asks;

@@ -3,6 +3,7 @@
 #include "CTradeTickWidget.h"
 #include "ui_CSecurityQuotePanel.h"
 #include <QDateTime>
+#include <QFrame>
 #include <QLabel>
 #include <QPushButton>
 #include <QLocale>
@@ -27,6 +28,8 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 {
 	Ui::CSecurityQuotePanel ui;
 	ui.setupUi(this);
+	setAttribute(Qt::WA_StyledBackground);
+	ui.body->setContentsMargins(1, 0, 0, 0);
 	QGridLayout* summary = new QGridLayout();
 	summary->setContentsMargins(8, 8, 8, 8);
 	summary->setHorizontalSpacing(4);
@@ -51,32 +54,32 @@ CSecurityQuotePanel::CSecurityQuotePanel(QWidget* parent) : QWidget(parent)
 	summary->addWidget(m_time, 1, 2);
 	ui.body->addLayout(summary);
 	m_depth = new CMarketDepthWidget(this);
-	QLabel* info = new QLabel("信息", this);
-	QLabel* trades = new QLabel("成交队列", this);
-	for (QLabel* label : { info, trades })
-	{
-		label->setObjectName("section");
-		label->setFixedHeight(34);
-	}
 	ui.body->addWidget(m_depth);
-	ui.body->addWidget(info);
-	QGridLayout* fields = new QGridLayout();
-	fields->setContentsMargins(8, 4, 8, 4);
+	QFrame* details = new QFrame(this);
+	details->setObjectName("quoteFields");
+	QGridLayout* fields = new QGridLayout(details);
+	fields->setContentsMargins(5, 4, 5, 4);
 	fields->setHorizontalSpacing(5);
+	fields->setColumnStretch(1, 1);
+	fields->setColumnStretch(3, 1);
 	QStringList names = { "今开", "昨收", "最高", "最低", "涨停", "跌停", "成交量", "成交额", "换手率", "振幅", "量比", "流通值" };
 	for (int i = 0; i < 12; ++i)
 	{
 		int col = i % 2 * 2;
-		QLabel* label = new QLabel(names[i], this);
+		QLabel* label = new QLabel(names[i], details);
 		label->setObjectName("caption");
 		fields->addWidget(label, i / 2, col);
-		m_fields[i] = new QLabel("--", this);
+		m_fields[i] = new QLabel("--", details);
+		m_fields[i]->setObjectName("quoteValue");
+		if (0 == col)
+		{
+			m_fields[i]->setContentsMargins(0, 0, 10, 0);
+		}
 		m_fields[i]->setAlignment(Qt::AlignVCenter | Qt::AlignRight);
 		fields->addWidget(m_fields[i], i / 2, col + 1);
 		fields->setRowMinimumHeight(i / 2, 25);
 	}
-	ui.body->addLayout(fields);
-	ui.body->addWidget(trades);
+	ui.body->addWidget(details);
 	ui.body->addWidget(new CTradeTickWidget(this), 1);
 }
 
@@ -117,6 +120,7 @@ void CSecurityQuotePanel::Update(const CQuote& quote, const CMarketDepth& depth,
 	Color(m_change, delta);
 	QString time = quote.m_exchange_time > 0 ? QDateTime::fromMSecsSinceEpoch(quote.m_exchange_time).toString("HH:mm:ss") : "--";
 	m_time->setText((!online ? QStringLiteral("已断开") : quote.m_bStale ? QStringLiteral("已延迟")
+													  : depth.m_bStale	 ? QStringLiteral("盘口延迟")
 													  : last > 0		 ? QStringLiteral("行情时间")
 																		 : QStringLiteral("等待行情")) +
 					"\n" + time);

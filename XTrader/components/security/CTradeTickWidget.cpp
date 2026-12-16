@@ -12,6 +12,7 @@ CTradeTickWidget::CTradeTickWidget(QWidget* parent) : QWidget(parent)
 	ui.body->addWidget(m_table);
 	m_table->setSortingEnabled(false);
 	m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+	m_table->horizontalHeader()->hide();
 	DefineTable(m_data, { { 1, "时间", DataType::String }, { 2, "成交价", DataType::String }, { 3, "成交量", DataType::String }, { 4, "方向", DataType::String } });
 	Clear();
 	CTablePresentation info;
