@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QIcon>
 #include <QLineEdit>
+#include <QPainter>
 #include <QStyle>
 #include <QWidget>
 
@@ -55,6 +56,16 @@ namespace UIStyle
 			child->style()->polish(child);
 			child->update();
 		}
+	}
+
+	QIcon WindowIcon(const QString& path)
+	{
+		QPixmap pixmap = QIcon(path).pixmap(32, 32);
+		QPainter painter(&pixmap);
+		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+		painter.fillRect(pixmap.rect(), QApplication::palette().color(QPalette::ButtonText));
+		painter.end();
+		return QIcon(pixmap);
 	}
 
 	void SetupSearchField(QLineEdit& field)

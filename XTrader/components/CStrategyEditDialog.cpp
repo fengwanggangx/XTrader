@@ -70,6 +70,7 @@ CStrategyEditDialog::CStrategyEditDialog(CTraderServices& services, QWidget* pPa
 	UIStyle::Apply(*this, ":/styles/strategy-edit.qss");
 	m_ui->titleFrame->installEventFilter(this);
 	m_ui->titleLabel->installEventFilter(this);
+	m_ui->closeButton->setIcon(UIStyle::WindowIcon());
 	connect(m_ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(m_ui->saveButton, &QPushButton::clicked, this, &CStrategyEditDialog::OnAccept);
 	connect(m_ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);

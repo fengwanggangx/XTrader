@@ -86,7 +86,7 @@ QDialog#LoginWindowClass
 {
 	background: #006fff;
 	border-color: #006fff;
-	image: url(:/navigation/check-black.png);
+	image: url(:/images/check.svg);
 }
 
 #checkBox_remember::indicator:hover,

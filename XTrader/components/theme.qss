@@ -91,15 +91,13 @@ QPushButton#aiNewChat:pressed, QPushButton#aiSend:pressed { background: #2053a6;
 #minimizeButton, #maximizeButton, #closeButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; font-size: 15px; }
 #minimizeButton:hover, #maximizeButton:hover { background: #eef3f8; border-color: #dce3ed; }
 #closeButton:hover { background: #f04455; color: #ffffff; }
-QTabBar #closeButton { qproperty-icon: url(:/window/close-white.png); }
-CMainWindow[darkTheme="true"] QTabBar #closeButton { qproperty-icon: url(:/window/close-black.png); }
 QMenu { background: #ffffff; color: #344258; border: 1px solid #dce3ed; border-radius: 0; padding: 4px; }
 QMenu::item { min-width: 80px; padding: 6px 16px; border-radius: 0; }
 QMenu::item:selected { background: #eef6ff; color: #1677ff; }
 QMenu#marketContextMenu::item { padding-left: 0; }
 QMenu#skinMenu::item { padding: 6px 8px 6px 20px; }
 QMenu#skinMenu::indicator { width: 14px; height: 14px; subcontrol-origin: padding; subcontrol-position: left center; left: 4px; }
-QMenu#skinMenu::indicator:checked, QMenu#skinMenu::indicator:exclusive:checked { image: url(:/navigation/check-white.png); }
+QMenu#skinMenu::indicator:checked, QMenu#skinMenu::indicator:exclusive:checked { image: url(:/images/check.svg); }
 QMenu#skinMenu::indicator:unchecked { image: none; }
 #globalStatusBar { background: #ffffff; border-top: 1px solid #e4eaf2; color: #69778b; }
 #globalStatusBar QLabel { font-weight: bold; }
@@ -153,7 +151,7 @@ CMainWindow[darkTheme="true"] QMenu { background: #122130; color: #c8d8e7; borde
 CMainWindow[darkTheme="true"] QMenu::item:selected { background: #0d4d83; color: #ffffff; }
 QMenu#skinMenu[darkTheme="true"] { background: #122130; color: #c8d8e7; border-color: #203b52; }
 QMenu#skinMenu[darkTheme="true"]::item:selected { background: #0d4d83; color: #ffffff; }
-QMenu#skinMenu[darkTheme="true"]::indicator:checked, QMenu#skinMenu[darkTheme="true"]::indicator:exclusive:checked { image: url(:/navigation/check-black.png); }
+QMenu#skinMenu[darkTheme="true"]::indicator:checked, QMenu#skinMenu[darkTheme="true"]::indicator:exclusive:checked { image: url(:/images/check.svg); }
 CMainWindow[darkTheme="true"] #globalStatusBar { background: #0f1e2d; border-top-color: #203b52; color: #8fa8bc; }
 CMainWindow[darkTheme="true"] #connectionDot { color: #20d39b; }
 CMainWindow[darkTheme="true"] #connectionDot[ready="true"] { color: #20c997; }

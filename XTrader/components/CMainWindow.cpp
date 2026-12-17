@@ -39,13 +39,12 @@
 namespace
 {
 	const QStringList NavigationIcons{
-		":/navigation/hqmarket-%1.png",
-		":/navigation/strategy-settings-%1.png",
-		":/navigation/risk-setting-%1.png",
-		":/navigation/ai-trade-%1.png",
-		":/navigation/system-settings-%1.png"
+		":/images/hq-curve.svg",
+		":/images/phone-box.svg",
+		":/images/protect-setting.svg",
+		":/images/ai-robot.svg",
+		":/images/settings.svg"
 	};
-
 }
 
 CMainWindow::CMainWindow(CTraderServices& services, QWidget* pParent) : QMainWindow(pParent), m_ui(std::make_unique<Ui::CMainWindowClass>())
@@ -248,18 +247,25 @@ void CMainWindow::ApplyTheme(bool bDark)
 		palette.setColor(QPalette::Link, QColor("#1677ff"));
 	}
 	qApp->setPalette(palette);
+	QIcon closeIcon = UIStyle::WindowIcon();
+	for (QPushButton* button : findChildren<QPushButton*>())
+	{
+		if (("closeButton" == button->objectName()) || ("keyboardSpriteClose" == button->objectName()))
+		{
+			button->setIcon(closeIcon);
+		}
+	}
 	UIStyle::Refresh(*this);
 	m_ui->lightThemeAction->setChecked(!bDark);
 	m_ui->darkThemeAction->setChecked(bDark);
 	UpdateWindowButtonIcons();
-	QString strTheme = bDark ? "black" : "white";
 	for (int nItem = 0; nItem < m_ui->treeWidget->topLevelItemCount(); ++nItem)
 	{
 		QTreeWidgetItem* pItem = m_ui->treeWidget->topLevelItem(nItem);
 		int nIndex = pItem->data(0, Qt::UserRole).toInt();
 		if ((0 <= nIndex) && (nIndex < NavigationIcons.size()))
 		{
-			pItem->setIcon(0, QIcon(NavigationIcons[nIndex].arg(strTheme)));
+			pItem->setIcon(0, UIStyle::WindowIcon(NavigationIcons[nIndex]));
 		}
 	}
 	setUpdatesEnabled(true);
@@ -274,11 +280,9 @@ void CMainWindow::UpdateClock()
 void CMainWindow::UpdateWindowButtonIcons()
 {
 	bool bMaximized = isMaximized();
-	QString strTheme = m_bDarkTheme ? "black" : "white";
-	m_ui->skinButton->setIcon(QIcon(QString(":/navigation/skin-setting-%1.png").arg(strTheme)));
-	m_ui->minimizeButton->setIcon(QIcon(QString(":/window/min-%1.png").arg(strTheme)));
-	m_ui->maximizeButton->setIcon(QIcon(QString(bMaximized ? ":/window/restore-%1.png" : ":/window/max-%1.png").arg(strTheme)));
-	m_ui->closeButton->setIcon(QIcon(QString(":/window/close-%1.png").arg(strTheme)));
+	m_ui->skinButton->setIcon(UIStyle::WindowIcon(":/images/shirt.svg"));
+	m_ui->minimizeButton->setIcon(UIStyle::WindowIcon(":/market/minus.svg"));
+	m_ui->maximizeButton->setIcon(UIStyle::WindowIcon(bMaximized ? ":/window/minimize.svg" : ":/window/maximize.svg"));
 	m_ui->maximizeButton->setToolTip(bMaximized ? "还原" : "最大化");
 }
 

@@ -152,7 +152,7 @@ public:
 		QWidget* empty = new QWidget(m_results);
 		QVBoxLayout* placeholder = new QVBoxLayout(empty);
 		placeholder->addStretch();
-		AIView::CIcon* icon = new AIView::CIcon(empty, ":/navigation/ai-trade-white.png", 50);
+		AIView::CIcon* icon = new AIView::CIcon(empty, ":/images/ai-robot.svg", 50);
 		icon->setObjectName("aiBadge");
 		QGraphicsOpacityEffect* opacity = new QGraphicsOpacityEffect(icon);
 		opacity->setOpacity(0.3);
@@ -400,7 +400,7 @@ private:
 
 	void UpdateSendButton()
 	{
-		static const QIcon idle = ComposerIcon(":/navigation/ai-trade-white.png", false);
+		static const QIcon idle = ComposerIcon(":/images/ai-robot.svg", false);
 		static QIcon cancel = ComposerIcon(":/strategy/cancel.svg", false);
 		static const QIcon send = ComposerIcon(":/ai/circle-arrow-up.svg", true);
 		bool hasText = !m_input->toPlainText().trimmed().isEmpty();
@@ -538,7 +538,7 @@ private:
 			}
 			title = AIView::Symbol(stock.security());
 			summary = tr("最新价 %1　涨跌幅 %2").arg(AIView::Number(quote.has_last_price(), quote.last_price()), AIView::Change(stock));
-			icon = ":/navigation/hqmarket-white.png";
+			icon = ":/images/hq-curve.svg";
 			action = tr("查看行情");
 		}
 		else if (result.has_position_summary())
@@ -546,7 +546,7 @@ private:
 			const request::ai::PositionSummary& positions = result.position_summary();
 			title = tr("账户持仓　%1").arg(QString::fromStdString(positions.account_label()));
 			summary = tr("持仓 %1 只　市值 %2").arg(positions.rows_size()).arg(AIView::Number(positions.has_market_value(), positions.market_value(), tr(" 元")));
-			icon = ":/navigation/risk-setting-white.png";
+			icon = ":/images/protect-setting.svg";
 			action = tr("查看持仓");
 		}
 		else
@@ -562,7 +562,7 @@ private:
 				return;
 			}
 			summary = AIView::Symbol(draft.security());
-			icon = ":/navigation/strategy-settings-white.png";
+			icon = ":/images/phone-box.svg";
 			action = tr("查看草稿");
 		}
 		size_t index = m_snapshots.size();

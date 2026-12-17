@@ -2,6 +2,7 @@
 #define XTRADER_COMPONENTS_CUISTYLE_H
 
 #include <QColor>
+#include <QIcon>
 #include <QString>
 class QLineEdit;
 class QWidget;
@@ -17,6 +18,8 @@ namespace UIStyle
 	QString Load(const QString& strResource);
 	void Apply(QWidget& widget, const QString& strResource);
 	void Refresh(QWidget& widget);
+	QIcon WindowIcon(const QString& path = QStringLiteral(":/ai/x.svg"));
+
 	void SetupSearchField(QLineEdit& field);
 } // namespace UIStyle
 

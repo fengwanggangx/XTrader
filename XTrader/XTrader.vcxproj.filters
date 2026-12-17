@@ -657,82 +657,31 @@
     <None Include="images\xtrader-app-icon.ico">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\ai-trade-white.png">
+    <None Include="images\ai-robot.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\ai-trade-black.png">
+    <None Include="images\check.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\skin-white-white.png">
+    <None Include="images\hq-curve.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\skin-white-black.png">
+    <None Include="images\phone-box.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\skin-black-white.png">
+    <None Include="images\protect-setting.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\skin-black-black.png">
+    <None Include="images\settings.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\check-white.png">
+    <None Include="images\shirt.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\check-black.png">
+    <None Include="images\window-maximize.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\hqmarket-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\hqmarket-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\strategy-settings-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\strategy-settings-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\risk-setting-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\risk-setting-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\system-settings-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\system-settings-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\skin-setting-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\skin-setting-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-min-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-max-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-restore-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-close-white.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-min-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-max-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-restore-black.png">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="images\window-close-black.png">
+    <None Include="images\window-minimize.svg">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="request\request.proto">

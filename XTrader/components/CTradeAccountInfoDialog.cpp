@@ -16,6 +16,7 @@ CTradeAccountInfoDialog::CTradeAccountInfoDialog(const request::TradeAccountReco
 	setStyleSheet(style.replace(QStringLiteral("#CTradeAccountLoginDialog"), QStringLiteral("#CTradeAccountInfoDialog")));
 	ui.titleFrame->installEventFilter(this);
 	ui.titleLabel->installEventFilter(this);
+	ui.closeButton->setIcon(UIStyle::WindowIcon());
 	connect(ui.closeButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(ui.loginButton, &QPushButton::clicked, this, &QDialog::accept);
 	ui.brokerEdit->setText(QString::fromStdString(account.broker_name()));
