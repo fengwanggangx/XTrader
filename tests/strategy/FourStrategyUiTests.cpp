@@ -294,16 +294,32 @@ int main(int argc, char** argv)
 			ai.OnRequestReply(reply);
 			app.processEvents();
 		};
+		view.show();
+		view.activateWindow();
+		app.processEvents();
+		input->setFocus();
 		auto first = submit("选股");
+		Check(!input->isEnabled() && !input->hasFocus(), "pending request disables input");
 		respond(first, true);
+		Check(input->hasFocus(), "reply restores input focus");
 		auto second = submit("查第1只行情");
+		QDialog dialog(&view);
+		dialog.setModal(true);
+		dialog.show();
+		app.processEvents();
 		respond(second, false);
+		Check(view.focusWidget() != input, "reply leaves focus alone during modal dialog");
+		dialog.close();
+		view.activateWindow();
+		app.processEvents();
 		Check(!back->isHidden(), "AI screen can be reopened after quote");
 		back->click();
 		Check(back->isHidden(), "AI back opens screen");
 		auto third = submit("再看第1只");
 		Check(requests.back().GetData().ai_chat_request().result_id() == std::to_string(first), "AI keeps screen reference");
 		send->click();
+		Check(input->hasFocus(), "cancel restores input focus");
+		view.hide();
 		Check(requests.back().GetType() == _TyRequest::AI_CANCEL &&
 				  requests.back().GetData().ai_cancel_request().request_id() == std::to_string(third),
 			"AI cancel targets pending request");

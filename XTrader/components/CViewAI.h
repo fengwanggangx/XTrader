@@ -7,6 +7,7 @@
 #include "CTradeAccountLoginDialog.h"
 
 #include "CAIResultPages.h"
+#include <QApplication>
 #include <QElapsedTimer>
 #include <QGraphicsOpacityEffect>
 #include <deque>
@@ -162,10 +163,8 @@ public:
 				return;
 			}
 			m_service->CancelPending();
-			m_pending = false;
-			m_elapsed.invalidate();
+			FinishRequest();
 			m_history->Reply(tr("已取消本次请求。"), -1, "aiNote");
-			UpdateComposer();
 		});
 	}
 
@@ -379,6 +378,7 @@ private:
 		if (!m_service->Send(text.toUtf8().toStdString(), account))
 		{
 			m_history->Reply(tr("发送失败，请检查连接或缩短输入。"), -1, "aiError");
+			RestoreInputFocus();
 			return;
 		}
 		m_elapsed.start();
@@ -430,12 +430,26 @@ private:
 		m_input->setPlaceholderText(!m_connected ? tr("交易服务未连接") : (m_pending ? tr("正在处理…") : tr("输入问题，例如：贵州茅台现在多少钱？")));
 	}
 
-	void ShowResponse(const request::ai::ChatResponse& response)
+	void RestoreInputFocus()
 	{
-		qint64 elapsed = m_elapsed.isValid() ? m_elapsed.elapsed() : -1;
+		if (m_input->isEnabled() && m_input->isVisible() && isActiveWindow() && nullptr == QApplication::activeModalWidget() && nullptr == QApplication::activePopupWidget())
+		{
+			m_input->setFocus();
+		}
+	}
+
+	void FinishRequest()
+	{
 		m_elapsed.invalidate();
 		m_pending = false;
 		UpdateComposer();
+		RestoreInputFocus();
+	}
+
+	void ShowResponse(const request::ai::ChatResponse& response)
+	{
+		qint64 elapsed = m_elapsed.isValid() ? m_elapsed.elapsed() : -1;
+		FinishRequest();
 		QString text = QString::fromStdString(response.reply());
 		if (request::ai::ChatResponse::CANCELLED == response.status())
 		{
