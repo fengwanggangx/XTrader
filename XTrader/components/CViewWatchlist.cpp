@@ -6,7 +6,7 @@
 #include "../system/CLoginService.h"
 
 #include <QHeaderView>
-#include <QInputDialog>
+#include <QPainter>
 #include <QMargins>
 #include "CMessageDialog.h"
 #include <QPointer>
@@ -54,6 +54,13 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 	m_pServices = &services;
 	m_ui->setupUi(this);
 	UIStyle::SetupSearchField(*m_ui->searchEdit);
+	QPixmap icon = QIcon(":/market/add.svg").pixmap(QSize(20, 20), devicePixelRatioF());
+	QPainter painter(&icon);
+	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+	painter.fillRect(icon.rect(), Qt::white);
+	painter.end();
+	m_ui->addButton->setIcon(QIcon(icon));
+	m_ui->addButton->setIconSize(QSize(20, 20));
 	m_ui->table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 	m_ui->table->sortByColumn(-1, Qt::AscendingOrder);
 	m_ui->table->SetSearchColumns({ 0, 1, static_cast<int>(MarketQuoteColumn::PinyinFullAliases) - 1, static_cast<int>(MarketQuoteColumn::PinyinShortAliases) - 1 });
@@ -159,9 +166,8 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 
 	connect(m_ui->addButton, &QPushButton::clicked, this, [this]()
 	{
-		bool bAccepted = false;
-		QString strCode = QInputDialog::getMultiLineText(this, "添加自选股", "输入一个或多个证券代码/名称，以换行、空格或逗号分隔", QString(), &bAccepted).trimmed();
-		if (bAccepted && !strCode.isEmpty())
+		QString strCode = CMessageDialog::GetMultiLineText(this, "添加自选股", "输入证券代码或名称，多个用换行、空格或逗号分隔");
+		if (!strCode.isEmpty())
 		{
 			QString strResult = m_controller->AddWatchlist(strCode);
 			if (!strResult.isEmpty())

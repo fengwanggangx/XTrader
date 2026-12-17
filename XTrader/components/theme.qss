@@ -84,6 +84,7 @@ QPushButton#aiNewChat, QPushButton#aiSend { padding: 0; border: none; border-rad
 QPushButton#aiSend:hover { background: #3978de; }
 QPushButton#aiNewChat:pressed, QPushButton#aiSend:pressed { background: #2053a6; }
 #addButton { background: #1677ff; color: #ffffff; border-color: #1677ff; }
+QWidget[marketPage="true"] QPushButton#addButton { padding: 0; }
 #skinButton { background: transparent; color: #536176; border: 1px solid transparent; border-radius: 6px; padding: 0; }
 #skinButton:hover, #skinButton:pressed { color: #1677ff; background: #eef3f8; border-color: #dce3ed; }
 #skinButton::menu-indicator { image: none; width: 0; height: 0; }

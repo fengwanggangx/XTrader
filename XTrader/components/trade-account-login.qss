@@ -61,3 +61,5 @@ CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #titleFrame > QWidg
 
 QDialog[standardDialog="true"] #messageText { background: transparent; color: #162033; border: none; padding: 0; }
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #messageText { color: #dce8f6; }
+QDialog[standardDialog="true"] #multiLineInput { background: #ffffff; color: #162033; border: none; padding: 4px; selection-background-color: #2563eb; selection-color: white; }
+CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #multiLineInput { background: #0f1e2d; color: #dce8f6; }

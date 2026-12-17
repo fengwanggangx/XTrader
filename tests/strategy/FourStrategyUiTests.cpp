@@ -196,6 +196,26 @@ std::uint64_t CAccountService::Send(
 int main(int argc, char** argv)
 {
 	QApplication app(argc, argv);
+	for (bool accept : { false, true })
+	{
+		QTimer::singleShot(0, &app, [accept]()
+		{
+			QWidget* dialog = QApplication::activeModalWidget();
+			Check(nullptr != dialog && dialog->property("standardDialog").toBool(), "standard input dialog");
+			QTextEdit* input = dialog->findChild<QTextEdit*>("multiLineInput");
+			QPushButton* confirm = dialog->findChild<QPushButton*>("loginButton");
+			QPushButton* cancel = dialog->findChild<QPushButton*>("cancelButton");
+			Check(nullptr != input && !input->isReadOnly() && !input->acceptRichText(), "plain multiline input");
+			Check(nullptr != confirm && nullptr != cancel && "确定" == confirm->text() && "取消" == cancel->text(), "input dialog actions");
+			input->setPlainText("  \n");
+			Check(!confirm->isEnabled(), "blank input disabled");
+			input->setPlainText(" 600519\n鸿特科技, 000970 ");
+			Check(confirm->isEnabled(), "batch input enabled");
+			(accept ? confirm : cancel)->click();
+		});
+		QString result = CMessageDialog::GetMultiLineText(nullptr, "添加自选股", "输入证券代码或名称，多个用换行、空格或逗号分隔");
+		Check(accept ? "600519\n鸿特科技, 000970" == result : result.isEmpty(), "batch input confirmation and cancellation");
+	}
 	CLoginService login;
 	CStrategyService service;
 	CHQService market;
