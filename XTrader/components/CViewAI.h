@@ -152,8 +152,11 @@ public:
 		QWidget* empty = new QWidget(m_results);
 		QVBoxLayout* placeholder = new QVBoxLayout(empty);
 		placeholder->addStretch();
-		AIView::CIcon* icon = new AIView::CIcon(empty, ":/navigation/ai-trade-white.png", 40);
+		AIView::CIcon* icon = new AIView::CIcon(empty, ":/navigation/ai-trade-white.png", 50);
 		icon->setObjectName("aiBadge");
+		QGraphicsOpacityEffect* opacity = new QGraphicsOpacityEffect(icon);
+		opacity->setOpacity(0.3);
+		icon->setGraphicsEffect(opacity);
 		placeholder->addWidget(icon, 0, Qt::AlignCenter);
 		QLabel* hint = AIView::Label(empty, tr("暂无结果"), "aiMuted");
 		hint->setAlignment(Qt::AlignCenter);
