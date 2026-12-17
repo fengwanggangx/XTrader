@@ -678,9 +678,6 @@
     <None Include="images\check-black.png">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\xtrader-app-icon.png">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="images\hqmarket-white.png">
       <Filter>Resource Files</Filter>
     </None>

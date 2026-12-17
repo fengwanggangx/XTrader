@@ -33,7 +33,7 @@ int main(int argc, char* argv[])
 	CMenuStyleFilter menuStyleFilter;
 	application.installEventFilter(&menuStyleFilter);
 	application.setApplicationName(QStringLiteral("XTrader"));
-	application.setWindowIcon(QIcon(":/branding/xtrader-app-icon.png"));
+	application.setWindowIcon(QIcon(":/branding/xtrader-app-icon.ico"));
 	CLogger::Initialize("xtrader");
 	MLOG_INFO(md::modules::global, "Application starting");
 	CBootLoader boot;

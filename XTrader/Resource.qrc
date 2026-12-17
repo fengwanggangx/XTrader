@@ -41,7 +41,7 @@
         <file alias="navigation/skin-black-black.png">images/skin-black-black.png</file>
         <file alias="navigation/check-white.png">images/check-white.png</file>
         <file alias="navigation/check-black.png">images/check-black.png</file>
-        <file alias="branding/xtrader-app-icon.png">images/xtrader-app-icon.png</file>
+        <file alias="branding/xtrader-app-icon.ico">images/xtrader-app-icon.ico</file>
         <file alias="navigation/skin-setting-white.png">images/skin-setting-white.png</file>
         <file alias="navigation/skin-setting-black.png">images/skin-setting-black.png</file>
         <file alias="navigation/hqmarket-white.png">images/hqmarket-white.png</file>

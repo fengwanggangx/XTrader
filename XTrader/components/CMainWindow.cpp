@@ -73,7 +73,7 @@ CMainWindow::CMainWindow(CTraderServices& services, QWidget* pParent) : QMainWin
 		return m_pServices->m_watchlist.Add({ FmtSecurityString(stock.code(), ParseMarket(stock.exchange())) });
 	});
 	setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
-	setWindowIcon(QIcon(":/branding/xtrader-app-icon.png"));
+	setWindowIcon(QIcon(":/branding/xtrader-app-icon.ico"));
 	UIInitialized();
 	ConnectSlots();
 	m_pKeyboardSprite = new CKeyboardSprite(this);
@@ -112,7 +112,7 @@ CMainWindow::~CMainWindow()
 void CMainWindow::UIInitialized()
 {
 	m_ui->titleBar->installEventFilter(this);
-	m_ui->appIconLabel->setPixmap(QPixmap(":/branding/xtrader-app-icon.png").scaled(24, 24, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+	m_ui->appIconLabel->setPixmap(windowIcon().pixmap(QSize(24, 24), devicePixelRatioF()));
 	QActionGroup* pThemeGroup = new QActionGroup(m_ui->skinMenu);
 	pThemeGroup->setExclusive(true);
 	pThemeGroup->addAction(m_ui->lightThemeAction);

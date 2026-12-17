@@ -249,7 +249,6 @@
     <None Include="images\skin-black-black.png" />
     <None Include="images\check-white.png" />
     <None Include="images\check-black.png" />
-    <None Include="images\xtrader-app-icon.png" />
     <None Include="images\hqmarket-white.png" />
     <None Include="images\hqmarket-black.png" />
     <None Include="images\strategy-settings-white.png" />
