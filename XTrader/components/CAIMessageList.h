@@ -71,7 +71,7 @@ namespace AIView
 			setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 			setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 			setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-			QFont face("Microsoft YaHei");
+			QFont face("Microsoft YaHei UI");
 			face.setPixelSize(14);
 			setFont(face);
 			QTextDocument* doc = document();

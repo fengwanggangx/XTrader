@@ -37,7 +37,7 @@ QPushButton { border: 1px solid #dce3ed; border-radius: 5px; background: #ffffff
 QPushButton:hover { border-color: #1677ff; color: #1677ff; }
 QScrollArea#aiHistory, #aiMessages, #aiResults QScrollArea, #aiResultPage { background: transparent; border: none; }
 QFrame#aiBubble { background: #e1edff; border: none; border-radius: 18px; }
-#aiMessages QTextEdit { border: none; padding: 0; background: transparent; font: 14px "Microsoft YaHei"; color: #162033; }
+#aiMessages QTextEdit { border: none; padding: 0; background: transparent; font: 14px "Microsoft YaHei UI"; color: #162033; }
 #aiMessages #aiUserText { color: #203657; }
 #aiTime, #aiClock, #aiMuted, #aiMessages #aiNote { color: #788599; font-size: 13px; }
 #aiMessages #aiError, #aiWarning { color: #a46300; }
@@ -55,9 +55,9 @@ QProgressBar#aiVolume { border: none; background: #dfe6ef; border-radius: 5px; }
 QProgressBar#aiVolume::chunk { background: #5089f6; border-radius: 5px; }
 #aiResults QPushButton#aiOpenDraft { background: #356ee4; color: white; border: none; border-radius: 7px; padding: 9px 18px; }
 #aiTable { font-size: 14px; }
-#aiResultPage QLabel { font-family: "Microsoft YaHei"; }
-#aiMessages QLabel { font-family: "Microsoft YaHei"; }
-#aiResultPage QTableWidget { font-family: "Microsoft YaHei"; }
+#aiResultPage QLabel { font-family: "Microsoft YaHei UI"; }
+#aiMessages QLabel { font-family: "Microsoft YaHei UI"; }
+#aiResultPage QTableWidget { font-family: "Microsoft YaHei UI"; }
 #aiResultPage QLabel#aiVolumeLabel { color: #162033; font-size: 14px; }
 [darkTheme="true"] #aiResultPage QLabel#aiVolumeLabel { color: #e6edf7; }
 [darkTheme="true"] QFrame#aiBubble { background: #294273; }

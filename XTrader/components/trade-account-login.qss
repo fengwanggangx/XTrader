@@ -1,5 +1,5 @@
 QDialog[standardDialog="true"] { background: #ffffff; color: #162033; font-size: 14px; border: 1px solid #cbd7e8; border-radius: 0px; outline: none; }
-QDialog[standardDialog="true"], QDialog[standardDialog="true"] QWidget { font-family: "Microsoft YaHei"; font-weight: normal; }
+QDialog[standardDialog="true"], QDialog[standardDialog="true"] QWidget { font-family: "Microsoft YaHei UI"; font-weight: normal; }
 QDialog[standardDialog="true"] QLabel { color: #162033; background: transparent; }
 QDialog[standardDialog="true"] QComboBox, QDialog[standardDialog="true"] QLineEdit { color: #162033; background: #ffffff; border: 1px solid #cbd7e8; border-radius: 0px; padding: 0px 6px; selection-background-color: #2563eb; }
 QDialog[standardDialog="true"] QComboBox:focus, QDialog[standardDialog="true"] QLineEdit:focus { border: 1px solid #2563eb; }
