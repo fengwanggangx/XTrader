@@ -34,7 +34,7 @@ QHeaderView#tradeAccountsHeader::section:first, QHeaderView#tradeAccountsHeader:
 QLineEdit { background: #ffffff; border: 1px solid #dce3ed; border-radius: 5px; padding: 6px 9px; }
 QPushButton { border: 1px solid #dce3ed; border-radius: 5px; background: #ffffff; color: #536176; padding: 5px 10px; }
 QPushButton:hover { border-color: #1677ff; color: #1677ff; }
-QScrollArea#aiHistory, #aiMessages, #aiResults, #aiResults QScrollArea, #aiResultPage { background: #ffffff; border: none; }
+QScrollArea#aiHistory, #aiMessages, #aiResults QScrollArea, #aiResultPage { background: transparent; border: none; }
 QFrame#aiBubble { background: #e1edff; border: none; border-radius: 18px; }
 #aiMessages QTextEdit { border: none; padding: 0; background: transparent; font: 14px "Microsoft YaHei"; color: #162033; }
 #aiMessages #aiUserText { color: #203657; }
@@ -59,7 +59,6 @@ QProgressBar#aiVolume::chunk { background: #5089f6; border-radius: 5px; }
 #aiResultPage QTableWidget { font-family: "Microsoft YaHei"; }
 #aiResultPage QLabel#aiVolumeLabel { color: #162033; font-size: 14px; }
 [darkTheme="true"] #aiResultPage QLabel#aiVolumeLabel { color: #e6edf7; }
-[darkTheme="true"] QScrollArea#aiHistory, [darkTheme="true"] #aiMessages, [darkTheme="true"] #aiResults, [darkTheme="true"] #aiResults QScrollArea, [darkTheme="true"] #aiResultPage { background: #17212e; }
 [darkTheme="true"] QFrame#aiBubble { background: #294273; }
 [darkTheme="true"] #aiMessages QTextEdit { color: #e6edf7; }
 [darkTheme="true"] #aiMessages #aiUserText { color: #edf3ff; }
@@ -72,13 +71,18 @@ QProgressBar#aiVolume::chunk { background: #5089f6; border-radius: 5px; }
 [darkTheme="true"] #aiGain, [darkTheme="true"] #aiPrice[trend="up"] { color: #ff8086; }
 [darkTheme="true"] #aiLoss, [darkTheme="true"] #aiPrice[trend="down"] { color: #45d7ab; }
 [darkTheme="true"] QProgressBar#aiVolume { background: #344c68; }
-QFrame#aiComposer { background: transparent; border: 1px solid #dce3ed; border-radius: 20px; }
+QPushButton#aiAccount { padding: 0 2px; border: none; background: transparent; color: #2965c7; }
+[darkTheme="true"] QPushButton#aiAccount { color: #99bdff; }
+QPushButton#aiAccount:hover, [darkTheme="true"] QPushButton#aiAccount:hover { color: #5082f5; text-decoration: underline; }
+QPushButton#aiNewChat:hover { background: #5082f5; }
+QFrame#aiChat, QStackedWidget#aiResults, QFrame#aiComposer { background: transparent; border: 1px solid #dce3ed; }
+QFrame#aiComposer { border-radius: 20px; }
 QPlainTextEdit#aiInput { background: transparent; border: none; color: #162033; font-size: 14px; placeholder-text-color: #788599; }
-CMainWindow[darkTheme="true"] QFrame#aiComposer { border-color: #344c62; }
+[darkTheme="true"] QFrame#aiChat, [darkTheme="true"] QStackedWidget#aiResults, [darkTheme="true"] QFrame#aiComposer { border-color: #344c62; }
 CMainWindow[darkTheme="true"] QPlainTextEdit#aiInput { color: #f2f3f5; placeholder-text-color: #999da3; }
-QPushButton#aiSend { padding: 0; border: none; border-radius: 14px; background: #2965c7; color: white; }
+QPushButton#aiNewChat, QPushButton#aiSend { padding: 0; border: none; border-radius: 14px; background: #2965c7; color: white; }
 QPushButton#aiSend:hover { background: #3978de; }
-QPushButton#aiSend:pressed { background: #2053a6; }
+QPushButton#aiNewChat:pressed, QPushButton#aiSend:pressed { background: #2053a6; }
 #addButton { background: #1677ff; color: #ffffff; border-color: #1677ff; }
 #skinButton { background: transparent; color: #536176; border: 1px solid transparent; border-radius: 6px; padding: 0; }
 #skinButton:hover, #skinButton:pressed { color: #1677ff; background: #eef3f8; border-color: #dce3ed; }

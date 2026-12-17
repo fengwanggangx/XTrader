@@ -14,6 +14,7 @@ public:
 	~CTradeAccountLoginDialog() override;
 
 	static QString GetPassword(const QString& account, QWidget* parent);
+	static QString SelectAccount(const QList<QPair<QString, QString>>& accounts, const QString& current, QWidget* parent);
 
 protected:
 	bool eventFilter(QObject* pObject, QEvent* pEvent) override;

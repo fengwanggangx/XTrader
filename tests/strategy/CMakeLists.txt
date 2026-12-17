@@ -41,6 +41,7 @@ add_test(NAME StrategyManagementTests COMMAND StrategyManagementTests)
 set_tests_properties(StrategyManagementTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_executable(FourStrategyUiTests FourStrategyUiTests.cpp
+ "${taskRoot}/components/CTradeAccountLoginDialog.cpp"
  "${taskRoot}/components/CMessageDialog.cpp"
  "${taskRoot}/Resource.qrc"
  "${taskRoot}/service/ai/CAIService.cpp"

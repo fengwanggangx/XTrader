@@ -3,11 +3,12 @@
 #include "../request/ai.pb.h"
 #include "../service/ai/CAIService.h"
 #include "../service/account/CAccountService.h"
-#include <QComboBox>
-#include <QSignalBlocker>
+#include "CMessageDialog.h"
+#include "CTradeAccountLoginDialog.h"
 
 #include "CAIResultPages.h"
 #include <QElapsedTimer>
+#include <QGraphicsOpacityEffect>
 #include <deque>
 #include <optional>
 #include <QHBoxLayout>
@@ -40,28 +41,35 @@ public:
 		QHBoxLayout* pLayout = new QHBoxLayout(this);
 		QWidget* pConversation = new QWidget(this);
 		QVBoxLayout* pConversationLayout = new QVBoxLayout(pConversation);
-		QHBoxLayout* pHeader = new QHBoxLayout;
-		pHeader->addWidget(new QLabel(tr("AI 助手"), pConversation));
-		pHeader->addStretch();
-		m_accounts = new QComboBox(pConversation);
-		m_accounts->setToolTip(tr("选择持仓分析使用的交易账户"));
-		m_accounts->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-		m_accounts->setMinimumContentsLength(11);
-		m_accounts->setVisible(false);
-		pHeader->addWidget(m_accounts);
-		connect(m_accounts, &QComboBox::currentIndexChanged, this, [this](int)
-		{
-			ClearConversation();
-		});
-		QPushButton* pReset = new QPushButton(tr("新建对话"), pConversation);
-		pHeader->addWidget(pReset);
-		pConversationLayout->addLayout(pHeader);
-		m_return_screen = new QPushButton(tr("返回选股结果"), pConversation);
+		pConversationLayout->setContentsMargins(9, 0, 9, 9);
+		QFrame* chat = new QFrame(pConversation);
+		chat->setObjectName("aiChat");
+		QVBoxLayout* chatLayout = new QVBoxLayout(chat);
+		chatLayout->setContentsMargins(0, 0, 0, 0);
+		chatLayout->setSpacing(0);
+		QHBoxLayout* header = new QHBoxLayout;
+		header->setContentsMargins(8, 6, 8, 0);
+		m_return_screen = new QPushButton(tr("返回选股结果"), chat);
 		m_return_screen->hide();
-		pConversationLayout->addWidget(m_return_screen);
-
-		m_history = new AIView::CAIMessageList(pConversation);
-		pConversationLayout->addWidget(m_history, 1);
+		header->addWidget(m_return_screen);
+		header->addStretch();
+		QPushButton* pReset = new QPushButton(chat);
+		pReset->setObjectName("aiNewChat");
+		pReset->setAccessibleName(tr("新建对话"));
+		pReset->setToolTip(pReset->accessibleName());
+		pReset->setCursor(Qt::PointingHandCursor);
+		pReset->setFixedSize(28, 28);
+		pReset->setIcon(ComposerIcon(":/market/add.svg", false));
+		pReset->setIconSize(QSize(22, 22));
+		m_reset_opacity = new QGraphicsOpacityEffect(pReset);
+		m_reset_opacity->setOpacity(0.5);
+		pReset->setGraphicsEffect(m_reset_opacity);
+		pReset->installEventFilter(this);
+		header->addWidget(pReset);
+		chatLayout->addLayout(header);
+		m_history = new AIView::CAIMessageList(chat);
+		chatLayout->addWidget(m_history, 1);
+		pConversationLayout->addWidget(chat, 1);
 
 		QFrame* composer = new QFrame(pConversation);
 		composer->setObjectName("aiComposer");
@@ -74,11 +82,40 @@ public:
 		m_input->setTabChangesFocus(true);
 		m_input->installEventFilter(this);
 		layout->addWidget(m_input, 1);
+		QHBoxLayout* actions = new QHBoxLayout;
+		actions->setSpacing(8);
+		actions->addStretch();
+		m_account_button = new QPushButton(composer);
+		m_account_button->setObjectName("aiAccount");
+		m_account_button->setCursor(Qt::PointingHandCursor);
+		m_account_button->setToolTip(tr("选择持仓分析使用的交易账户"));
+		m_account_button->hide();
+		actions->addWidget(m_account_button);
+		connect(m_account_button, &QPushButton::clicked, this, [this]()
+		{
+			QString selected = CTradeAccountLoginDialog::SelectAccount(m_accounts, m_account, this);
+			if (selected.isEmpty() || selected == m_account)
+			{
+				return;
+			}
+			// 弹窗打开期间，账户可能已断开连接。
+			for (const auto& account : m_accounts)
+			{
+				if (selected == account.second)
+				{
+					m_account = selected;
+					m_account_button->setText(account.first);
+					ClearConversation();
+					break;
+				}
+			}
+		});
 		m_send = new QPushButton(composer);
 		m_send->setObjectName("aiSend");
 		m_send->setFixedSize(28, 28);
 		m_send->setCursor(Qt::PointingHandCursor);
-		layout->addWidget(m_send, 0, Qt::AlignRight);
+		actions->addWidget(m_send);
+		layout->addLayout(actions);
 		pConversationLayout->addWidget(composer);
 		connect(m_input, &QPlainTextEdit::textChanged, this, &CViewAI::UpdateSendButton);
 		UpdateComposer();
@@ -112,7 +149,10 @@ public:
 
 		connect(pReset, &QPushButton::clicked, this, [this]()
 		{
-			ClearConversation();
+			if (CMessageDialog::Show(this, tr("确定重置当前对话吗？对话记录和结果将被清空。"), tr("重置对话"), CMessageDialog::Mode::Confirm))
+			{
+				ClearConversation();
+			}
 		});
 		connect(m_send, &QPushButton::clicked, this, [this]()
 		{
@@ -191,10 +231,8 @@ public:
 private:
 	void RefreshAccounts()
 	{
-		QString previous = m_accounts->currentData().toString();
-		QSignalBlocker block(m_accounts);
-		m_accounts->clear();
-		m_accounts->addItem(tr("选择交易账户"));
+		m_accounts.clear();
+		QString label;
 		if (m_connected && (nullptr != m_account_service))
 		{
 			for (const auto& record : m_account_service->GetAccounts())
@@ -210,21 +248,37 @@ private:
 				{
 					broker = tr("券商 %1").arg(record.broker_id());
 				}
-				m_accounts->addItem(tr("%1 %2").arg(broker, suffix),
-					QString::fromStdString(EncodeAccount(AccountIndex(record))));
+				QString key = QString::fromStdString(EncodeAccount(AccountIndex(record)));
+				m_accounts.emplaceBack(tr("%1 %2").arg(broker, suffix), key);
+				if (key == m_account)
+				{
+					label = m_accounts.last().first;
+				}
 			}
 		}
-		int selection = previous.isEmpty() ? -1 : m_accounts->findData(previous);
-		m_accounts->setCurrentIndex(0 < selection ? selection : (2 == m_accounts->count() ? 1 : 0));
-		m_accounts->setVisible(1 < m_accounts->count());
-		if (!previous.isEmpty() && 0 > selection)
+		if (label.isEmpty())
 		{
-			ClearConversation();
+			if (!m_account.isEmpty())
+			{
+				m_account.clear();
+				ClearConversation();
+			}
+			if (1 == m_accounts.size())
+			{
+				label = m_accounts.first().first;
+				m_account = m_accounts.first().second;
+			}
 		}
+		m_account_button->setText(label.isEmpty() ? tr("选择交易账户") : label);
+		m_account_button->setVisible(!m_accounts.isEmpty());
 	}
 
 	bool eventFilter(QObject* object, QEvent* event) override
 	{
+		if (object == m_reset_opacity->parent() && (QEvent::Enter == event->type() || QEvent::Leave == event->type()))
+		{
+			m_reset_opacity->setOpacity(QEvent::Enter == event->type() ? 1.0 : 0.5);
+		}
 		if (object == m_input && (QEvent::InputMethod == event->type() || QEvent::FocusOut == event->type()))
 		{
 			bool composing = QEvent::InputMethod == event->type() && !static_cast<QInputMethodEvent*>(event)->preeditString().isEmpty();
@@ -321,7 +375,7 @@ private:
 			return;
 		}
 		_TyAccountIndex account;
-		DecodeAccount(m_accounts->currentData().toString().toStdString(), account);
+		DecodeAccount(m_account.toStdString(), account);
 		if (!m_service->Send(text.toUtf8().toStdString(), account))
 		{
 			m_history->Reply(tr("发送失败，请检查连接或缩短输入。"), -1, "aiError");
@@ -549,8 +603,11 @@ private:
 	_TyStockHandler m_open_stock;
 	_TyOpenDraftHandler m_open_draft;
 
+	QGraphicsOpacityEffect* m_reset_opacity{ nullptr };
 	QPushButton* m_send{ nullptr };
-	QComboBox* m_accounts{ nullptr };
+	QString m_account;
+	QPushButton* m_account_button{ nullptr };
+	QList<QPair<QString, QString>> m_accounts;
 	QScrollArea* m_detail{ nullptr };
 	QPlainTextEdit* m_input{ nullptr };
 	QStackedWidget* m_results{ nullptr };

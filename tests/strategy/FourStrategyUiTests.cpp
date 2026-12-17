@@ -228,9 +228,39 @@ int main(int argc, char** argv)
 			return nullptr;
 		};
 		QPushButton* send = view.findChild<QPushButton*>("aiSend");
+		QPushButton* newChat = view.findChild<QPushButton*>("aiNewChat");
+		Check(nullptr != newChat && newChat->text().isEmpty() && !newChat->icon().isNull() && "新建对话" == newChat->accessibleName(), "new chat icon and accessible name");
 		auto* back = button("返回选股结果");
 		Check(input && send && back && back->isHidden(), "AI composer initial state");
 		Check(!send->isEnabled() && !send->icon().isNull(), "AI idle icon");
+		QPushButton* accountButton = view.findChild<QPushButton*>("aiAccount");
+		Check(nullptr != accountButton && accountButton->text().endsWith("****0123") && nullptr == view.findChild<QComboBox*>(), "single account shown as masked text");
+		record.set_account("000456");
+		accounts.push_back(record);
+		view.SetConnected(true);
+		input->setPlainText("保留草稿");
+		auto chooseAccount = [&](bool confirm)
+		{
+			QTimer::singleShot(0, &view, [confirm]()
+			{
+				QWidget* dialog = QApplication::activeModalWidget();
+				Check(nullptr != dialog && "选择账户" == dialog->windowTitle(), "account selection dialog");
+				QComboBox* combo = dialog->findChild<QComboBox*>("siteCombo");
+				Check(nullptr != combo && combo->isVisible() && 2 == combo->count() && 0 == combo->currentIndex(), "current account selected");
+				QLabel* label = dialog->findChild<QLabel*>("siteComboLabel");
+				Check(nullptr != label && 10 == combo->x() - label->x() - label->sizeHint().width(), "account label spacing");
+				combo->setCurrentIndex(1);
+				dialog->findChild<QPushButton*>(confirm ? "loginButton" : "cancelButton")->click();
+			});
+			accountButton->click();
+		};
+		chooseAccount(false);
+		Check(accountButton->text().endsWith("****0123") && "保留草稿" == input->toPlainText(), "cancel keeps account and draft");
+		chooseAccount(true);
+		Check(accountButton->text().endsWith("****0456") && input->toPlainText().isEmpty(), "confirmed switch resets conversation");
+		accounts.pop_back();
+		view.SetConnected(true);
+		Check(accountButton->text().endsWith("****0123"), "removed account falls back to only connected account");
 		qint64 idleIcon = send->icon().cacheKey();
 		input->setPlainText("  ");
 		Check(!send->isEnabled() && idleIcon == send->icon().cacheKey(), "AI ignores whitespace");
@@ -312,7 +342,8 @@ int main(int argc, char** argv)
 			ai.OnRequestReply(reply);
 			app.processEvents();
 		};
-		button("新建对话")->click();
+		CloseWarning();
+		newChat->click();
 		request::ai::ChatResponse sample;
 		sample.set_conversation_id("conversation");
 		sample.set_reply("中京电子（002579）最新价 15.65 元，上涨 5.96%。\n右侧已显示行情详情。");
@@ -347,7 +378,18 @@ int main(int argc, char** argv)
 		quote->mutable_quote()->clear_volume_ratio();
 		deliver("再查一次", sample);
 		Check(view.findChildren<QProgressBar*>("aiVolume").isEmpty(), "missing ratio hidden");
-		button("新建对话")->click();
+		input->setPlainText("保留草稿");
+		QTimer::singleShot(0, []()
+		{
+			QWidget* dialog = QApplication::activeModalWidget();
+			Check(nullptr != dialog && "重置对话" == dialog->windowTitle(), "reset confirmation");
+			dialog->findChild<QPushButton*>("cancelButton")->click();
+		});
+		newChat->click();
+		Check("保留草稿" == input->toPlainText() && !view.findChildren<QPushButton*>("aiResultCard").isEmpty() && 1 == view.findChild<QStackedWidget*>("aiResults")->currentIndex(), "cancel keeps draft, chat and results");
+		CloseWarning();
+		newChat->click();
+		Check(input->toPlainText().isEmpty() && view.findChildren<QPushButton*>("aiResultCard").isEmpty() && 0 == view.findChild<QStackedWidget*>("aiResults")->currentIndex(), "confirmed reset clears chat and results");
 		request::ai::StockList* screen = result->mutable_stock_list();
 		screen->mutable_criteria()->set_breakout_days(20);
 		screen->mutable_criteria()->set_exclude_st(true);
@@ -384,7 +426,8 @@ int main(int argc, char** argv)
 		Check("screen-b" == requests.back().GetData().ai_chat_request().result_id(), "history does not change screen reference");
 		back->click();
 		Check(back->isHidden(), "return latest screen");
-		button("新建对话")->click();
+		CloseWarning();
+		newChat->click();
 		request::ai::PositionSummary* summary = result->mutable_position_summary();
 		summary->set_account_label("测试账户 1234");
 		summary->set_market_value(100000);
@@ -409,7 +452,8 @@ int main(int argc, char** argv)
 		summary->mutable_rows(0)->clear_weight_percent();
 		deliver("刷新持仓", sample);
 		Check(view.findChildren<QFrame*>("aiWeight").isEmpty(), "partial weights suppress distribution");
-		button("新建对话")->click();
+		CloseWarning();
+		newChat->click();
 		result->clear_data_time_ms();
 		request::ai::StrategyDraft* draft = result->mutable_strategy_draft();
 		draft->mutable_security()->set_code("600519");
@@ -471,7 +515,8 @@ int main(int argc, char** argv)
 		view.SetConnected(false);
 		Check(view.findChildren<QPushButton*>("aiResultCard").isEmpty() && view.findChildren<QWidget*>("aiClock").isEmpty(), "disconnect clears history");
 		view.SetConnected(true);
-		button("新建对话")->click();
+		CloseWarning();
+		newChat->click();
 		sendSuccess = false;
 		input->setPlainText("发送失败");
 		send->click();

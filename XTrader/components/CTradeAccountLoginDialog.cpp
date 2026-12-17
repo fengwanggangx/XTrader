@@ -57,6 +57,18 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(QWidget* parent)
 	CSinglePixelBorder::Install(*m_ui->titleFrame, 0.0, Qt::BottomEdge);
 	CSinglePixelBorder::Install(*m_ui->divider, 0.0, Qt::TopEdge);
 	CSinglePixelBorder::Install(*m_ui->cancelButton, 4.0);
+	for (QComboBox* pCombo : { m_ui->brokerCombo, m_ui->siteCombo })
+	{
+		pCombo->setFrame(false);
+		pCombo->setItemDelegate(new CComboItemDelegate(*pCombo));
+		pCombo->view()->setFrameShape(QFrame::NoFrame);
+		QFrame* pPopup = qobject_cast<QFrame*>(pCombo->view()->parentWidget());
+		if (nullptr != pPopup)
+		{
+			pPopup->setFrameShape(QFrame::NoFrame);
+		}
+		CSinglePixelBorder::Install(*pCombo->view());
+	}
 	connect(m_ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 }
 
@@ -81,24 +93,44 @@ QString CTradeAccountLoginDialog::GetPassword(const QString& account, QWidget* p
 	return QDialog::Accepted == dialog.exec() ? ui.passwordEdit->text() : QString();
 }
 
+QString CTradeAccountLoginDialog::SelectAccount(const QList<QPair<QString, QString>>& accounts, const QString& current, QWidget* parent)
+{
+	CTradeAccountLoginDialog dialog(parent);
+	Ui::CTradeAccountLoginDialog& ui = *dialog.m_ui;
+	dialog.setWindowTitle(tr("选择账户"));
+	ui.titleLabel->setText(dialog.windowTitle());
+	ui.brokerComboLabel->hide();
+	ui.brokerCombo->hide();
+	ui.accountEditLabel->hide();
+	ui.accountEdit->hide();
+	ui.passwordEditLabel->hide();
+	ui.passwordEdit->hide();
+	ui.formLayout->setColumnStretch(1, 1);
+	ui.siteComboLabel->setText(tr("账户"));
+	ui.siteCombo->setPlaceholderText(tr("请选择账户"));
+	for (const auto& account : accounts)
+	{
+		ui.siteCombo->addItem(account.first, account.second);
+	}
+	ui.siteCombo->setCurrentIndex(ui.siteCombo->findData(current));
+	ui.loginButton->setText(tr("确定"));
+	ui.loginButton->setEnabled(0 <= ui.siteCombo->currentIndex());
+	connect(ui.siteCombo, &QComboBox::currentIndexChanged, &dialog, [&ui](int index)
+	{
+		ui.loginButton->setEnabled(0 <= index);
+	});
+	connect(ui.loginButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+	dialog.setFixedHeight(dialog.height() - 2 * (ui.siteCombo->minimumHeight() + ui.formLayout->verticalSpacing()));
+	ui.siteCombo->setFocus();
+	return QDialog::Accepted == dialog.exec() ? ui.siteCombo->currentData().toString() : QString();
+}
+
 CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QWidget* pParent)
 	: CTradeAccountLoginDialog(pParent)
 {
 	m_pServices = &services;
 	m_ui->passwordEditLabel->hide();
 	m_ui->passwordEdit->hide();
-	for (QComboBox* pCombo : { m_ui->brokerCombo, m_ui->siteCombo })
-	{
-		pCombo->setFrame(false);
-		pCombo->setItemDelegate(new CComboItemDelegate(*pCombo));
-		pCombo->view()->setFrameShape(QFrame::NoFrame);
-		QFrame* pPopup = qobject_cast<QFrame*>(pCombo->view()->parentWidget());
-		if (nullptr != pPopup)
-		{
-			pPopup->setFrameShape(QFrame::NoFrame);
-		}
-		CSinglePixelBorder::Install(*pCombo->view());
-	}
 	connect(m_ui->brokerCombo, &QComboBox::currentIndexChanged, this,
 		[this](int index)
 	{
