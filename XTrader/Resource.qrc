@@ -27,7 +27,9 @@
         <file alias="styles/login.qss">components/login.qss</file>
         <file alias="styles/server-settings.qss">components/server-settings.qss</file>
         <file alias="styles/register.qss">components/register.qss</file>
-        <file>images/login.jpg</file>
+        <file>images/login_background.png</file>
+        <file>images/settings.svg</file>
+        <file>images/login-chevron.svg</file>
         <file alias="ai/clock.svg">images/clock.svg</file>
         <file alias="ai/x.svg">images/x.svg</file>
         <file alias="ai/circle-arrow-up.svg">images/circle-arrow-up.svg</file>

@@ -1,47 +1,132 @@
 QDialog#LoginWindowClass
 {
-	background-image: url(:/images/login.jpg);
- 	background-repeat: no-repeat;
-	background-position: center;
-
+	background: #00152c url(:/images/login_background.png) no-repeat center;
 }
 
-#label
+#LoginWindowClass > QWidget
 {
+	font: 15px "Microsoft YaHei UI";
 	color: white;
+}
+
+#LoginWindowClass > #titleAccent
+{
+	background: #006fff;
+	border-radius: 1px;
+}
+
+#LoginWindowClass > #label
+{
+	font-size: 21px;
 	font-weight: bold;
 }
 
-#label_user
+#LoginWindowClass > QLineEdit,
+#LoginWindowClass > QComboBox
 {
+	background: #041b35;
+	border: 1px solid #50637b;
+	border-radius: 3px;
+	padding: 0 8px;
+	selection-background-color: #006fff;
+}
+
+#LoginWindowClass > QLineEdit:focus,
+#LoginWindowClass > QComboBox:focus
+{
+	border-color: #4079b3;
+}
+
+#comboBox_user QLineEdit
+{
+	background: transparent;
+	border: none;
 	color: white;
+	font: 15px "Microsoft YaHei UI";
 }
 
-#label_passwd
+#comboBox_user::drop-down
 {
+	width: 26px;
+	border: none;
+}
+
+#comboBox_user::down-arrow
+{
+	image: url(:/images/login-chevron.svg);
+	width: 12px;
+	height: 7px;
+}
+
+#comboBox_user QAbstractItemView
+{
+	background: #041b35;
 	color: white;
+	border: 1px solid #50637b;
+	selection-background-color: #165394;
+	selection-color: white;
 }
 
-#label_checkcode
+#LoginWindowClass > QCheckBox
 {
-	color: white;
+	font-size: 14px;
+	spacing: 6px;
 }
 
-#checkBox_remember
+#checkBox_remember::indicator
 {
-	color: white;
+	width: 12px;
+	height: 12px;
+	border: 1px solid #8196b0;
+	border-radius: 3px;
+	background: #041b35;
 }
 
-#pushButton_register { color: white; background: transparent; border: none; text-decoration: underline; } #pushButton_register:hover { color: #bde8ff; }
-
-#pushButton_settings { color: white; } #pushButton_settings:hover { background-color: #4098c5; }
-
-#pushButton_close
+#checkBox_remember::indicator:checked
 {
-	color: white;
+	background: #006fff;
+	border-color: #006fff;
+	image: url(:/navigation/check-black.png);
 }
-#pushButton_close:hover
-{
-	background-color: #add8e6;
 
+#checkBox_remember::indicator:hover,
+#checkBox_remember::indicator:focus
+{
+	border-color: #76bcff;
 }
+
+#LoginWindowClass > QPushButton
+{
+	background: transparent;
+	border: none;
+	border-radius: 3px;
+	icon-size: 18px;
+}
+
+#LoginWindowClass > #pushButton_login
+{
+	background: #006fff;
+	font-size: 13px;
+	font-weight: normal;
+}
+
+#LoginWindowClass > #pushButton_login:hover { background: #2085ff; }
+#LoginWindowClass > #pushButton_login:pressed { background: #005bd5; }
+#LoginWindowClass > #pushButton_login:disabled { background: #234d80; color: #a6c6e9; }
+
+#LoginWindowClass > #label_user,
+#LoginWindowClass > #label_passwd,
+#LoginWindowClass > #label_checkcode
+{
+	font-size: 13px;
+}
+
+#LoginWindowClass > #pushButton_register
+{
+	color: #79c5ff;
+	font-size: 12px;
+}
+
+#LoginWindowClass > #pushButton_register:hover { color: #bde8ff; }
+#LoginWindowClass > #pushButton_settings:hover { background: #173c62; }
+#LoginWindowClass > #pushButton_close:hover { background: #c63845; }

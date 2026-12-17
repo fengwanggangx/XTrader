@@ -15,11 +15,26 @@
 #include <QPointer>
 #include <QSettings>
 #include <QStyledItemDelegate>
+#include <QSvgRenderer>
 #include <algorithm>
 #include <functional>
 
 namespace
 {
+	QIcon LoginIcon(const QString& path)
+	{
+		QSvgRenderer svg(path);
+		QPixmap pixmap(36, 36);
+		pixmap.setDevicePixelRatio(2);
+		pixmap.fill(Qt::transparent);
+		QPainter painter(&pixmap);
+		svg.render(&painter, QRectF(0, 0, 18, 18));
+		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+		painter.fillRect(0, 0, 18, 18, Qt::white);
+		painter.end();
+		return QIcon(pixmap);
+	}
+
 	class CUserItemDelegate final : public QStyledItemDelegate
 	{
 	public:
@@ -65,8 +80,16 @@ LoginWindow::LoginWindow(CTraderServices& services, QWidget* pParent) : QDialog(
 {
 	m_pServices = &services;
 	m_ui->setupUi(this);
+	QFont loginFont = font();
+	loginFont.setStyleStrategy(QFont::PreferAntialias);
+	setFont(loginFont);
 	UIStyle::Apply(*this, ":/styles/login.qss");
+	QFont passwordFont = m_ui->lineEdit_passwd->font();
+	passwordFont.setLetterSpacing(QFont::AbsoluteSpacing, 1.5);
+	m_ui->lineEdit_passwd->setFont(passwordFont);
 	setWindowFlag(Qt::FramelessWindowHint);
+	m_ui->pushButton_settings->setIcon(LoginIcon(":/images/settings.svg"));
+	m_ui->pushButton_close->setIcon(LoginIcon(":/ai/x.svg"));
 	ConnectSlots();
 	m_ui->checkBox_remember->setChecked(QSettings("Mary", "Mary").value("Login/RememberPassword", true).toBool());
 	m_ui->comboBox_user->setItemDelegate(new CUserItemDelegate([this](int nIndex)
@@ -288,7 +311,7 @@ void LoginWindow::DeleteUser(int nIndex)
 		return;
 	}
 	QString strUser = QString::fromStdString(m_users[static_cast<std::size_t>(nIndex)].m_strUser);
-	if (!CMessageDialog::Show(this, QString("确定删除已保存账号“%1”吗？").arg(strUser), "删除账号", CMessageDialog::Mode::Confirm))
+	if (!CMessageDialog::Show(this, QString("确定删除已保存账户“%1”吗？").arg(strUser), "删除账户", CMessageDialog::Mode::Confirm))
 	{
 		return;
 	}
