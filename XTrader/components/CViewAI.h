@@ -59,7 +59,7 @@ public:
 		pReset->setAccessibleName(tr("新建对话"));
 		pReset->setToolTip(pReset->accessibleName());
 		pReset->setCursor(Qt::PointingHandCursor);
-		pReset->setFixedSize(28, 28);
+		pReset->setFixedSize(24, 24);
 		pReset->setIcon(ComposerIcon(":/market/add.svg", false));
 		pReset->setIconSize(QSize(22, 22));
 		m_reset_opacity = new QGraphicsOpacityEffect(pReset);
@@ -90,8 +90,33 @@ public:
 		m_account_button->setObjectName("aiAccount");
 		m_account_button->setCursor(Qt::PointingHandCursor);
 		m_account_button->setToolTip(tr("选择持仓分析使用的交易账户"));
-		m_account_button->hide();
-		actions->addWidget(m_account_button);
+		m_account_button->setText(tr("请选择账户"));
+		m_account_button->setEnabled(false);
+		QHBoxLayout* accountLayout = new QHBoxLayout;
+		accountLayout->setSpacing(1);
+		actions->addLayout(accountLayout);
+		accountLayout->addWidget(m_account_button);
+		m_clear_account = new QPushButton(composer);
+		m_clear_account->setObjectName("aiClearAccount");
+		m_clear_account->setAccessibleName(tr("清除账户选择"));
+		m_clear_account->setToolTip(m_clear_account->accessibleName());
+		m_clear_account->setCursor(Qt::PointingHandCursor);
+		m_clear_account->setFixedSize(14, 14);
+		m_clear_account->setIconSize(QSize(14, 14));
+		m_clear_account->setIcon(ClearAccountIcon(false));
+		m_clear_account->installEventFilter(this);
+		accountLayout->addWidget(m_clear_account);
+		connect(m_clear_account, &QPushButton::clicked, this, [this]()
+		{
+			if (m_account.isEmpty())
+			{
+				return;
+			}
+			m_account_cleared = true;
+			m_account.clear();
+			UpdateAccountLabel(QString());
+			ClearConversation(true);
+		});
 		connect(m_account_button, &QPushButton::clicked, this, [this]()
 		{
 			QString selected = CTradeAccountLoginDialog::SelectAccount(m_accounts, m_account, this);
@@ -105,7 +130,8 @@ public:
 				if (selected == account.second)
 				{
 					m_account = selected;
-					m_account_button->setText(account.first);
+					m_account_cleared = false;
+					UpdateAccountLabel(account.first);
 					ClearConversation();
 					break;
 				}
@@ -228,6 +254,11 @@ public:
 	}
 
 private:
+	void UpdateAccountLabel(const QString& label)
+	{
+		m_account_button->setText(label.isEmpty() ? tr("请选择账户") : label);
+	}
+
 	void RefreshAccounts()
 	{
 		m_accounts.clear();
@@ -262,18 +293,23 @@ private:
 				m_account.clear();
 				ClearConversation();
 			}
-			if (1 == m_accounts.size())
+			if (!m_account_cleared && 1 == m_accounts.size())
 			{
 				label = m_accounts.first().first;
 				m_account = m_accounts.first().second;
 			}
 		}
-		m_account_button->setText(label.isEmpty() ? tr("选择交易账户") : label);
-		m_account_button->setVisible(!m_accounts.isEmpty());
+		UpdateAccountLabel(label);
+		m_account_button->setEnabled(!m_accounts.isEmpty());
 	}
 
 	bool eventFilter(QObject* object, QEvent* event) override
 	{
+		if (object == m_clear_account && (QEvent::Enter == event->type() || QEvent::Leave == event->type() || QEvent::Hide == event->type() || QEvent::PaletteChange == event->type()))
+		{
+			bool hovered = QEvent::Enter == event->type() || (QEvent::PaletteChange == event->type() && m_clear_account->underMouse());
+			m_clear_account->setIcon(ClearAccountIcon(hovered));
+		}
 		if (object == m_reset_opacity->parent() && (QEvent::Enter == event->type() || QEvent::Leave == event->type()))
 		{
 			m_reset_opacity->setOpacity(QEvent::Enter == event->type() ? 1.0 : 0.5);
@@ -329,7 +365,7 @@ private:
 		return true;
 	}
 
-	static QIcon ComposerIcon(const QString& path, bool arrow)
+	static QIcon ComposerIcon(const QString& path, bool arrow, const QColor& color = Qt::white)
 	{
 		QPixmap image(32, 32);
 		image.fill(Qt::transparent);
@@ -345,12 +381,18 @@ private:
 		int offset = (32 - size) / 2;
 		painter.drawPixmap(offset, offset, QIcon(path).pixmap(size, size));
 		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-		painter.fillRect(image.rect(), Qt::white);
+		painter.fillRect(image.rect(), color);
 		painter.end();
 		image.setDevicePixelRatio(2);
 		QIcon icon(image);
 		icon.addPixmap(image, QIcon::Disabled);
 		return icon;
+	}
+
+	QIcon ClearAccountIcon(bool hovered) const
+	{
+		static const QIcon active = ComposerIcon(":/ai/x.svg", false, QColor("#5082f5"));
+		return hovered ? active : ComposerIcon(":/ai/x.svg", false, m_clear_account->palette().buttonText().color());
 	}
 
 	void UpdateSendButton()
@@ -391,7 +433,7 @@ private:
 		UpdateComposer();
 	}
 
-	void ClearConversation()
+	void ClearConversation(bool keepDraft = false)
 	{
 		if (nullptr != m_service)
 		{
@@ -403,7 +445,10 @@ private:
 		m_input_history.clear();
 		m_history_index = 0;
 		m_input_draft.clear();
-		m_input->clear();
+		if (!keepDraft)
+		{
+			m_input->clear();
+		}
 		m_detail->setWidget(new QWidget(m_detail));
 		m_snapshots.clear();
 		m_latest_screen.reset();
@@ -621,6 +666,8 @@ private:
 	QPushButton* m_send{ nullptr };
 	QString m_account;
 	QPushButton* m_account_button{ nullptr };
+	QPushButton* m_clear_account{ nullptr };
+	bool m_account_cleared{ false };
 	QList<QPair<QString, QString>> m_accounts;
 	QScrollArea* m_detail{ nullptr };
 	QPlainTextEdit* m_input{ nullptr };

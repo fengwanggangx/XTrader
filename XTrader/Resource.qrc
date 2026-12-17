@@ -29,6 +29,7 @@
         <file alias="styles/register.qss">components/register.qss</file>
         <file>images/login.jpg</file>
         <file alias="ai/clock.svg">images/clock.svg</file>
+        <file alias="ai/x.svg">images/x.svg</file>
         <file alias="ai/circle-arrow-up.svg">images/circle-arrow-up.svg</file>
         <file alias="navigation/ai-trade-white.png">images/ai-trade-white.png</file>
         <file alias="navigation/ai-trade-black.png">images/ai-trade-black.png</file>

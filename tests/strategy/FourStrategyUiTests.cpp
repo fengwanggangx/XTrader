@@ -281,6 +281,37 @@ int main(int argc, char** argv)
 		accounts.pop_back();
 		view.SetConnected(true);
 		Check(accountButton->text().endsWith("****0123"), "removed account falls back to only connected account");
+		Check(QSize(24, 24) == newChat->size(), "new chat size");
+		QPushButton* clearAccount = view.findChild<QPushButton*>("aiClearAccount");
+		Check(nullptr != clearAccount && !clearAccount->isHidden() && QFile::exists(":/ai/x.svg"), "clear account action");
+		Check(QSize(14, 14) == clearAccount->size() && QSize(14, 14) == clearAccount->iconSize(), "clear account button and icon size");
+		auto clearIconColor = [clearAccount]()
+		{
+			QImage image = clearAccount->icon().pixmap(32, 32).toImage();
+			return image.pixelColor(image.width() / 2, image.height() / 2);
+		};
+		QEnterEvent enter(QPointF(1, 1), QPointF(1, 1), QPointF(1, 1));
+		QApplication::sendEvent(clearAccount, &enter);
+		Check(QColor("#5082f5") == clearIconColor(), "clear icon hover");
+		QEvent leave(QEvent::Leave);
+		QApplication::sendEvent(clearAccount, &leave);
+		input->setPlainText("保留草稿");
+		clearAccount->click();
+		view.SetConnected(true);
+		Check(!clearAccount->isHidden() && "请选择账户" == accountButton->text() && "保留草稿" == input->toPlainText(), "clear survives account refresh");
+		view.SetConnected(false);
+		Check(!clearAccount->isHidden() && !accountButton->isHidden() && !accountButton->isEnabled(), "account controls remain visible offline");
+		view.SetConnected(true);
+		QTimer::singleShot(0, &view, []()
+		{
+			QWidget* dialog = QApplication::activeModalWidget();
+			QComboBox* combo = dialog->findChild<QComboBox*>("siteCombo");
+			Check(-1 == combo->currentIndex() && 1 == combo->count(), "clear keeps account available but unselected");
+			combo->setCurrentIndex(0);
+			dialog->findChild<QPushButton*>("loginButton")->click();
+		});
+		accountButton->click();
+		Check(!clearAccount->isHidden() && accountButton->text().endsWith("****0123"), "reselect restores clear action");
 		qint64 idleIcon = send->icon().cacheKey();
 		input->setPlainText("  ");
 		Check(!send->isEnabled() && idleIcon == send->icon().cacheKey(), "AI ignores whitespace");
@@ -317,6 +348,7 @@ int main(int argc, char** argv)
 		view.show();
 		view.activateWindow();
 		app.processEvents();
+		Check(1 == clearAccount->x() - accountButton->x() - accountButton->width(), "clear account button spacing");
 		input->setFocus();
 		auto first = submit("选股");
 		Check(!input->isEnabled() && !input->hasFocus(), "pending request disables input");
@@ -396,6 +428,7 @@ int main(int argc, char** argv)
 		QString question = "中京电子现在多少钱？今天涨了多少？\n把行情详情也显示在右侧。";
 		deliver(question, sample);
 		capture("quote-light");
+		Check(accountButton->palette().buttonText().color() == clearIconColor(), "light clear icon matches account text");
 		QTextEdit* user = view.findChild<QTextEdit*>("aiUserText");
 		QLabel* price = view.findChild<QLabel*>("aiPrice");
 		Check(nullptr != user && question == user->toPlainText() && 48 <= user->height(), "selectable multiline question");
@@ -405,6 +438,7 @@ int main(int argc, char** argv)
 		view.setProperty("darkTheme", true);
 		UIStyle::Refresh(view);
 		capture("quote-dark");
+		Check(accountButton->palette().buttonText().color() == clearIconColor(), "dark clear icon matches account text");
 		Check(QColor("#ff8086") == price->palette().windowText().color() && QColor("#ff8086") == view.findChild<QLabel*>("aiGain")->palette().windowText().color(), "consistent quote color");
 		Check(initial != user->palette().text().color() && 98 == view.findChild<QFrame*>("aiComposer")->height(), "theme changes existing messages");
 		request::ai::ChatResponse plain;
