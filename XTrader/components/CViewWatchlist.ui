@@ -103,14 +103,14 @@
 										<widget class="QPushButton" name="addButton">
 											<property name="minimumSize">
 												<size>
-													<width>30</width>
-													<height>32</height>
+													<width>22</width>
+													<height>22</height>
 												</size>
 											</property>
 											<property name="maximumSize">
 												<size>
-													<width>30</width>
-													<height>32</height>
+													<width>22</width>
+													<height>22</height>
 												</size>
 											</property>
 											<property name="accessibleName">

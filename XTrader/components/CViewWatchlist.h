@@ -26,6 +26,8 @@ public:
 
 private:
 	void showEvent(QShowEvent* pEvent) override;
+	bool eventFilter(QObject* object, QEvent* ev) override;
+	void UpdateAddIcon(bool hovered);
 
 	std::unique_ptr<Ui::CViewWatchlistClass> m_ui;
 	std::unique_ptr<CMarketPageController> m_controller;

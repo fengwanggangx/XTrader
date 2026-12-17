@@ -45,6 +45,25 @@ CViewWatchlist::CViewWatchlist(QWidget* pParent) : QWidget(pParent), m_ui(std::m
 {
 }
 
+void CViewWatchlist::UpdateAddIcon(bool hovered)
+{
+	QPixmap icon = QIcon(":/market/add.svg").pixmap(QSize(20, 20), devicePixelRatioF());
+	QPainter painter(&icon);
+	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+	painter.fillRect(icon.rect(), hovered ? QColor(Qt::white) : QColor("#909090"));
+	painter.end();
+	m_ui->addButton->setIcon(QIcon(icon));
+}
+
+bool CViewWatchlist::eventFilter(QObject* object, QEvent* ev)
+{
+	if (object == m_ui->addButton && (QEvent::Enter == ev->type() || QEvent::Leave == ev->type()))
+	{
+		UpdateAddIcon(QEvent::Enter == ev->type());
+	}
+	return QWidget::eventFilter(object, ev);
+}
+
 void CViewWatchlist::Initialize(CTraderServices& services)
 {
 	if (nullptr != m_pServices)
@@ -54,12 +73,8 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 	m_pServices = &services;
 	m_ui->setupUi(this);
 	UIStyle::SetupSearchField(*m_ui->searchEdit);
-	QPixmap icon = QIcon(":/market/add.svg").pixmap(QSize(20, 20), devicePixelRatioF());
-	QPainter painter(&icon);
-	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-	painter.fillRect(icon.rect(), Qt::white);
-	painter.end();
-	m_ui->addButton->setIcon(QIcon(icon));
+	UpdateAddIcon(false);
+	m_ui->addButton->installEventFilter(this);
 	m_ui->addButton->setIconSize(QSize(20, 20));
 	m_ui->table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 	m_ui->table->sortByColumn(-1, Qt::AscendingOrder);
