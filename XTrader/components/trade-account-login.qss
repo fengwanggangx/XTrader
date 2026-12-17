@@ -18,7 +18,6 @@ QDialog[standardDialog="true"] QComboBox::down-arrow { image: url(:/trade/chevro
 QDialog[standardDialog="true"] #titleFrame { background: #f7f9fd; border: none; border-bottom: none; }
 QDialog[standardDialog="true"] #titleLabel { font-size: 14px; }
 QDialog[standardDialog="true"] #closeButton { border: none; background: transparent; padding: 0; }
-QDialog[standardDialog="true"] #closeButton:hover { margin: 1px; background: #fee2e2; }
 
 QDialog[standardDialog="true"] #loginButton, QDialog[standardDialog="true"] #cancelButton { border: none; outline: none; border-radius: 4px; }
 
@@ -50,7 +49,6 @@ CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QLabel { color: #dc
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QComboBox, CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QLineEdit { background: #0f1e2d; color: #dce8f6; placeholder-text-color: #8fa8bc; }
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] QComboBox QAbstractItemView { background: #0f1e2d; color: #dce8f6; selection-background-color: #1e3e81; selection-color: #ffffff; }
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #titleFrame { background: #14283a; }
-CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #closeButton:hover { background: #f04455; }
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #cancelButton { background: #0f1e2d; color: #dce8f6; }
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #cancelButton:hover { background: #203b52; }
 CMainWindow[darkTheme="true"] QDialog[standardDialog="true"] #loginButton:disabled { background: #37546c; color: #c8d8e7; }

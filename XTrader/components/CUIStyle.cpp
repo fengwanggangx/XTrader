@@ -1,6 +1,8 @@
 #include "CUIStyle.h"
 
+#include <QAbstractButton>
 #include <QApplication>
+#include <QEvent>
 #include <QDebug>
 #include <QFile>
 #include <QHash>
@@ -58,14 +60,47 @@ namespace UIStyle
 		}
 	}
 
-	QIcon WindowIcon(const QString& path)
+	QIcon WindowIcon(const QString& path, const QColor& color)
 	{
 		QPixmap pixmap = QIcon(path).pixmap(32, 32);
 		QPainter painter(&pixmap);
 		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-		painter.fillRect(pixmap.rect(), QApplication::palette().color(QPalette::ButtonText));
+		painter.fillRect(pixmap.rect(), color);
 		painter.end();
 		return QIcon(pixmap);
+	}
+
+	QIcon WindowIcon(const QString& path)
+	{
+		return WindowIcon(path, QApplication::palette().color(QPalette::ButtonText));
+	}
+
+	class WindowButtonFilter final : public QObject
+	{
+	protected:
+		bool eventFilter(QObject* object, QEvent* ev) override
+		{
+			QEvent::Type type = ev->type();
+			if ((QEvent::Enter == type) || (QEvent::Leave == type))
+			{
+				QAbstractButton* button = static_cast<QAbstractButton*>(object);
+				button->setIcon(button->property(QEvent::Enter == type ? "hoverIcon" : "normalIcon").value<QIcon>());
+			}
+			return false;
+		}
+	};
+
+	void SetupWindowButton(QAbstractButton& button, const QString& path)
+	{
+		static WindowButtonFilter filter;
+		QPalette palette = QApplication::palette();
+		QColor hoverColor = 128 > palette.color(QPalette::Window).lightness() ? QColor("#3a6ef7") : palette.color(QPalette::Highlight);
+		QIcon normal = WindowIcon(path, palette.color(QPalette::ButtonText));
+		QIcon hover = WindowIcon(path, hoverColor);
+		button.setProperty("normalIcon", normal);
+		button.setProperty("hoverIcon", hover);
+		button.setIcon(button.underMouse() ? hover : normal);
+		button.installEventFilter(&filter);
 	}
 
 	void SetupSearchField(QLineEdit& field)

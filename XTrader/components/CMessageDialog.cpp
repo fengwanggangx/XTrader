@@ -23,7 +23,7 @@ CMessageDialog::CMessageDialog(QWidget* parent, Ui::CMessageDialog& ui, const QS
 	CSinglePixelBorder::Install(*ui.titleFrame, 0.0, Qt::BottomEdge);
 	CSinglePixelBorder::Install(*ui.divider, 0.0, Qt::TopEdge);
 	CSinglePixelBorder::Install(*ui.cancelButton, 4.0);
-	ui.closeButton->setIcon(UIStyle::WindowIcon());
+	UIStyle::SetupWindowButton(*ui.closeButton);
 	connect(ui.closeButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(ui.cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(ui.loginButton, &QPushButton::clicked, this, &QDialog::accept);

@@ -31,6 +31,7 @@
 #include <QTimer>
 #include <QTreeWidgetItem>
 #include <QToolButton>
+#include <QToolTip>
 
 #include <cstddef>
 #include <algorithm>
@@ -247,12 +248,12 @@ void CMainWindow::ApplyTheme(bool bDark)
 		palette.setColor(QPalette::Link, QColor("#1677ff"));
 	}
 	qApp->setPalette(palette);
-	QIcon closeIcon = UIStyle::WindowIcon();
+	QToolTip::setPalette(palette);
 	for (QPushButton* button : findChildren<QPushButton*>())
 	{
 		if (("closeButton" == button->objectName()) || ("keyboardSpriteClose" == button->objectName()))
 		{
-			button->setIcon(closeIcon);
+			UIStyle::SetupWindowButton(*button);
 		}
 	}
 	UIStyle::Refresh(*this);
@@ -265,7 +266,12 @@ void CMainWindow::ApplyTheme(bool bDark)
 		int nIndex = pItem->data(0, Qt::UserRole).toInt();
 		if ((0 <= nIndex) && (nIndex < NavigationIcons.size()))
 		{
-			pItem->setIcon(0, UIStyle::WindowIcon(NavigationIcons[nIndex]));
+			const QString& path = NavigationIcons[nIndex];
+			QIcon icon = UIStyle::WindowIcon(path);
+			QPixmap selected = UIStyle::WindowIcon(path, Qt::white).pixmap(32, 32);
+			icon.addPixmap(selected, QIcon::Selected, QIcon::Off);
+			icon.addPixmap(selected, QIcon::Selected, QIcon::On);
+			pItem->setIcon(0, icon);
 		}
 	}
 	setUpdatesEnabled(true);
@@ -280,9 +286,10 @@ void CMainWindow::UpdateClock()
 void CMainWindow::UpdateWindowButtonIcons()
 {
 	bool bMaximized = isMaximized();
-	m_ui->skinButton->setIcon(UIStyle::WindowIcon(":/images/shirt.svg"));
-	m_ui->minimizeButton->setIcon(UIStyle::WindowIcon(":/market/minus.svg"));
-	m_ui->maximizeButton->setIcon(UIStyle::WindowIcon(bMaximized ? ":/window/minimize.svg" : ":/window/maximize.svg"));
+	UIStyle::SetupWindowButton(*m_ui->skinButton, ":/images/shirt.svg");
+	UIStyle::SetupWindowButton(*m_ui->minimizeButton, ":/market/minus.svg");
+	UIStyle::SetupWindowButton(*m_ui->maximizeButton, bMaximized ? ":/window/minimize.svg" : ":/window/maximize.svg");
+	UIStyle::SetupWindowButton(*m_ui->closeButton);
 	m_ui->maximizeButton->setToolTip(bMaximized ? "还原" : "最大化");
 }
 

@@ -98,7 +98,7 @@
 							<item>
 								<widget class="QLabel" name="appTitleLabel">
 									<property name="text">
-										<string>XTrader · 闪电量化</string>
+										<string>闪电量化</string>
 									</property>
 								</widget>
 							</item>

@@ -42,7 +42,7 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(QWidget* parent)
 	setFixedSize(272, 233);
 	m_ui->titleFrame->installEventFilter(this);
 	m_ui->titleLabel->installEventFilter(this);
-	m_ui->closeButton->setIcon(UIStyle::WindowIcon());
+	UIStyle::SetupWindowButton(*m_ui->closeButton);
 	connect(m_ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
 	setProperty("standardDialog", true);
 	UIStyle::Apply(*this, ":/styles/trade-account-login.qss");

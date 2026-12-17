@@ -1,4 +1,5 @@
 QMainWindow, #centralWidget { background: #f4f7fb; color: #162033; }
+QToolTip { background-color: palette(tooltip-base); color: palette(tooltip-text); border: 1px solid palette(mid); }
 #titleBar { background: #ffffff; border-bottom: 1px solid #e4eaf2; }
 #appIconLabel { background: transparent; }
 #appTitleLabel { color: #162033; font-size: 15px; font-weight: 600; }
@@ -86,11 +87,8 @@ QPushButton#aiSend:hover { background: #3978de; }
 QPushButton#aiNewChat:pressed, QPushButton#aiSend:pressed { background: #2053a6; }
 #addButton { background: #1677ff; color: #ffffff; border-color: #1677ff; }
 #skinButton { background: transparent; color: #536176; border: 1px solid transparent; border-radius: 6px; padding: 0; }
-#skinButton:hover, #skinButton:pressed { color: #1677ff; background: #eef3f8; border-color: #dce3ed; }
 #skinButton::menu-indicator { image: none; width: 0; height: 0; }
 #minimizeButton, #maximizeButton, #closeButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; font-size: 15px; }
-#minimizeButton:hover, #maximizeButton:hover { background: #eef3f8; border-color: #dce3ed; }
-#closeButton:hover { background: #f04455; color: #ffffff; }
 QMenu { background: #ffffff; color: #344258; border: 1px solid #dce3ed; border-radius: 0; padding: 4px; }
 QMenu::item { min-width: 80px; padding: 6px 16px; border-radius: 0; }
 QMenu::item:selected { background: #eef6ff; color: #1677ff; }
@@ -143,10 +141,7 @@ QWidget[marketPage="true"] QPushButton#addButton { background: transparent; bord
 QWidget[marketPage="true"] QPushButton#addButton:hover { background: #1677ff; }
 CMainWindow[darkTheme="true"] QWidget[marketPage="true"] QPushButton#addButton:hover { background: #1683ff; }
 CMainWindow[darkTheme="true"] #skinButton { background: transparent; color: #b8cad9; border-color: transparent; }
-CMainWindow[darkTheme="true"] #skinButton:hover, CMainWindow[darkTheme="true"] #skinButton:pressed { color: #ffffff; background: #14283a; border-color: #203b52; }
 CMainWindow[darkTheme="true"] #minimizeButton, CMainWindow[darkTheme="true"] #maximizeButton, CMainWindow[darkTheme="true"] #closeButton { background: transparent; color: #b8cad9; border-color: transparent; }
-CMainWindow[darkTheme="true"] #minimizeButton:hover, CMainWindow[darkTheme="true"] #maximizeButton:hover { background: #14283a; border-color: #203b52; }
-CMainWindow[darkTheme="true"] #closeButton:hover { background: #f04455; color: #ffffff; }
 CMainWindow[darkTheme="true"] QMenu { background: #122130; color: #c8d8e7; border-color: #203b52; }
 CMainWindow[darkTheme="true"] QMenu::item:selected { background: #0d4d83; color: #ffffff; }
 QMenu#skinMenu[darkTheme="true"] { background: #122130; color: #c8d8e7; border-color: #203b52; }

@@ -5,6 +5,7 @@
 #include <QIcon>
 #include <QString>
 class QLineEdit;
+class QAbstractButton;
 class QWidget;
 
 namespace UIStyle
@@ -18,7 +19,10 @@ namespace UIStyle
 	QString Load(const QString& strResource);
 	void Apply(QWidget& widget, const QString& strResource);
 	void Refresh(QWidget& widget);
+	QIcon WindowIcon(const QString& path, const QColor& color);
 	QIcon WindowIcon(const QString& path = QStringLiteral(":/ai/x.svg"));
+
+	void SetupWindowButton(QAbstractButton& button, const QString& path = QStringLiteral(":/ai/x.svg"));
 
 	void SetupSearchField(QLineEdit& field);
 } // namespace UIStyle

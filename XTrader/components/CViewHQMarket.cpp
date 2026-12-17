@@ -544,7 +544,7 @@ void CViewHQMarket::OpenSecurityTab(const CSecurity& security)
 	pPage->setProperty("securityKey", strKey);
 	int nIndex = m_ui->marketTabs->addTab(pPage, QString::fromStdString(security.m_strCode + " " + security.m_strName));
 	QPushButton* pClose = new QPushButton(m_ui->marketTabs->tabBar());
-	pClose->setIcon(UIStyle::WindowIcon());
+	UIStyle::SetupWindowButton(*pClose);
 	pClose->setObjectName("closeButton");
 	pClose->setIconSize(QSize(16, 16));
 	pClose->setFixedSize(22, 22);

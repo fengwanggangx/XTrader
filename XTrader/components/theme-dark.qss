@@ -38,7 +38,6 @@ QPushButton:hover { border-color: #1683ff; color: white; }
 #skinButton::menu-indicator { image: none; width: 0; height: 0; }
 #minimizeButton, #maximizeButton, #closeButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; color: #b8cad9; font-size: 15px; }
 #minimizeButton:hover, #maximizeButton:hover { background: #14283a; border-color: #203b52; }
-#closeButton:hover { background: #f04455; color: white; }
 QMenu { background: #122130; color: #c8d8e7; border: 1px solid #203b52; border-radius: 0; padding: 4px; }
 QMenu::item { min-width: 80px; padding: 6px 16px; border-radius: 0; }
 QMenu::item:selected { background: #0d4d83; color: white; }

@@ -53,7 +53,7 @@ CKeyboardSprite::CKeyboardSprite(QWidget* pParent) : QWidget(pParent, Qt::Tool |
 	pTitleLayout->addWidget(new QLabel(QStringLiteral("闪电量化键盘精灵"), pTitle));
 	pTitleLayout->addStretch();
 	QPushButton* pClose = new QPushButton(pTitle);
-	pClose->setIcon(UIStyle::WindowIcon());
+	UIStyle::SetupWindowButton(*pClose);
 	pClose->setObjectName("keyboardSpriteClose");
 	pClose->setFixedSize(27, 27);
 	connect(pClose, &QPushButton::clicked, this, &QWidget::hide);
