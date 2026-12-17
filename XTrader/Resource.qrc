@@ -35,6 +35,8 @@
         <file alias="ai/circle-arrow-up.svg">images/circle-arrow-up.svg</file>
         <file>images/ai-robot.svg</file>
         <file>images/check.svg</file>
+        <file>images/check-dark.svg</file>
+        <file>images/check-white.svg</file>
         <file alias="branding/xtrader-app-icon.ico">images/xtrader-app-icon.ico</file>
         <file>images/shirt.svg</file>
         <file>images/hq-curve.svg</file>

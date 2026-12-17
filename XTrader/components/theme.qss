@@ -146,7 +146,8 @@ CMainWindow[darkTheme="true"] QMenu { background: #122130; color: #c8d8e7; borde
 CMainWindow[darkTheme="true"] QMenu::item:selected { background: #0d4d83; color: #ffffff; }
 QMenu#skinMenu[darkTheme="true"] { background: #122130; color: #c8d8e7; border-color: #203b52; }
 QMenu#skinMenu[darkTheme="true"]::item:selected { background: #0d4d83; color: #ffffff; }
-QMenu#skinMenu[darkTheme="true"]::indicator:checked, QMenu#skinMenu[darkTheme="true"]::indicator:exclusive:checked { image: url(:/images/check.svg); }
+QMenu#skinMenu[darkTheme="true"]::indicator:checked, QMenu#skinMenu[darkTheme="true"]::indicator:exclusive:checked { image: url(:/images/check-dark.svg); }
+QMenu#skinMenu[darkTheme="true"]::indicator:checked:selected, QMenu#skinMenu[darkTheme="true"]::indicator:exclusive:checked:selected { image: url(:/images/check-white.svg); }
 CMainWindow[darkTheme="true"] #globalStatusBar { background: #0f1e2d; border-top-color: #203b52; color: #8fa8bc; }
 CMainWindow[darkTheme="true"] #connectionDot { color: #20d39b; }
 CMainWindow[darkTheme="true"] #connectionDot[ready="true"] { color: #20c997; }
