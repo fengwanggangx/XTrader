@@ -12,33 +12,13 @@
 #include <QLocale>
 #include "CMessageDialog.h"
 #include <QMetaObject>
-#include <QPainter>
-#include <QPixmap>
 #include <QPointer>
-#include <QPushButton>
+#include "CTradeActionButton.h"
 #include <QShowEvent>
 #include <QSignalBlocker>
-#include <QSvgRenderer>
 #include "CTableData.h"
 #include <QTimer>
 #include <QVBoxLayout>
-
-namespace
-{
-	QIcon MakeTradeIcon(const QString& path, const QColor& color)
-	{
-		QSvgRenderer svg(path);
-		QPixmap pixmap(32, 32);
-		pixmap.setDevicePixelRatio(2);
-		pixmap.fill(Qt::transparent);
-		QPainter painter(&pixmap);
-		svg.render(&painter, QRectF(0, 0, 16, 16));
-		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-		painter.fillRect(0, 0, 16, 16, color);
-		painter.end();
-		return QIcon(pixmap);
-	}
-} // namespace
 
 CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* parent) : QWidget(parent)
 {
@@ -46,24 +26,13 @@ CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* paren
 	setObjectName("tradeAccountsPage");
 	QVBoxLayout* layout = new QVBoxLayout(this);
 	QHBoxLayout* actions = new QHBoxLayout();
-	m_add = new QPushButton("新增", this);
-	m_remove = new QPushButton("删除", this);
-	QPushButton* refresh = new QPushButton("刷新", this);
+	m_add = new CTradeActionButton("新增", ":/trade/add_record.svg", this);
+	m_remove = new CTradeActionButton("删除", ":/trade/del_record.svg", this);
+	QPushButton* refresh = new CTradeActionButton("刷新", ":/trade/refresh.svg", this);
 	actions->addWidget(m_add);
 	actions->addWidget(m_remove);
 	actions->addWidget(refresh);
 	actions->setSpacing(12);
-	for (QPushButton* button : { m_add, m_remove, refresh })
-	{
-		button->setFixedSize(64, 28);
-		button->setIconSize(QSize(16, 16));
-		button->setCursor(Qt::PointingHandCursor);
-		button->setStyleSheet("QPushButton { color: palette(button-text); background: palette(button); border: 1px solid palette(mid); border-radius: 4px; padding: 0; } QPushButton:hover { border-color: palette(link); } QPushButton:disabled { color: palette(dark); background: palette(window); border-color: palette(mid); }");
-	}
-	QColor secondaryIconColor("#52769F");
-	m_add->setIcon(MakeTradeIcon(":/trade/add_record.svg", secondaryIconColor));
-	m_remove->setIcon(MakeTradeIcon(":/trade/del_record.svg", secondaryIconColor));
-	refresh->setIcon(MakeTradeIcon(":/trade/refresh.svg", secondaryIconColor));
 	QFrame* separator = new QFrame(this);
 	separator->setFrameShape(QFrame::VLine);
 	separator->setFixedHeight(24);
@@ -364,8 +333,8 @@ void CViewTradeAccounts::RefreshButtons()
 {
 	static const QColor connectedColor("#199B61");
 	static const QColor disconnectedColor("#DC2626");
-	static const QIcon connectedIcon = MakeTradeIcon(":/trade/connected.svg", connectedColor);
-	static const QIcon disconnectedIcon = MakeTradeIcon(":/trade/disconnected.svg", disconnectedColor);
+	static const QIcon connectedIcon = CTradeActionButton::MakeIcon(":/trade/connected.svg", connectedColor);
+	static const QIcon disconnectedIcon = CTradeActionButton::MakeIcon(":/trade/disconnected.svg", disconnectedColor);
 	CTablePresentation presentation = m_accountTableView->DataModel()->GetPresentation();
 	presentation.m_cells.clear();
 	for (const auto& account : m_accounts)

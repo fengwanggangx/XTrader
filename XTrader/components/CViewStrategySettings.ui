@@ -296,7 +296,7 @@
 							<item>
 								<layout class="QHBoxLayout" name="toolbarLayout" stretch="0,0,0,0,0,1,0,0">
 									<item>
-										<widget class="QPushButton" name="newButton">
+										<widget class="CTradeActionButton" name="newButton">
 											<property name="text">
 												<string>新增</string>
 											</property>
@@ -309,7 +309,7 @@
 										</widget>
 									</item>
 									<item>
-										<widget class="QPushButton" name="pauseButton">
+										<widget class="CTradeActionButton" name="pauseButton">
 											<property name="text">
 												<string>暂停</string>
 											</property>
@@ -322,7 +322,7 @@
 										</widget>
 									</item>
 									<item>
-										<widget class="QPushButton" name="startButton">
+										<widget class="CTradeActionButton" name="startButton">
 											<property name="text">
 												<string>启动</string>
 											</property>
@@ -335,7 +335,7 @@
 										</widget>
 									</item>
 									<item>
-										<widget class="QPushButton" name="stopButton">
+										<widget class="CTradeActionButton" name="stopButton">
 											<property name="text">
 												<string>停止</string>
 											</property>
@@ -348,7 +348,7 @@
 										</widget>
 									</item>
 									<item>
-										<widget class="QPushButton" name="deleteButton">
+										<widget class="CTradeActionButton" name="deleteButton">
 											<property name="text">
 												<string>删除</string>
 											</property>
@@ -521,7 +521,7 @@
 																</widget>
 															</item>
 															<item>
-																<widget class="QPushButton" name="modifyButton">
+																<widget class="CTradeActionButton" name="modifyButton">
 																	<property name="text">
 																		<string>修改配置</string>
 																	</property>
@@ -630,7 +630,10 @@
 			</item>
 		</layout>
 	</widget>
-	<customwidgets><customwidget><class>CUITable</class><extends>QTableView</extends><header>CUITable.h</header></customwidget></customwidgets>
+	<customwidgets>
+		<customwidget><class>CUITable</class><extends>QTableView</extends><header>CUITable.h</header></customwidget>
+		<customwidget><class>CTradeActionButton</class><extends>QPushButton</extends><header>CTradeActionButton.h</header></customwidget>
+	</customwidgets>
 <resources />
 	<connections />
 </ui>

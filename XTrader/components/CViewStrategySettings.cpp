@@ -17,39 +17,13 @@
 #include <QPointer>
 #include <QStringList>
 #include <QTabBar>
-#include <QColor>
-#include <QIcon>
-#include <QPainter>
-#include <QPixmap>
-#include <QSvgRenderer>
+#include "CTradeActionButton.h"
 #include "CTableData.h"
 #include <QTimer>
 #include <QSortFilterProxyModel>
 
 namespace
 {
-	QIcon MakeToolbarIcon(const QString& strPath)
-	{
-		QSvgRenderer svg(strPath);
-		QPixmap pixmap(32, 32);
-		pixmap.setDevicePixelRatio(2);
-		pixmap.fill(Qt::transparent);
-		QPainter painter(&pixmap);
-		svg.render(&painter, QRectF(0, 0, 16, 16));
-		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-		painter.fillRect(0, 0, 16, 16, QColor("#52769F"));
-		painter.end();
-		return QIcon(pixmap);
-	}
-
-	void StyleToolbarButton(QPushButton* pButton, const QString& strIconPath)
-	{
-		pButton->setFixedSize(64, 28);
-		pButton->setIconSize(QSize(16, 16));
-		pButton->setCursor(Qt::PointingHandCursor);
-		pButton->setIcon(MakeToolbarIcon(strIconPath));
-		pButton->setStyleSheet("QPushButton { color: palette(button-text); background: palette(button); border: 1px solid palette(mid); border-radius: 4px; padding: 0; } QPushButton:hover { border-color: palette(link); } QPushButton:disabled { color: palette(dark); background: palette(window); border-color: palette(mid); }");
-	}
 	QString RuntimeStatus(bool enabled,
 		const CStrategyService::CRuntimeSnapshot* snapshot,
 		bool stale)
@@ -136,12 +110,13 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	}
 	m_pServices = &services;
 	m_ui->setupUi(this);
-	StyleToolbarButton(m_ui->newButton, ":/trade/add_record.svg");
-	StyleToolbarButton(m_ui->pauseButton, ":/strategy/stop.svg");
-	StyleToolbarButton(m_ui->startButton, ":/strategy/start.svg");
-	StyleToolbarButton(m_ui->stopButton, ":/strategy/cancel.svg");
-	StyleToolbarButton(m_ui->deleteButton, ":/trade/del_record.svg");
-	QPushButton* actions = new QPushButton("策略操作", this);
+	m_ui->newButton->SetToolbarIcon(":/trade/add_record.svg");
+	m_ui->pauseButton->SetToolbarIcon(":/strategy/stop.svg");
+	m_ui->startButton->SetToolbarIcon(":/strategy/start.svg");
+	m_ui->stopButton->SetToolbarIcon(":/strategy/cancel.svg");
+	m_ui->deleteButton->SetToolbarIcon(":/trade/del_record.svg");
+	QPushButton* actions = new CTradeActionButton(this);
+	actions->setText("策略操作");
 	QMenu* menu = new QMenu(actions);
 	actions->setMenu(menu);
 	m_ui->toolbarLayout->addWidget(actions);
@@ -211,8 +186,7 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 			RefreshConnection();
 		}
 	});
-	QPushButton* refreshButton = new QPushButton("刷新", this);
-	StyleToolbarButton(refreshButton, ":/trade/refresh.svg");
+	QPushButton* refreshButton = new CTradeActionButton("刷新", ":/trade/refresh.svg", this);
 	m_ui->toolbarLayout->insertWidget(5, refreshButton);
 	connect(refreshButton, &QPushButton::clicked, this, [this]()
 	{

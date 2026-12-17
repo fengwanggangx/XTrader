@@ -298,6 +298,7 @@
     <ClInclude Include="components\CQuoteTableUpdateState.h" />
     <ClInclude Include="components\CTableTypes.h" />
     <ClInclude Include="components\CTableData.h" />
+    <ClInclude Include="components\CTradeActionButton.h" />
     <ClInclude Include="components\CUIStyle.h" />
     <ClInclude Include="components\CViewConstituents.h" />
     <ClInclude Include="components\CViewWatchlist.h" />
