@@ -33,8 +33,8 @@ QLineEdit { background: #0f1e2d; border: 1px solid #203b52; border-radius: 5px; 
 QPushButton { border: 1px solid #203b52; border-radius: 5px; background: #122130; color: #a9bdd0; padding: 5px 10px; }
 QPushButton:hover { border-color: #1683ff; color: white; }
 #addButton { background: #1683ff; color: white; border-color: #1683ff; }
-#skinButton { background: transparent; color: #b8cad9; border: 1px solid transparent; border-radius: 6px; padding: 0; }
-#skinButton:hover, #skinButton:pressed { color: white; background: #14283a; border-color: #203b52; }
+#logoutButton, #skinButton { background: transparent; color: #b8cad9; border: 1px solid transparent; border-radius: 6px; padding: 0; }
+#logoutButton:hover, #logoutButton:pressed, #skinButton:hover, #skinButton:pressed { color: white; background: #14283a; border-color: #203b52; }
 #skinButton::menu-indicator { image: none; width: 0; height: 0; }
 #minimizeButton, #maximizeButton, #closeButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; color: #b8cad9; font-size: 15px; }
 #minimizeButton:hover, #maximizeButton:hover { background: #14283a; border-color: #203b52; }

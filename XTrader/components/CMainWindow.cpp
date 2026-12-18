@@ -12,6 +12,8 @@
 
 #include <QActionGroup>
 #include <QApplication>
+#include <QMessageBox>
+#include <QProcess>
 #include <QDateTime>
 #include <QEvent>
 #include <QGuiApplication>
@@ -154,6 +156,17 @@ void CMainWindow::ConnectSlots()
 	connect(m_ui->treeWidget, &QTreeWidget::itemSelectionChanged, this, &CMainWindow::OnItemSelectChanged);
 	connect(m_ui->lightThemeAction, &QAction::triggered, this, &CMainWindow::OnLightTheme);
 	connect(m_ui->darkThemeAction, &QAction::triggered, this, &CMainWindow::OnDarkTheme);
+	connect(m_ui->logoutButton, &QToolButton::clicked, this, [this]()
+	{
+		QStringList arguments{ QStringLiteral("--logout-from"), QString::number(QCoreApplication::applicationPid()) };
+		if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments))
+		{
+			QMessageBox::warning(this, tr("退出登录"), tr("无法启动登录窗口，请重试。"));
+			return;
+		}
+		m_ui->logoutButton->setEnabled(false);
+		QCoreApplication::quit();
+	});
 	connect(m_ui->minimizeButton, &QPushButton::clicked, this, &QWidget::showMinimized);
 	connect(m_ui->maximizeButton, &QPushButton::clicked, this, [this]()
 	{
@@ -286,6 +299,7 @@ void CMainWindow::UpdateClock()
 void CMainWindow::UpdateWindowButtonIcons()
 {
 	bool bMaximized = isMaximized();
+	UIStyle::SetupWindowButton(*m_ui->logoutButton, ":/images/logout.svg");
 	UIStyle::SetupWindowButton(*m_ui->skinButton, ":/images/shirt.svg");
 	UIStyle::SetupWindowButton(*m_ui->minimizeButton, ":/market/minus.svg");
 	UIStyle::SetupWindowButton(*m_ui->maximizeButton, bMaximized ? ":/window/minimize.svg" : ":/window/maximize.svg");

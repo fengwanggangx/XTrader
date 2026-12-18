@@ -247,6 +247,7 @@
     <None Include="images\phone-box.svg" />
     <None Include="images\protect-setting.svg" />
     <None Include="images\settings.svg" />
+    <None Include="images\logout.svg" />
     <None Include="images\shirt.svg" />
     <None Include="images\window-maximize.svg" />
     <None Include="images\window-minimize.svg" />

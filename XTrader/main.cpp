@@ -7,6 +7,8 @@
 #include <QFont>
 #include <QIcon>
 #include <QMenu>
+#include <qt_windows.h>
+#include <memory>
 
 namespace
 {
@@ -30,6 +32,19 @@ namespace
 
 int main(int argc, char* argv[])
 {
+	if (3 == argc && "--logout-from" == QByteArray(argv[1]))
+	{
+		DWORD pid = QByteArray(argv[2]).toUInt();
+		if (0 != pid && GetCurrentProcessId() != pid)
+		{
+			std::unique_ptr<void, decltype(&CloseHandle)> previousProcess(OpenProcess(SYNCHRONIZE, FALSE, pid), &CloseHandle);
+			if (nullptr != previousProcess)
+			{
+				WaitForSingleObject(previousProcess.get(), INFINITE);
+			}
+		}
+	}
+
 	QApplication application(argc, argv);
 	QFont appFont = QApplication::font();
 	appFont.setFamily(QStringLiteral("Microsoft YaHei UI"));

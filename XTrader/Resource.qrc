@@ -38,6 +38,7 @@
         <file>images/check-dark.svg</file>
         <file>images/check-white.svg</file>
         <file alias="branding/xtrader-app-icon.ico">images/xtrader-app-icon.ico</file>
+        <file>images/logout.svg</file>
         <file>images/shirt.svg</file>
         <file>images/hq-curve.svg</file>
         <file>images/phone-box.svg</file>

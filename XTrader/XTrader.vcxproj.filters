@@ -675,6 +675,9 @@
     <None Include="images\settings.svg">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="images\logout.svg">
+      <Filter>Resource Files</Filter>
+    </None>
     <None Include="images\shirt.svg">
       <Filter>Resource Files</Filter>
     </None>
