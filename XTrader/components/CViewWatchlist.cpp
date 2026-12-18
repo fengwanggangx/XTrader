@@ -50,7 +50,8 @@ void CViewWatchlist::UpdateAddIcon(bool hovered)
 	QPixmap icon = QIcon(":/market/add.svg").pixmap(QSize(20, 20), devicePixelRatioF());
 	QPainter painter(&icon);
 	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-	painter.fillRect(icon.rect(), hovered ? QColor(Qt::white) : QColor("#909090"));
+	QColor hoverColor = window()->property("darkTheme").toBool() ? QColor("#3A6EF7") : QColor("#4D82F9");
+	painter.fillRect(icon.rect(), hovered ? hoverColor : QColor("#909090"));
 	painter.end();
 	m_ui->addButton->setIcon(QIcon(icon));
 }

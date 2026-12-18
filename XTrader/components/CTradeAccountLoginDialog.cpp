@@ -2,75 +2,21 @@
 #include "CSinglePixelBorder.h"
 #include "CUIStyle.h"
 #include "ui_CTradeAccountLoginDialog.h"
-#include <QAbstractItemView>
 #include <QCoreApplication>
 #include <QIcon>
 #include <QMetaObject>
-#include <QMouseEvent>
 #include <QPointer>
 #include <QSettings>
-#include <QStyledItemDelegate>
-#include <QWindow>
-
-namespace
-{
-	class CComboItemDelegate final : public QStyledItemDelegate
-	{
-	public:
-		explicit CComboItemDelegate(QComboBox& combo) : QStyledItemDelegate(combo.view()), m_combo(combo)
-		{
-		}
-
-		QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
-		{
-			QSize size = QStyledItemDelegate::sizeHint(option, index);
-			size.setHeight(m_combo.height());
-			return size;
-		}
-
-	private:
-		QComboBox& m_combo;
-	};
-} // namespace
 
 CTradeAccountLoginDialog::CTradeAccountLoginDialog(QWidget* parent)
-	: QDialog(parent), m_ui(std::make_unique<Ui::CTradeAccountLoginDialog>())
+	: CStandardDialog(parent), m_ui(std::make_unique<Ui::CTradeAccountLoginDialog>())
 {
-	setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint |
-				   Qt::NoDropShadowWindowHint);
-	m_ui->setupUi(this);
+	SetupDialog(*m_ui);
 	setFixedSize(272, 233);
-	m_ui->titleFrame->installEventFilter(this);
-	m_ui->titleLabel->installEventFilter(this);
-	UIStyle::SetupWindowButton(*m_ui->closeButton);
-	connect(m_ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
-	setProperty("standardDialog", true);
-	UIStyle::Apply(*this, ":/styles/trade-account-login.qss");
-	// Only the device-pixel overlay draws borders; disable native frames.
 	m_ui->accountEdit->setFrame(false);
-	for (QWidget* pControl :
-		{ static_cast<QWidget*>(this), static_cast<QWidget*>(m_ui->accountEdit),
-			static_cast<QWidget*>(m_ui->brokerCombo),
-			static_cast<QWidget*>(m_ui->siteCombo) })
-	{
-		CSinglePixelBorder::Install(*pControl);
-	}
-	CSinglePixelBorder::Install(*m_ui->titleFrame, 0.0, Qt::BottomEdge);
-	CSinglePixelBorder::Install(*m_ui->divider, 0.0, Qt::TopEdge);
-	CSinglePixelBorder::Install(*m_ui->cancelButton, 4.0);
-	for (QComboBox* pCombo : { m_ui->brokerCombo, m_ui->siteCombo })
-	{
-		pCombo->setFrame(false);
-		pCombo->setItemDelegate(new CComboItemDelegate(*pCombo));
-		pCombo->view()->setFrameShape(QFrame::NoFrame);
-		QFrame* pPopup = qobject_cast<QFrame*>(pCombo->view()->parentWidget());
-		if (nullptr != pPopup)
-		{
-			pPopup->setFrameShape(QFrame::NoFrame);
-		}
-		CSinglePixelBorder::Install(*pCombo->view());
-	}
-	connect(m_ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+	CSinglePixelBorder::Install(*m_ui->accountEdit);
+	SetupCombo(*m_ui->brokerCombo);
+	SetupCombo(*m_ui->siteCombo);
 }
 
 QString CTradeAccountLoginDialog::GetPassword(const QString& account, QWidget* parent)
@@ -258,20 +204,6 @@ void CTradeAccountLoginDialog::HandleResult(
 		return;
 	}
 	accept();
-}
-
-bool CTradeAccountLoginDialog::eventFilter(QObject* pObject, QEvent* pEvent)
-{
-	if (((m_ui->titleFrame == pObject) || (m_ui->titleLabel == pObject)) &&
-		(QEvent::MouseButtonPress == pEvent->type()))
-	{
-		QMouseEvent* pMouse = static_cast<QMouseEvent*>(pEvent);
-		if ((Qt::LeftButton == pMouse->button()) && (nullptr != windowHandle()))
-		{
-			return windowHandle()->startSystemMove();
-		}
-	}
-	return QDialog::eventFilter(pObject, pEvent);
 }
 
 void CTradeAccountLoginDialog::ShowError(const QString& strMessage)

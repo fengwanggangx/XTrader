@@ -2,8 +2,7 @@
 #define XTRADER_COMPONENTS_CSERVERSITEDIALOG_H
 
 #include "../system/CHostMgr.h"
-
-#include <QDialog>
+#include "CStandardDialog.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui
@@ -12,7 +11,7 @@ namespace Ui
 }
 QT_END_NAMESPACE
 
-class CServerSiteDialog final : public QDialog
+class CServerSiteDialog final : public CStandardDialog
 {
 public:
 	explicit CServerSiteDialog(const CHostInfo& site, bool readOnly, QWidget* pParent = nullptr);

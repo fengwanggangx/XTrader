@@ -75,14 +75,15 @@ QProgressBar#aiVolume::chunk { background: #5089f6; border-radius: 5px; }
 QPushButton#aiAccount, QPushButton#aiClearAccount { padding: 0; border: none; background: transparent; color: #2965c7; }
 [darkTheme="true"] QPushButton#aiAccount, [darkTheme="true"] QPushButton#aiClearAccount { color: #99bdff; }
 QPushButton#aiAccount:hover, [darkTheme="true"] QPushButton#aiAccount:hover { color: #5082f5; text-decoration: underline; }
-QPushButton#aiNewChat:hover { background: #5082f5; }
+QPushButton#aiNewChat:hover { background: #4D82F9; }
+CMainWindow[darkTheme=true] QPushButton#aiNewChat:hover:!pressed { background: #3A6EF7; }
 QFrame#aiChat, QStackedWidget#aiResults, QFrame#aiComposer { background: transparent; border: 1px solid #dce3ed; }
 QFrame#aiComposer { border-radius: 20px; }
 QPlainTextEdit#aiInput { background: transparent; border: none; color: #162033; font-size: 14px; placeholder-text-color: #788599; }
 [darkTheme="true"] QFrame#aiChat, [darkTheme="true"] QStackedWidget#aiResults, [darkTheme="true"] QFrame#aiComposer { border-color: #344c62; }
 CMainWindow[darkTheme="true"] QPlainTextEdit#aiInput { color: #f2f3f5; placeholder-text-color: #999da3; }
 QPushButton#aiNewChat, QPushButton#aiSend { padding: 0; border: none; border-radius: 14px; background: #2965c7; color: white; }
-QPushButton#aiNewChat { border-radius: 12px; }
+QPushButton#aiNewChat { border-radius: 10px; }
 QPushButton#aiSend:hover { background: #3978de; }
 QPushButton#aiNewChat:pressed, QPushButton#aiSend:pressed { background: #2053a6; }
 #addButton { background: #1677ff; color: #ffffff; border-color: #1677ff; }
@@ -138,8 +139,6 @@ CMainWindow[darkTheme="true"] QPushButton { border-color: #203b52; background: #
 CMainWindow[darkTheme="true"] QPushButton:hover { border-color: #1683ff; color: #ffffff; }
 CMainWindow[darkTheme="true"] #addButton { background: #1683ff; color: #ffffff; border-color: #1683ff; }
 QWidget[marketPage="true"] QPushButton#addButton { background: transparent; border: none; border-radius: 2px; padding: 0; }
-QWidget[marketPage="true"] QPushButton#addButton:hover { background: #1677ff; }
-CMainWindow[darkTheme="true"] QWidget[marketPage="true"] QPushButton#addButton:hover { background: #1683ff; }
 CMainWindow[darkTheme="true"] #logoutButton, CMainWindow[darkTheme="true"] #skinButton { background: transparent; color: #b8cad9; border-color: transparent; }
 CMainWindow[darkTheme="true"] #minimizeButton, CMainWindow[darkTheme="true"] #maximizeButton, CMainWindow[darkTheme="true"] #closeButton { background: transparent; color: #b8cad9; border-color: transparent; }
 CMainWindow[darkTheme="true"] QMenu { background: #122130; color: #c8d8e7; border-color: #203b52; }

@@ -96,7 +96,7 @@
 							<number>20</number>
 						</property>
 						<property name="bottomMargin">
-							<number>8</number>
+							<number>16</number>
 						</property>
 						<property name="spacing">
 							<number>8</number>
@@ -188,7 +188,7 @@
 									</widget>
 								</item>
 								<property name="verticalSpacing">
-									<number>12</number>
+									<number>17</number>
 								</property>
 								<property name="horizontalSpacing">
 									<number>10</number>

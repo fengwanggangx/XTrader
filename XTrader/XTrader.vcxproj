@@ -318,6 +318,7 @@
     <ClInclude Include="components\CTradeAccountLoginDialog.h" />
     <ClInclude Include="components\CTradeAccountInfoDialog.h" />
     <ClInclude Include="components\CSinglePixelBorder.h" />
+    <ClInclude Include="components\CStandardDialog.h" />
     <ClInclude Include="components\CServerSiteDialog.h" />
     <ClInclude Include="components\CRiskSettings.h" />
     <ClInclude Include="components\CSystemSettings.h" />

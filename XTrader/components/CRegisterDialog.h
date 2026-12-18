@@ -4,9 +4,9 @@
 #include "../system/CLoginService.h"
 #include "ui_CRegisterDialog.h"
 
-#include <QDialog>
+#include "CStandardDialog.h"
 
-class CRegisterDialog final : public QDialog
+class CRegisterDialog final : public CStandardDialog
 {
 	Q_OBJECT
 

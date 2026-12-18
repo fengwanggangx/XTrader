@@ -5,27 +5,29 @@
 #include "CMessageDialog.h"
 #include <QPushButton>
 
-CServerSiteDialog::CServerSiteDialog(const CHostInfo& site, bool readOnly, QWidget* pParent) : QDialog(pParent), ui(new Ui::CServerSiteDialogClass()), m_site(site)
+CServerSiteDialog::CServerSiteDialog(const CHostInfo& site, bool readOnly, QWidget* pParent) : CStandardDialog(pParent), ui(new Ui::CServerSiteDialogClass()), m_site(site)
 {
-	ui->setupUi(this);
+	SetupDialog(*ui);
 	setWindowTitle(readOnly ? "查看站点" : "新增站点");
+	ui->titleLabel->setText(windowTitle());
 	ui->nameEdit->setText(QString::fromStdString(site.m_strName));
 	ui->hostEdit->setText(QString::fromStdString(site.m_strHost));
 	ui->portEdit->setText(QString::number(0 < site.m_nPort ? site.m_nPort : 8601));
 	ui->portEdit->setValidator(new QIntValidator(1, 65535, ui->portEdit));
-	ui->nameEdit->setReadOnly(readOnly);
-	ui->hostEdit->setReadOnly(readOnly);
-	ui->portEdit->setReadOnly(readOnly);
-	ui->buttonBox->setVisible(!readOnly);
+	for (QLineEdit* pEdit : { ui->nameEdit, ui->hostEdit, ui->portEdit })
+	{
+		pEdit->setFrame(false);
+		pEdit->setReadOnly(readOnly);
+		CSinglePixelBorder::Install(*pEdit);
+	}
 	if (readOnly)
 	{
-		ui->rootLayout->activate();
-		setFixedHeight(ui->rootLayout->sizeHint().height() + ui->portEdit->sizeHint().height());
+		ui->loginButton->hide();
+		ui->cancelButton->setText("关闭");
+		ui->cancelButton->setFocus();
+		return;
 	}
-	ui->buttonBox->button(QDialogButtonBox::Save)->setText("保存");
-	ui->buttonBox->button(QDialogButtonBox::Cancel)->setText("退出");
-	connect(ui->buttonBox->button(QDialogButtonBox::Save), &QPushButton::clicked, this, &CServerSiteDialog::AcceptSite);
-	connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
+	connect(ui->loginButton, &QPushButton::clicked, this, &CServerSiteDialog::AcceptSite);
 }
 
 CServerSiteDialog::~CServerSiteDialog()

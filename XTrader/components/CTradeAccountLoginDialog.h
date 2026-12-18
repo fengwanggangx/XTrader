@@ -1,13 +1,13 @@
 #pragma once
 #include "../system/CTraderServices.h"
 #include "../service/account/CAccountService.h"
-#include <QDialog>
+#include "CStandardDialog.h"
 #include <memory>
 namespace Ui
 {
 	class CTradeAccountLoginDialog;
 }
-class CTradeAccountLoginDialog final : public QDialog
+class CTradeAccountLoginDialog final : public CStandardDialog
 {
 public:
 	explicit CTradeAccountLoginDialog(CTraderServices& services, QWidget* pParent = nullptr);
@@ -15,9 +15,6 @@ public:
 
 	static QString GetPassword(const QString& account, QWidget* parent);
 	static QString SelectAccount(const QList<QPair<QString, QString>>& accounts, const QString& current, QWidget* parent);
-
-protected:
-	bool eventFilter(QObject* pObject, QEvent* pEvent) override;
 
 private:
 	explicit CTradeAccountLoginDialog(QWidget* parent);

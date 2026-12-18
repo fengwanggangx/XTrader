@@ -1,5 +1,4 @@
 #include "CRegisterDialog.h"
-#include "CUIStyle.h"
 
 #include "../system/CHostMgr.h"
 
@@ -10,13 +9,16 @@
 #include <optional>
 #include <utility>
 
-CRegisterDialog::CRegisterDialog(CTraderServices& services, QWidget* parent) : QDialog(parent)
+CRegisterDialog::CRegisterDialog(CTraderServices& services, QWidget* parent) : CStandardDialog(parent)
 {
 	m_pServices = &services;
-	m_ui.setupUi(this);
-	UIStyle::Apply(*this, ":/styles/register.qss");
-	connect(m_ui.registerButton, &QPushButton::clicked, this, &CRegisterDialog::Register);
-	connect(m_ui.cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+	SetupDialog(m_ui);
+	for (QLineEdit* pEdit : { m_ui.userEdit, m_ui.passwordEdit, m_ui.confirmPasswordEdit })
+	{
+		pEdit->setFrame(false);
+		CSinglePixelBorder::Install(*pEdit);
+	}
+	connect(m_ui.loginButton, &QPushButton::clicked, this, &CRegisterDialog::Register);
 	m_callbackId = m_pServices->m_login.Subscribe([this](const AuthEvent& event)
 	{
 		if (AuthOperation::Register != event.m_operation)
@@ -34,7 +36,7 @@ CRegisterDialog::CRegisterDialog(CTraderServices& services, QWidget* parent) : Q
 			else if (AuthState::Failed == event.m_state)
 			{
 				m_registrationPending = false;
-				m_ui.registerButton->setEnabled(true);
+				m_ui.loginButton->setEnabled(true);
 				CMessageDialog::Show(this, QString::fromStdString(event.m_message), "注册失败");
 			}
 		}, Qt::QueuedConnection);
@@ -82,7 +84,7 @@ void CRegisterDialog::Register()
 		return;
 	}
 
-	m_ui.registerButton->setEnabled(false);
+	m_ui.loginButton->setEnabled(false);
 	CAuthParam param;
 	param.m_operation = AuthOperation::Register;
 	param.m_strUser = user.toStdString();

@@ -12,8 +12,8 @@ CTradeAccountInfoDialog::CTradeAccountInfoDialog(const request::TradeAccountReco
 	setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
 	Ui::CTradeAccountInfoDialog ui;
 	ui.setupUi(this);
-	QString style = UIStyle::Load(":/styles/trade-account-login.qss");
-	setStyleSheet(style.replace(QStringLiteral("#CTradeAccountLoginDialog"), QStringLiteral("#CTradeAccountInfoDialog")));
+	setProperty("standardDialog", true);
+	setStyleSheet(UIStyle::Load(":/styles/trade-account-login.qss"));
 	ui.titleFrame->installEventFilter(this);
 	ui.titleLabel->installEventFilter(this);
 	UIStyle::SetupWindowButton(*ui.closeButton);

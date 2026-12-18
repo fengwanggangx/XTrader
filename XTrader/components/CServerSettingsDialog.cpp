@@ -20,17 +20,21 @@ namespace
 	}
 } // namespace
 
-CServerSettingsDialog::CServerSettingsDialog(QWidget* pParent) : QDialog(pParent), ui(new Ui::CServerSettingsDialogClass())
+CServerSettingsDialog::CServerSettingsDialog(QWidget* pParent) : CStandardDialog(pParent), ui(new Ui::CServerSettingsDialogClass())
 {
-	ui->setupUi(this);
-	UIStyle::Apply(*this, ":/styles/server-settings.qss");
+	SetupDialog(*ui, UIStyle::Load(":/styles/server-settings.qss"));
+	SetupCombo(*ui->siteCombo);
+	for (QPushButton* pButton : { ui->viewButton, ui->addButton, ui->removeButton })
+	{
+		CSinglePixelBorder::Install(*pButton, 4.0);
+	}
+	ui->autoFastestCheck->setChecked(CHostMgr::InstanceRef().IsConnectFast());
 	connect(ui->siteCombo, &QComboBox::currentIndexChanged, this, &CServerSettingsDialog::UpdateButtons);
 	connect(ui->viewButton, &QPushButton::clicked, this, &CServerSettingsDialog::ViewSite);
 	connect(ui->autoFastestCheck, &QCheckBox::toggled, this, &CServerSettingsDialog::OnAutoFastestToggled);
 	connect(ui->addButton, &QPushButton::clicked, this, &CServerSettingsDialog::AddSite);
 	connect(ui->removeButton, &QPushButton::clicked, this, &CServerSettingsDialog::RemoveSite);
-	connect(ui->okButton, &QPushButton::clicked, this, &CServerSettingsDialog::AcceptSelection);
-	connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+	connect(ui->loginButton, &QPushButton::clicked, this, &CServerSettingsDialog::AcceptSelection);
 	LoadSites();
 }
 
@@ -59,7 +63,7 @@ void CServerSettingsDialog::UpdateButtons()
 	ui->viewButton->setEnabled(hasSite);
 	ui->removeButton->setEnabled(hasSite);
 	ui->autoFastestCheck->setEnabled(0 < ui->siteCombo->count());
-	ui->okButton->setEnabled(hasSite);
+	ui->loginButton->setEnabled(hasSite);
 }
 
 void CServerSettingsDialog::ViewSite()

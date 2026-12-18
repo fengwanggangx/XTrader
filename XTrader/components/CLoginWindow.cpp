@@ -17,26 +17,11 @@
 #include <QPointer>
 #include <QSettings>
 #include <QStyledItemDelegate>
-#include <QSvgRenderer>
 #include <algorithm>
 #include <functional>
 
 namespace
 {
-	QIcon LoginIcon(const QString& path)
-	{
-		QSvgRenderer svg(path);
-		QPixmap pixmap(36, 36);
-		pixmap.setDevicePixelRatio(2);
-		pixmap.fill(Qt::transparent);
-		QPainter painter(&pixmap);
-		svg.render(&painter, QRectF(0, 0, 18, 18));
-		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-		painter.fillRect(0, 0, 18, 18, Qt::white);
-		painter.end();
-		return QIcon(pixmap);
-	}
-
 	class CUserItemDelegate final : public QStyledItemDelegate
 	{
 	public:
@@ -90,8 +75,9 @@ LoginWindow::LoginWindow(CTraderServices& services, QWidget* pParent) : QDialog(
 	passwordFont.setLetterSpacing(QFont::AbsoluteSpacing, 1.5);
 	m_ui->lineEdit_passwd->setFont(passwordFont);
 	setWindowFlag(Qt::FramelessWindowHint);
-	m_ui->pushButton_settings->setIcon(LoginIcon(":/images/settings.svg"));
-	m_ui->pushButton_close->setIcon(LoginIcon(":/ai/x.svg"));
+	QColor loginButtonColor(0x00, 0x6f, 0xff);
+	UIStyle::SetupWindowButton(*m_ui->pushButton_settings, ":/images/settings.svg", Qt::white, loginButtonColor);
+	UIStyle::SetupWindowButton(*m_ui->pushButton_close, ":/ai/x.svg", Qt::white, loginButtonColor);
 	ConnectSlots();
 	m_ui->checkBox_remember->setChecked(QSettings("Mary", "Mary").value("Login/RememberPassword", true).toBool());
 	m_ui->comboBox_user->setItemDelegate(new CUserItemDelegate([this](int nIndex)

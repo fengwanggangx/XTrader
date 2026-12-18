@@ -3,7 +3,7 @@
 
 #include "../system/CHostMgr.h"
 
-#include <QDialog>
+#include "CStandardDialog.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui
@@ -12,7 +12,7 @@ namespace Ui
 }
 QT_END_NAMESPACE
 
-class CServerSettingsDialog final : public QDialog
+class CServerSettingsDialog final : public CStandardDialog
 {
 public:
 	explicit CServerSettingsDialog(QWidget* pParent = nullptr);

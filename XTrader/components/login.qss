@@ -84,9 +84,8 @@ QDialog#LoginWindowClass
 
 #checkBox_remember::indicator:checked
 {
-	background: #006fff;
-	border-color: #006fff;
-	image: url(:/images/check.svg);
+	background: transparent;
+	image: url(:/images/check-white.svg);
 }
 
 #checkBox_remember::indicator:hover,
@@ -128,5 +127,3 @@ QDialog#LoginWindowClass
 }
 
 #LoginWindowClass > #pushButton_register:hover { color: #bde8ff; }
-#LoginWindowClass > #pushButton_settings:hover { background: #173c62; }
-#LoginWindowClass > #pushButton_close:hover { background: #c63845; }

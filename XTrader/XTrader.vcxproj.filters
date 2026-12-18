@@ -608,6 +608,7 @@
       <Filter>Source Files\system</Filter>
     </ClInclude>
     <ClInclude Include="components\CSinglePixelBorder.h"><Filter>Source Files\components</Filter></ClInclude>
+    <ClInclude Include="components\CStandardDialog.h"><Filter>Source Files\components</Filter></ClInclude>
     <ClInclude Include="components\CMessageDialog.h"><Filter>Source Files\components</Filter></ClInclude>
     <ClInclude Include="components\CTradeAccountLoginDialog.h"><Filter>Source Files\components</Filter></ClInclude>
     <ClInclude Include="components\CTradeAccountInfoDialog.h"><Filter>Source Files\components</Filter></ClInclude>

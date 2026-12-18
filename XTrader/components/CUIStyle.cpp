@@ -97,11 +97,16 @@ namespace UIStyle
 
 	void SetupWindowButton(QAbstractButton& button, const QString& path)
 	{
-		static WindowButtonFilter filter;
 		QPalette palette = QApplication::palette();
-		QColor hoverColor = 128 > palette.color(QPalette::Window).lightness() ? QColor("#3a6ef7") : palette.color(QPalette::Highlight);
+		QColor hoverColor = 128 > palette.color(QPalette::Window).lightness() ? WindowButtonHoverDark : palette.color(QPalette::Highlight);
+		SetupWindowButton(button, path, palette.color(QPalette::ButtonText), hoverColor);
+	}
+
+	void SetupWindowButton(QAbstractButton& button, const QString& path, const QColor& normalColor, const QColor& hoverColor)
+	{
+		static WindowButtonFilter filter;
 		QSize size = button.iconSize().expandedTo(QSize(32, 32));
-		QIcon normal(WindowPixmap(path, palette.color(QPalette::ButtonText), size));
+		QIcon normal(WindowPixmap(path, normalColor, size));
 		QIcon hover(WindowPixmap(path, hoverColor, size));
 		button.setProperty("normalIcon", normal);
 		button.setProperty("hoverIcon", hover);

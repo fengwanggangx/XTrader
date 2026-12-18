@@ -26,7 +26,6 @@
         <file alias="styles/curve.qss">components/curve.qss</file>
         <file alias="styles/login.qss">components/login.qss</file>
         <file alias="styles/server-settings.qss">components/server-settings.qss</file>
-        <file alias="styles/register.qss">components/register.qss</file>
         <file>images/login_background.png</file>
         <file>images/settings.svg</file>
         <file>images/login-chevron.svg</file>
