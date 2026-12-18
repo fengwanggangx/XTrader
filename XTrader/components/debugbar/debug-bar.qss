@@ -1,0 +1,24 @@
+QDockWidget, QWidget { background: #0b1624; color: #e3eefc; font: 13px "Microsoft YaHei UI"; }
+QWidget#grip, #grip QLabel, #grip QToolButton { background: #192e46; font-size: 16px; font-weight: bold; }
+#grip QToolButton { border: none; border-radius: 3px; color: #90a9c3; }
+#grip QToolButton:hover, #grip QToolButton:checked { background: #25476d; color: #63b0ff; }
+#grip QToolButton#quit:hover { background: #bd4456; color: white; }
+QWidget#tools, QCheckBox, QPushButton { background: #102136; border: none; }
+QPushButton { color: #90a9c3; padding: 3px 6px; }
+QPushButton:hover { color: #63b0ff; }
+QCheckBox { spacing: 6px; }
+QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #627e9d; border-radius: 2px; }
+QCheckBox::indicator:checked { background: #326be0; border-color: #326be0; image: url(:/images/check-white.svg); }
+QTableView { background: #0b1624; alternate-background-color: #0f1c2c; border: none; selection-background-color: #19385a; selection-color: #e3eefc; font: 14px "Consolas","Microsoft YaHei UI"; }
+QTableView::item { padding: 0 5px; }
+QHeaderView, QHeaderView::section, QWidget#caption, #caption QLabel, QTabBar, QTabBar::tab { background: #14283a; color: #90a9c3; border: none; }
+QHeaderView::section { padding: 0 6px; height: 30px; }
+#caption QLabel { color: #e3eefc; font-weight: bold; }
+QTabBar::tab { padding: 4px 8px; border-bottom: 2px solid transparent; }
+QTabBar::tab:selected { color: #63b0ff; border-bottom-color: #63b0ff; }
+QPlainTextEdit { border: none; padding: 7px; color: #d3e4f6; font: 15px "Consolas","Microsoft YaHei UI"; selection-background-color: #25476d; }
+QLabel#status { background: #122337; color: #90a9c3; border-top: 1px solid #28405a; padding-left: 10px; font-size: 12px; }
+QSplitter::handle { background: #28405a; }
+QScrollBar { background: #102136; border: none; width: 10px; height: 10px; margin: 0; }
+QScrollBar::handle { background: #37546c; border-radius: 4px; min-height: 18px; min-width: 18px; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }

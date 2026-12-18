@@ -7,6 +7,7 @@
 #include <memory>
 
 class QAction;
+class CDebugBar;
 class QMoveEvent;
 class QResizeEvent;
 class CWindowLock;
@@ -33,6 +34,8 @@ private slots:
 
 private:
 	void ConnectSlots();
+	void CloseDebugBar();
+	void ToggleDebugBar();
 	void UIInitialized();
 	void ApplyTheme(bool bDark);
 	void UpdateWindowButtonIcons();
@@ -45,6 +48,7 @@ private:
 
 	std::unique_ptr<Ui::CMainWindowClass> m_ui;
 	std::unique_ptr<CWindowLock> m_window_lock;
+	CDebugBar* m_debug_bar{ nullptr };
 	QPoint m_dragPosition;
 	bool m_bDarkTheme{ false };
 	bool m_bThemeInitialized{ false };

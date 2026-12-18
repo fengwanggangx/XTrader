@@ -1,4 +1,5 @@
 #include "CLogger.h"
+#include "../debugbar/CDebugBarCenter.h"
 
 #include "spdlog/async.h"
 #include "spdlog/sinks/daily_file_sink.h"
@@ -11,6 +12,27 @@
 
 namespace
 {
+	class CDebugBarSink final : public spdlog::sinks::sink
+	{
+	public:
+		void log(const spdlog::details::log_msg& message) override
+		{
+			DebugBar::Log(static_cast<int>(message.level), { message.logger_name.data(), message.logger_name.size() }, { message.payload.data(), message.payload.size() }, message.time);
+		}
+
+		void flush() override
+		{
+		}
+
+		void set_pattern(const std::string&) override
+		{
+		}
+
+		void set_formatter(std::unique_ptr<spdlog::formatter>) override
+		{
+		}
+	};
+
 	struct DailyFilename
 	{
 		static spdlog::filename_t calc_filename(const spdlog::filename_t& base, const std::tm& date)
@@ -100,6 +122,7 @@ std::shared_ptr<spdlog::logger> CLogger::GetLogger(const std::string& name)
 	{
 		logger = std::make_shared<spdlog::async_logger>(name, m_sink,
 			spdlog::thread_pool(), spdlog::async_overflow_policy::block);
+		logger->sinks().push_back(std::make_shared<CDebugBarSink>());
 		logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] [%n] %v");
 		logger->set_level(spdlog::level::trace);
 		logger->flush_on(spdlog::level::info);

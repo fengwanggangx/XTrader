@@ -146,6 +146,13 @@
     <ClInclude Include="service\hqmarket\CMarketIndicator.h" />
     <ClCompile Include="basic\CDatable.cpp" />
     <ClCompile Include="basic\CDistributor.cpp" />
+    <ClCompile Include="components\debugbar\CDebugBar.cpp" />
+    <ClCompile Include="components\debugbar\CDebugBarModel.cpp" />
+    <ClInclude Include="components\debugbar\CDebugBar.h" />
+    <ClInclude Include="components\debugbar\CDebugBarModel.h" />
+    <None Include="components\debugbar\debug-bar.qss" />
+    <ClCompile Include="debugbar\CDebugBarCenter.cpp" />
+    <ClInclude Include="debugbar\CDebugBarCenter.h" />
     <ClCompile Include="system\CSession.cpp" />
     <ClCompile Include="system\CTraderCenter.cpp" />
     <ClCompile Include="system\CLoginService.cpp" />

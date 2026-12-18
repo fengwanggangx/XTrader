@@ -86,7 +86,8 @@ private:
 	void ConnectionLoop();
 	void MaintenanceLoop();
 	int OnNetEvent(const net::CNetEvent& ev);
-	void HandleResponse(const CRequest& response);
+	void HandleResponse(const CRequest& response, const char* failure = nullptr);
+	std::atomic<uint64_t> m_connection_generation{ 0 };
 	void SendAuthentication();
 	void FailAuthentication(_TyRequestId id, const std::string& message);
 	void FailPending(const std::string& reason);

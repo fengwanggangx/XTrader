@@ -1,4 +1,5 @@
 #include "CMainWindow.h"
+#include "debugbar/CDebugBar.h"
 #include "CUIStyle.h"
 #include "CWindowLock.h"
 #include "CKeyboardSprite.h"
@@ -108,6 +109,7 @@ CMainWindow::CMainWindow(CTraderServices& services, std::string unlockHash, QWid
 
 CMainWindow::~CMainWindow()
 {
+	CloseDebugBar();
 	qApp->removeEventFilter(this);
 	m_pServices->m_hq.RemoveSecurityListHandler(m_nSecurityListToken);
 	m_pServices->m_login.SetStateCallback({});
@@ -166,6 +168,7 @@ void CMainWindow::ConnectSlots()
 	connect(m_ui->lockButton, &QToolButton::clicked, this, [this]()
 	{
 		m_pKeyboardSprite->hide();
+		CloseDebugBar();
 		m_window_lock->Lock();
 	});
 	connect(m_ui->logoutButton, &QToolButton::clicked, this, &CMainWindow::OnLogout);
@@ -178,6 +181,53 @@ void CMainWindow::ConnectSlots()
 	connect(m_ui->closeButton, &QPushButton::clicked, this, &QWidget::close);
 }
 
+void CMainWindow::CloseDebugBar()
+{
+	if (nullptr != m_debug_bar && !m_debug_bar->isHidden())
+	{
+		m_debug_bar->close();
+	}
+}
+
+void CMainWindow::ToggleDebugBar()
+{
+	if (nullptr == m_debug_bar)
+	{
+		QMainWindow* host = new QMainWindow(m_ui->centralWidget);
+		host->setWindowFlags(Qt::Widget);
+		host->setContextMenuPolicy(Qt::PreventContextMenu);
+		host->setDockOptions(QMainWindow::AnimatedDocks);
+		QWidget* workspace = new QWidget(host);
+		QVBoxLayout* workspaceLayout = new QVBoxLayout(workspace);
+		workspaceLayout->setContentsMargins(0, 0, 0, 0);
+		workspaceLayout->setSpacing(0);
+		m_ui->windowLayout->removeItem(m_ui->contentLayout);
+		m_ui->stackedWidget->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+		workspaceLayout->addLayout(m_ui->contentLayout, 1);
+		host->setCentralWidget(workspace);
+		m_ui->windowLayout->insertWidget(1, host, 1);
+		host->show();
+		m_debug_bar = new CDebugBar(*host);
+
+		// 底部停靠时让状态栏成为工作区的最后一行，右侧停靠时仍横跨整个主窗口。
+		connect(m_debug_bar, &QDockWidget::dockLocationChanged, this, [this, workspaceLayout](Qt::DockWidgetArea area)
+		{
+			QVBoxLayout* target = Qt::BottomDockWidgetArea == area ? workspaceLayout : m_ui->windowLayout;
+			if (0 > target->indexOf(m_ui->globalStatusBar))
+			{
+				target->addWidget(m_ui->globalStatusBar);
+				m_ui->globalStatusBar->show();
+			}
+		});
+	}
+	else if (!m_debug_bar->isHidden())
+	{
+		CloseDebugBar();
+		return;
+	}
+	m_debug_bar->Open();
+}
+
 void CMainWindow::OnLogout()
 {
 	QStringList arguments{ QStringLiteral("--logout-from"), QString::number(QCoreApplication::applicationPid()) };
@@ -186,6 +236,7 @@ void CMainWindow::OnLogout()
 		QMessageBox::warning(this, tr("重新登录"), tr("无法启动登录窗口，请重试。"));
 		return;
 	}
+	CloseDebugBar();
 	m_ui->logoutButton->setEnabled(false);
 	m_window_lock->ReloginButton()->setEnabled(false);
 	QCoreApplication::quit();
@@ -353,6 +404,22 @@ bool CMainWindow::eventFilter(QObject* pObject, QEvent* pEvent)
 	if (nullptr != m_window_lock && !m_window_lock->isHidden())
 	{
 		return QEvent::Shortcut == pEvent->type() || QMainWindow::eventFilter(pObject, pEvent);
+	}
+	if (this == pObject && QEvent::Close == pEvent->type())
+	{
+		CloseDebugBar();
+	}
+	if (QEvent::KeyPress == pEvent->type() && (this == qApp->activeWindow() || (nullptr != m_debug_bar && m_debug_bar == qApp->activeWindow())))
+	{
+		QKeyEvent* key = static_cast<QKeyEvent*>(pEvent);
+		if (Qt::Key_D == key->key() && (Qt::ControlModifier | Qt::AltModifier) == key->modifiers())
+		{
+			if (!key->isAutoRepeat())
+			{
+				ToggleDebugBar();
+			}
+			return true;
+		}
 	}
 	QWidget* pEventWidget = qobject_cast<QWidget*>(pObject);
 	if ((nullptr != m_pKeyboardSprite) && (QEvent::MouseButtonPress == pEvent->type()) && m_pKeyboardSprite->isVisible() && (nullptr != pEventWidget) && (m_pKeyboardSprite != pEventWidget) && !m_pKeyboardSprite->isAncestorOf(pEventWidget))

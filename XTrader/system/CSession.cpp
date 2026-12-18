@@ -1,4 +1,5 @@
 #include "CSession.h"
+#include "../debugbar/CDebugBarCenter.h"
 
 #include "../network/CTcpClient.h"
 
@@ -292,6 +293,7 @@ void CSession::MaintenanceLoop()
 		}
 		for (const CRequest& response : expired)
 		{
+			DebugBar::Record(response, DebugKind::Receive, m_connection_generation.load(), "超时");
 			NotifyResponse(response);
 		}
 	}
@@ -301,6 +303,7 @@ int CSession::OnNetEvent(const net::CNetEvent& ev)
 {
 	if (net::em_event::connected == ev.m_event)
 	{
+		++m_connection_generation;
 		m_state.store(SessionState::Connected);
 		NotifyState(SessionState::Connected, "已连接");
 		SendAuthentication();
@@ -323,7 +326,7 @@ int CSession::OnNetEvent(const net::CNetEvent& ev)
 	return 1;
 }
 
-void CSession::HandleResponse(const CRequest& response)
+void CSession::HandleResponse(const CRequest& response, const char* failure)
 {
 	_TyRequestId id = response.GetId();
 	{
@@ -333,12 +336,14 @@ void CSession::HandleResponse(const CRequest& response)
 			auto mIter = m_reqs_sendout.find(id);
 			if ((m_reqs_sendout.end() != mIter) && (response.GetType() != mIter->second.m_type))
 			{
+				DebugBar::Record(response, DebugKind::Receive, m_connection_generation.load(), "类型不符");
 				return;
 			}
 			m_reqs_sendout.erase(id);
 		}
 	}
 
+	DebugBar::Record(response, DebugKind::Receive, m_connection_generation.load(), failure);
 	std::optional<std::pair<int, std::string>> errorInfo = response.GetErrorInfo();
 	std::string strError;
 	if (errorInfo.has_value())
@@ -490,15 +495,18 @@ void CSession::FailAuthentication(_TyRequestId id, const std::string& message)
 		response.SetType(m_authRequest->m_type);
 	}
 	response.SetErrorInfo(-1, message);
-	HandleResponse(response);
+	HandleResponse(response, "认证失败");
 }
 
 bool CSession::SendRequest(const CRequest& req)
 {
 	_TyRequest t = req.GetType();
+	uint64_t generation = m_connection_generation.load();
+	DebugBar::Record(req, DebugKind::Send, generation);
 	bool bAuthRequest = (_TyRequest::AUTH_LOGIN == t) || (_TyRequest::AUTH_REGISTER == t);
 	if (!bAuthRequest && !IsAuthenticated())
 	{
+		DebugBar::Record(req, DebugKind::Receive, generation, "未认证");
 		return false;
 	}
 
@@ -518,6 +526,7 @@ bool CSession::SendRequest(const CRequest& req)
 	{
 		if (!bAuthRequest)
 		{
+			DebugBar::Record(req, DebugKind::Receive, generation, "发送失败");
 			std::lock_guard<std::mutex> lock(m_mtx_pending);
 			if (0 != id)
 			{
@@ -558,6 +567,7 @@ void CSession::FailPending(const std::string& strReson)
 	}
 	for (const CRequest& response : failed)
 	{
+		DebugBar::Record(response, DebugKind::Receive, m_connection_generation.load(), "断开");
 		NotifyResponse(response);
 	}
 }
@@ -589,6 +599,10 @@ void CSession::NotifyAuthentication(AuthEvent ev)
 
 void CSession::NotifyState(SessionState state, const std::string& message)
 {
+	if (DebugBar::IsEnabled())
+	{
+		DebugBar::Log(2, "Session", message);
+	}
 	_TyStateCallback cb;
 	std::vector<_TyStateCallback> handlers;
 	{
@@ -624,6 +638,10 @@ void CSession::NotifyResponse(const CRequest& response)
 
 void CSession::NotifyError(const std::string& error)
 {
+	if (DebugBar::IsEnabled())
+	{
+		DebugBar::Log(4, "Session", error);
+	}
 	_TyErrorCallback cb;
 	{
 		std::lock_guard<std::mutex> lock(m_mtx_callbacks);
