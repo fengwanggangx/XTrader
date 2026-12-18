@@ -79,7 +79,7 @@ protected:
 		QPainter painter(this);
 		painter.setRenderHint(QPainter::SmoothPixmapTransform);
 		painter.drawPixmap(rect(), m_background);
-		painter.fillRect(rect(), QColor(255, 255, 255, 26));
+		painter.fillRect(rect(), QColor(255, 255, 255, 13));
 	}
 
 private:
@@ -90,7 +90,7 @@ private:
 		QString tooltip = source.toolTip();
 		button.setToolTip(tooltip);
 		button.setAccessibleName(tooltip);
-		button.setStyleSheet("background: transparent; border: none; padding: 0;");
+		button.setStyleSheet("QToolButton { background: transparent; border: none; padding: 0; }");
 	}
 
 	void TryUnlock()

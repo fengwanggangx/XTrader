@@ -678,7 +678,7 @@
     <None Include="images\settings.svg">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="images\lock-key.svg">
+    <None Include="images\lock.svg">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="images\face-id.svg">

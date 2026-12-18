@@ -123,7 +123,7 @@ void CMainWindow::UIInitialized()
 	pThemeGroup->addAction(m_ui->darkThemeAction);
 	m_ui->lockButton->setFixedSize(m_ui->skinButton->minimumSize());
 	m_ui->lockButton->setIconSize(m_ui->skinButton->iconSize());
-	m_ui->lockButton->setStyleSheet("background: transparent; border: none; padding: 0;");
+	m_ui->lockButton->setStyleSheet("QToolButton { background: transparent; border: none; padding: 0; }");
 	m_ui->skinButton->setMenu(m_ui->skinMenu);
 	UpdateWindowButtonIcons();
 	for (int nIndex = 0; m_ui->treeWidget->topLevelItemCount() > nIndex; ++nIndex)
@@ -313,7 +313,7 @@ void CMainWindow::UpdateClock()
 void CMainWindow::UpdateWindowButtonIcons()
 {
 	bool bMaximized = isMaximized();
-	UIStyle::SetupWindowButton(*m_ui->lockButton, ":/images/lock-key.svg");
+	UIStyle::SetupWindowButton(*m_ui->lockButton, ":/images/lock.svg");
 	UIStyle::SetupWindowButton(*m_ui->logoutButton, ":/images/logout.svg");
 	UIStyle::SetupWindowButton(*m_ui->skinButton, ":/images/shirt.svg");
 	UIStyle::SetupWindowButton(*m_ui->minimizeButton, ":/market/minus.svg");
