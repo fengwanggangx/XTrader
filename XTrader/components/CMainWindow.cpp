@@ -119,6 +119,8 @@ void CMainWindow::UIInitialized()
 	m_ui->appIconLabel->setPixmap(windowIcon().pixmap(QSize(24, 24), devicePixelRatioF()));
 	QActionGroup* pThemeGroup = new QActionGroup(m_ui->skinMenu);
 	pThemeGroup->setExclusive(true);
+	m_ui->lightThemeAction->setIcon(UIStyle::WindowIcon(":/images/sun.svg", QColor("#ffcc00")));
+	m_ui->darkThemeAction->setIcon(UIStyle::WindowIcon(":/images/moon.svg", QColor("#279bff")));
 	pThemeGroup->addAction(m_ui->lightThemeAction);
 	pThemeGroup->addAction(m_ui->darkThemeAction);
 	m_ui->lockButton->setFixedSize(m_ui->skinButton->minimumSize());

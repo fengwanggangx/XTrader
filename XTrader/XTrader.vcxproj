@@ -242,6 +242,8 @@
   <ItemGroup>
     <None Include="images\xtrader-app-icon.ico" />
     <None Include="images\ai-robot.svg" />
+    <None Include="images\sun.svg" />
+    <None Include="images\moon.svg" />
     <None Include="images\check.svg" />
     <None Include="images\hq-curve.svg" />
     <None Include="images\phone-box.svg" />
@@ -285,6 +287,7 @@
     <ClInclude Include="components\CTableTypes.h" />
     <ClInclude Include="components\CTableData.h" />
     <ClInclude Include="components\CTradeActionButton.h" />
+    <ClInclude Include="components\CThemeMenu.h" />
     <ClInclude Include="components\CWindowLock.h" />
     <ClInclude Include="components\CUIStyle.h" />
     <ClInclude Include="components\CViewConstituents.h" />

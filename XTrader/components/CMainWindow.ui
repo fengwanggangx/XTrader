@@ -20,7 +20,7 @@
 			<string>XTrader · 闪电量化</string>
 		</property>
 		<widget class="QWidget" name="centralWidget">
-			<widget class="QMenu" name="skinMenu">
+			<widget class="CThemeMenu" name="skinMenu">
 				<addaction name="lightThemeAction" />
 				<addaction name="darkThemeAction" />
 			</widget>
@@ -476,6 +476,11 @@
 		</action>
 	</widget>
 	<customwidgets>
+		<customwidget>
+			<class>CThemeMenu</class>
+			<extends>QMenu</extends>
+			<header>CThemeMenu.h</header>
+		</customwidget>
 		<customwidget>
 			<class>CViewHQMarket</class>
 			<extends>QWidget</extends>

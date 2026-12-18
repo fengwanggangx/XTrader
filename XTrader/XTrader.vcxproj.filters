@@ -424,6 +424,9 @@
     <ClInclude Include="components\CTradeActionButton.h">
       <Filter>Source Files\components</Filter>
     </ClInclude>
+    <ClInclude Include="components\CThemeMenu.h">
+      <Filter>Source Files\components</Filter>
+    </ClInclude>
     <ClInclude Include="components\CWindowLock.h">
       <Filter>Source Files\components</Filter>
     </ClInclude>
@@ -661,6 +664,12 @@
       <Filter>Resource Files</Filter>
     </None>
     <None Include="images\ai-robot.svg">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="images\sun.svg">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="images\moon.svg">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="images\check.svg">
