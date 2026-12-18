@@ -19,6 +19,7 @@ namespace UIStyle
 	QString Load(const QString& strResource);
 	void Apply(QWidget& widget, const QString& strResource);
 	void Refresh(QWidget& widget);
+	QPixmap WindowPixmap(const QString& path, const QColor& color, const QSize& size, qreal pixelRatio = 1.0);
 	QIcon WindowIcon(const QString& path, const QColor& color);
 	QIcon WindowIcon(const QString& path = QStringLiteral(":/ai/x.svg"));
 

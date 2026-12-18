@@ -74,7 +74,7 @@ int main(int argc, char* argv[])
 		LoginWindow loginWindow(boot.GetServices());
 		if (QDialog::Accepted == loginWindow.exec())
 		{
-			CMainWindow mainWindow(boot.GetServices());
+			CMainWindow mainWindow(boot.GetServices(), loginWindow.TakeUnlockHash());
 			mainWindow.show();
 			result = application.exec();
 			boot.Stop();

@@ -21,6 +21,8 @@ public:
 	LoginWindow(CTraderServices& services, QWidget* pParent = nullptr);
 	~LoginWindow();
 
+	std::string TakeUnlockHash();
+
 protected:
 	void mousePressEvent(QMouseEvent* event) override;
 	void mouseMoveEvent(QMouseEvent* event) override;
@@ -51,6 +53,7 @@ private:
 	_TyCallbackId m_loginCallbackId{ 0 };
 	CUserStorager m_userRepository;
 	std::vector<CUserInfo> m_users;
+	std::string m_unlock_hash;
 	std::string m_strPendingUser;
 	std::string m_strPendingPassword;
 

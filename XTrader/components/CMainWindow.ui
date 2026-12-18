@@ -116,6 +116,13 @@
 								</spacer>
 							</item>
 							<item>
+								<widget class="QToolButton" name="lockButton">
+									<property name="toolTip">
+										<string>锁定窗口</string>
+									</property>
+								</widget>
+							</item>
+							<item>
 								<widget class="QToolButton" name="logoutButton">
 									<property name="toolButtonStyle">
 										<enum>Qt::ToolButtonIconOnly</enum>
@@ -127,7 +134,7 @@
 										</size>
 									</property>
 									<property name="toolTip">
-										<string>退出登录</string>
+										<string>重新登录</string>
 									</property>
 									<property name="text">
 										<string />

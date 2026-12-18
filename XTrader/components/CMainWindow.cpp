@@ -1,5 +1,6 @@
 #include "CMainWindow.h"
 #include "CUIStyle.h"
+#include "CWindowLock.h"
 #include "CKeyboardSprite.h"
 #include "ui_CMainWindow.h"
 
@@ -50,7 +51,7 @@ namespace
 	};
 }
 
-CMainWindow::CMainWindow(CTraderServices& services, QWidget* pParent) : QMainWindow(pParent), m_ui(std::make_unique<Ui::CMainWindowClass>())
+CMainWindow::CMainWindow(CTraderServices& services, std::string unlockHash, QWidget* pParent) : QMainWindow(pParent), m_ui(std::make_unique<Ui::CMainWindowClass>())
 {
 	m_pServices = &services;
 	m_ui->setupUi(this);
@@ -77,6 +78,7 @@ CMainWindow::CMainWindow(CTraderServices& services, QWidget* pParent) : QMainWin
 	setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
 	setWindowIcon(QIcon(":/branding/xtrader-app-icon.ico"));
 	UIInitialized();
+	m_window_lock = std::make_unique<CWindowLock>(*this, *m_ui->lockButton, *m_ui->logoutButton, *m_ui->minimizeButton, *m_ui->closeButton, std::move(unlockHash));
 	ConnectSlots();
 	m_pKeyboardSprite = new CKeyboardSprite(this);
 	m_pKeyboardSprite->setProperty("darkTheme", m_bDarkTheme);
@@ -119,6 +121,9 @@ void CMainWindow::UIInitialized()
 	pThemeGroup->setExclusive(true);
 	pThemeGroup->addAction(m_ui->lightThemeAction);
 	pThemeGroup->addAction(m_ui->darkThemeAction);
+	m_ui->lockButton->setFixedSize(m_ui->skinButton->minimumSize());
+	m_ui->lockButton->setIconSize(m_ui->skinButton->iconSize());
+	m_ui->lockButton->setStyleSheet("background: transparent; border: none; padding: 0;");
 	m_ui->skinButton->setMenu(m_ui->skinMenu);
 	UpdateWindowButtonIcons();
 	for (int nIndex = 0; m_ui->treeWidget->topLevelItemCount() > nIndex; ++nIndex)
@@ -156,23 +161,32 @@ void CMainWindow::ConnectSlots()
 	connect(m_ui->treeWidget, &QTreeWidget::itemSelectionChanged, this, &CMainWindow::OnItemSelectChanged);
 	connect(m_ui->lightThemeAction, &QAction::triggered, this, &CMainWindow::OnLightTheme);
 	connect(m_ui->darkThemeAction, &QAction::triggered, this, &CMainWindow::OnDarkTheme);
-	connect(m_ui->logoutButton, &QToolButton::clicked, this, [this]()
+	connect(m_ui->lockButton, &QToolButton::clicked, this, [this]()
 	{
-		QStringList arguments{ QStringLiteral("--logout-from"), QString::number(QCoreApplication::applicationPid()) };
-		if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments))
-		{
-			QMessageBox::warning(this, tr("退出登录"), tr("无法启动登录窗口，请重试。"));
-			return;
-		}
-		m_ui->logoutButton->setEnabled(false);
-		QCoreApplication::quit();
+		m_pKeyboardSprite->hide();
+		m_window_lock->Lock();
 	});
+	connect(m_ui->logoutButton, &QToolButton::clicked, this, &CMainWindow::OnLogout);
+	connect(m_window_lock->ReloginButton(), &QToolButton::clicked, this, &CMainWindow::OnLogout);
 	connect(m_ui->minimizeButton, &QPushButton::clicked, this, &QWidget::showMinimized);
 	connect(m_ui->maximizeButton, &QPushButton::clicked, this, [this]()
 	{
 		isMaximized() ? showNormal() : showMaximized();
 	});
 	connect(m_ui->closeButton, &QPushButton::clicked, this, &QWidget::close);
+}
+
+void CMainWindow::OnLogout()
+{
+	QStringList arguments{ QStringLiteral("--logout-from"), QString::number(QCoreApplication::applicationPid()) };
+	if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments))
+	{
+		QMessageBox::warning(this, tr("重新登录"), tr("无法启动登录窗口，请重试。"));
+		return;
+	}
+	m_ui->logoutButton->setEnabled(false);
+	m_window_lock->ReloginButton()->setEnabled(false);
+	QCoreApplication::quit();
 }
 
 void CMainWindow::OnItemSelectChanged()
@@ -299,6 +313,7 @@ void CMainWindow::UpdateClock()
 void CMainWindow::UpdateWindowButtonIcons()
 {
 	bool bMaximized = isMaximized();
+	UIStyle::SetupWindowButton(*m_ui->lockButton, ":/images/lock-key.svg");
 	UIStyle::SetupWindowButton(*m_ui->logoutButton, ":/images/logout.svg");
 	UIStyle::SetupWindowButton(*m_ui->skinButton, ":/images/shirt.svg");
 	UIStyle::SetupWindowButton(*m_ui->minimizeButton, ":/market/minus.svg");
@@ -333,6 +348,10 @@ void CMainWindow::changeEvent(QEvent* pEvent)
 
 bool CMainWindow::eventFilter(QObject* pObject, QEvent* pEvent)
 {
+	if (nullptr != m_window_lock && !m_window_lock->isHidden())
+	{
+		return QEvent::Shortcut == pEvent->type() || QMainWindow::eventFilter(pObject, pEvent);
+	}
 	QWidget* pEventWidget = qobject_cast<QWidget*>(pObject);
 	if ((nullptr != m_pKeyboardSprite) && (QEvent::MouseButtonPress == pEvent->type()) && m_pKeyboardSprite->isVisible() && (nullptr != pEventWidget) && (m_pKeyboardSprite != pEventWidget) && !m_pKeyboardSprite->isAncestorOf(pEventWidget))
 	{
@@ -421,6 +440,10 @@ void CMainWindow::moveEvent(QMoveEvent* pEvent)
 void CMainWindow::resizeEvent(QResizeEvent* pEvent)
 {
 	QMainWindow::resizeEvent(pEvent);
+	if (nullptr != m_window_lock)
+	{
+		m_window_lock->setGeometry(rect());
+	}
 	bool compact = width() < 1180;
 	if (compact != m_ui->globalStatusBar->property("compact").toBool())
 	{

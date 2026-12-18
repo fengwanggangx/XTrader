@@ -247,6 +247,8 @@
     <None Include="images\phone-box.svg" />
     <None Include="images\protect-setting.svg" />
     <None Include="images\settings.svg" />
+    <None Include="images\lock-key.svg" />
+    <None Include="images\face-id.svg" />
     <None Include="images\logout.svg" />
     <None Include="images\shirt.svg" />
     <None Include="images\window-maximize.svg" />
@@ -283,6 +285,7 @@
     <ClInclude Include="components\CTableTypes.h" />
     <ClInclude Include="components\CTableData.h" />
     <ClInclude Include="components\CTradeActionButton.h" />
+    <ClInclude Include="components\CWindowLock.h" />
     <ClInclude Include="components\CUIStyle.h" />
     <ClInclude Include="components\CViewConstituents.h" />
     <ClInclude Include="components\CViewWatchlist.h" />

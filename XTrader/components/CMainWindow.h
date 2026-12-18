@@ -9,6 +9,7 @@
 class QAction;
 class QMoveEvent;
 class QResizeEvent;
+class CWindowLock;
 class CKeyboardSprite;
 namespace Ui
 {
@@ -20,10 +21,11 @@ class CMainWindow final : public QMainWindow
 	Q_OBJECT
 
 public:
-	explicit CMainWindow(CTraderServices& services, QWidget* pParent = nullptr);
+	explicit CMainWindow(CTraderServices& services, std::string unlockHash, QWidget* pParent = nullptr);
 	~CMainWindow() override;
 
 private slots:
+	void OnLogout();
 	void OnItemSelectChanged();
 	void OnLightTheme();
 	void OnDarkTheme();
@@ -42,6 +44,7 @@ private:
 	void resizeEvent(QResizeEvent* pEvent) override;
 
 	std::unique_ptr<Ui::CMainWindowClass> m_ui;
+	std::unique_ptr<CWindowLock> m_window_lock;
 	QPoint m_dragPosition;
 	bool m_bDarkTheme{ false };
 	bool m_bThemeInitialized{ false };

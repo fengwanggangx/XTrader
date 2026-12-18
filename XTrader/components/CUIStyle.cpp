@@ -60,14 +60,19 @@ namespace UIStyle
 		}
 	}
 
-	QIcon WindowIcon(const QString& path, const QColor& color)
+	QPixmap WindowPixmap(const QString& path, const QColor& color, const QSize& size, qreal pixelRatio)
 	{
-		QPixmap pixmap = QIcon(path).pixmap(32, 32);
+		QPixmap pixmap = QIcon(path).pixmap(size, pixelRatio);
 		QPainter painter(&pixmap);
 		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
 		painter.fillRect(pixmap.rect(), color);
 		painter.end();
-		return QIcon(pixmap);
+		return pixmap;
+	}
+
+	QIcon WindowIcon(const QString& path, const QColor& color)
+	{
+		return QIcon(WindowPixmap(path, color, QSize(32, 32)));
 	}
 
 	QIcon WindowIcon(const QString& path)
@@ -95,8 +100,9 @@ namespace UIStyle
 		static WindowButtonFilter filter;
 		QPalette palette = QApplication::palette();
 		QColor hoverColor = 128 > palette.color(QPalette::Window).lightness() ? QColor("#3a6ef7") : palette.color(QPalette::Highlight);
-		QIcon normal = WindowIcon(path, palette.color(QPalette::ButtonText));
-		QIcon hover = WindowIcon(path, hoverColor);
+		QSize size = button.iconSize().expandedTo(QSize(32, 32));
+		QIcon normal(WindowPixmap(path, palette.color(QPalette::ButtonText), size));
+		QIcon hover(WindowPixmap(path, hoverColor, size));
 		button.setProperty("normalIcon", normal);
 		button.setProperty("hoverIcon", hover);
 		button.setIcon(button.underMouse() ? hover : normal);

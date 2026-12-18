@@ -5,6 +5,8 @@
 #include "CServerSettingsDialog.h"
 #include "CUIStyle.h"
 #include "ui_CLoginWindow.h"
+#include <botan/argon2fmt.h>
+#include <botan/system_rng.h>
 #include <QComboBox>
 #include <QDateTime>
 #include <QLineEdit>
@@ -112,7 +114,10 @@ LoginWindow::LoginWindow(CTraderServices& services, QWidget* pParent) : QDialog(
 			}
 			if (AuthState::Success == event.m_state)
 			{
+				const std::string& password = safeThis->m_strPendingPassword;
+				safeThis->m_unlock_hash = Botan::argon2_generate_pwhash(password.data(), password.size(), Botan::system_rng(), 1, 19456, 2);
 				safeThis->SavePendingUser();
+				safeThis->m_ui->lineEdit_passwd->clear();
 				safeThis->ClearPendingCredentials();
 				safeThis->accept();
 			}
@@ -135,6 +140,11 @@ LoginWindow::~LoginWindow()
 {
 	ClearPendingCredentials();
 	m_pServices->m_login.Unsubscribe(m_loginCallbackId);
+}
+
+std::string LoginWindow::TakeUnlockHash()
+{
+	return std::move(m_unlock_hash);
 }
 
 void LoginWindow::ConnectSlots()
