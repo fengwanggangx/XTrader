@@ -7,7 +7,6 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QMainWindow>
-#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
@@ -31,8 +30,11 @@ CDebugBar::CDebugBar(QMainWindow& host) : QDockWidget("DebugBar", &host), m_host
 	{
 		Arrange();
 	});
-	connect(this, &QDockWidget::topLevelChanged, this, [this]()
+	connect(this, &QDockWidget::topLevelChanged, this, [this](bool floating)
 	{
+		QString hint = floating ? "恢复停靠" : "独立悬浮";
+		m_positions[2]->setToolTip(hint);
+		m_positions[2]->setAccessibleName(hint);
 		Arrange();
 	});
 	connect(&m_timer, &QTimer::timeout, this, &CDebugBar::Tick);
@@ -57,42 +59,38 @@ void CDebugBar::BuildTitle()
 	name->setAttribute(Qt::WA_TransparentForMouseEvents);
 	layout->addWidget(name, 1);
 	QStringList hints{ "右侧停靠", "底部停靠", "独立悬浮", "关闭并清空 (Ctrl+Alt+D)" };
+	QStringList paths{ ":/debugbar/layout-sidebar-right.svg", ":/debugbar/layout-sidebar-bottom.svg", ":/debugbar/window-pop-out.svg" };
 	for (int i = 0; i < 4; ++i)
 	{
 		QToolButton* button = new QToolButton(grip);
-		button->setFixedSize(30, 26);
+		button->setFixedSize(26, 26);
+		button->setIconSize(QSize(18, 18));
 		button->setToolTip(hints[i]);
 		button->setAccessibleName(hints[i]);
 		layout->addWidget(button);
 		if (3 == i)
 		{
 			button->setObjectName("quit");
-			button->setText("×");
+			UIStyle::SetupWindowButton(*button, ":/ai/x.svg", QColor("#90bdee"), UIStyle::WindowButtonHoverDark);
 			connect(button, &QToolButton::clicked, this, &QWidget::close);
 			continue;
 		}
 		m_positions[i] = button;
 		button->setCheckable(true);
-		QPixmap icon(20, 18);
-		icon.fill(Qt::transparent);
-		QPainter painter(&icon);
-		painter.setPen(QColor("#90bdee"));
-		if (2 == i)
+		QString path = paths[i];
+		QString activePath = 2 == i ? QStringLiteral(":/debugbar/window-pop-in.svg") : path;
+		UIStyle::SetupWindowButton(*button, path, QColor("#90bdee"), UIStyle::WindowButtonHoverDark);
+		connect(button, &QToolButton::toggled, button, [button, path, activePath](bool checked)
 		{
-			painter.drawRect(6, 1, 12, 11);
-			painter.setBrush(QColor("#192e46"));
-			painter.drawRect(1, 5, 12, 11);
-		}
-		else
-		{
-			painter.drawRect(1, 2, 17, 13);
-			painter.fillRect(0 == i ? QRect(12, 4, 5, 10) : QRect(3, 10, 14, 4), painter.pen().color());
-		}
-		painter.end();
-		button->setIcon(QIcon(icon));
-		button->setIconSize(icon.size());
+			UIStyle::SetupWindowButton(*button, checked ? activePath : path, checked ? QColor("#006fff") : QColor("#90bdee"), UIStyle::WindowButtonHoverDark);
+		});
 		connect(button, &QToolButton::clicked, this, [this, i]()
 		{
+			if (2 == i && isFloating())
+			{
+				setFloating(false);
+				return;
+			}
 			Place(0 == i ? Qt::RightDockWidgetArea : (1 == i ? Qt::BottomDockWidgetArea : Qt::NoDockWidgetArea));
 		});
 	}
@@ -319,10 +317,11 @@ void CDebugBar::Arrange()
 	{
 		return;
 	}
-	bool bottom = !isFloating() && Qt::BottomDockWidgetArea == m_host.dockWidgetArea(this);
-	m_positions[0]->setChecked(!isFloating() && !bottom);
+	bool floating = isFloating();
+	bool bottom = !floating && Qt::BottomDockWidgetArea == m_host.dockWidgetArea(this);
+	m_positions[0]->setChecked(!floating && !bottom);
 	m_positions[1]->setChecked(bottom);
-	m_positions[2]->setChecked(isFloating());
+	m_positions[2]->setChecked(floating);
 	m_tools->setDirection(width() < 620 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
 	Qt::Orientation direction = bottom && width() >= 820 ? Qt::Horizontal : Qt::Vertical;
 	if (direction != m_split->orientation())

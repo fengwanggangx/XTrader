@@ -1,5 +1,9 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="debugbar/layout-sidebar-bottom.svg">images/layout-sidebar-bottom.svg</file>
+        <file alias="debugbar/layout-sidebar-right.svg">images/layout-sidebar-right.svg</file>
+        <file alias="debugbar/window-pop-out.svg">images/window-pop-out.svg</file>
+        <file alias="debugbar/window-pop-in.svg">images/window-pop-in.svg</file>
         <file alias="market/search.svg">images/market-search.svg</file>
         <file alias="market/add.svg">images/add.svg</file>
         <file alias="market/minus.svg">images/minus.svg</file>

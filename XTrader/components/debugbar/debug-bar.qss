@@ -1,8 +1,6 @@
 QDockWidget, QWidget { background: #0b1624; color: #e3eefc; font: 13px "Microsoft YaHei UI"; }
-QWidget#grip, #grip QLabel, #grip QToolButton { background: #192e46; font-size: 16px; font-weight: bold; }
-#grip QToolButton { border: none; border-radius: 3px; color: #90a9c3; }
-#grip QToolButton:hover, #grip QToolButton:checked { background: #25476d; color: #63b0ff; }
-#grip QToolButton#quit:hover { background: #bd4456; color: white; }
+QWidget#grip, #grip QLabel { background: #192e46; font-size: 16px; font-weight: bold; }
+#grip QToolButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; }
 QWidget#tools, QCheckBox, QPushButton { background: #102136; border: none; }
 QPushButton { color: #90a9c3; padding: 3px 6px; }
 QPushButton:hover { color: #63b0ff; }

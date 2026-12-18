@@ -125,6 +125,18 @@ int main(int argc, char** argv)
 		Check(7 == table->model()->rowCount(), "independent heartbeat and no backfill");
 		table->selectRow(1);
 		QList<QToolButton*> buttons = dock->titleBarWidget()->findChildren<QToolButton*>();
+		for (QToolButton* button : buttons)
+		{
+			Check(QSize(26, 26) == button->size() && QSize(18, 18) == button->iconSize(), "title button dimensions");
+			QEvent leave(QEvent::Leave);
+			QApplication::sendEvent(button, &leave);
+			qint64 normal = button->icon().cacheKey();
+			QEnterEvent enter(QPointF(1, 1), QPointF(1, 1), QPointF(1, 1));
+			QApplication::sendEvent(button, &enter);
+			Check(normal != button->icon().cacheKey(), "title hover icon");
+			QApplication::sendEvent(button, &leave);
+			Check(normal == button->icon().cacheKey(), "title icon restored");
+		}
 		buttons[1]->click();
 		QTest::qWait(400);
 		Check(Qt::BottomDockWidgetArea == host->dockWidgetArea(dock), "bottom dock");
@@ -137,6 +149,13 @@ int main(int argc, char** argv)
 		Check(dock->isFloating(), "floating");
 		Check(status->isVisible() && status->mapTo(&window, status->rect().bottomLeft()).y() == window.rect().bottom(), "floating restores status bar");
 		dock->grab().save("float.png");
+		Check(buttons[2]->isChecked(), "pop-in icon selected");
+		buttons[2]->click();
+		QTest::qWait(300);
+		Check(!dock->isFloating() && Qt::BottomDockWidgetArea == host->dockWidgetArea(dock) && buttons[1]->isChecked() && !buttons[2]->isChecked(), "pop in restores bottom dock");
+		buttons[2]->click();
+		QTest::qWait(300);
+		Check(dock->isFloating(), "pop out again");
 		Toggle(*dock);
 		Check(!DebugBar::IsEnabled() && dock->isHidden() && 0 == table->model()->rowCount(), "floating shortcut stops and clears");
 		Toggle(window);
