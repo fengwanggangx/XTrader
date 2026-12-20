@@ -40,12 +40,17 @@ namespace
 		QVariantMap m_saved;
 	};
 
-	void Toggle(QWidget& widget)
+	void SendShortcut(QWidget& widget, Qt::KeyboardModifiers modifiers)
 	{
 		widget.activateWindow();
 		QTest::qWait(100);
-		QTest::keyClick(&widget, Qt::Key_D, Qt::ControlModifier | Qt::AltModifier);
+		QTest::keyClick(&widget, Qt::Key_D, modifiers);
 		QTest::qWait(300);
+	}
+
+	void Toggle(QWidget& widget)
+	{
+		SendShortcut(widget, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier);
 	}
 
 	void Check(bool ok, const char* message)
@@ -71,6 +76,8 @@ int main(int argc, char** argv)
 		window.resize(1600, 910);
 		window.show();
 		Check(!DebugBar::IsEnabled(), "disabled at startup");
+		SendShortcut(window, Qt::ControlModifier | Qt::AltModifier);
+		Check(!DebugBar::IsEnabled(), "old shortcut ignored");
 		Toggle(window);
 		QDockWidget* dock = window.findChild<QDockWidget*>("DebugBar");
 		Check(nullptr != dock && dock->isVisible() && DebugBar::IsEnabled(), "shortcut opens panel");

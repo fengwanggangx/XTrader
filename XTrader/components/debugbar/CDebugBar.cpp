@@ -58,7 +58,7 @@ void CDebugBar::BuildTitle()
 	QLabel* name = new QLabel("⠿  DebugBar", grip);
 	name->setAttribute(Qt::WA_TransparentForMouseEvents);
 	layout->addWidget(name, 1);
-	QStringList hints{ "右侧停靠", "底部停靠", "独立悬浮", "关闭并清空 (Ctrl+Alt+D)" };
+	QStringList hints{ "右侧停靠", "底部停靠", "独立悬浮", "关闭并清空 (Ctrl+Alt+Shift+D)" };
 	QStringList paths{ ":/debugbar/layout-sidebar-right.svg", ":/debugbar/layout-sidebar-bottom.svg", ":/debugbar/window-pop-out.svg" };
 	for (int i = 0; i < 4; ++i)
 	{

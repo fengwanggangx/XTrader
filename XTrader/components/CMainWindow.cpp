@@ -412,7 +412,7 @@ bool CMainWindow::eventFilter(QObject* pObject, QEvent* pEvent)
 	if (QEvent::KeyPress == pEvent->type() && (this == qApp->activeWindow() || (nullptr != m_debug_bar && m_debug_bar == qApp->activeWindow())))
 	{
 		QKeyEvent* key = static_cast<QKeyEvent*>(pEvent);
-		if (Qt::Key_D == key->key() && (Qt::ControlModifier | Qt::AltModifier) == key->modifiers())
+		if (Qt::Key_D == key->key() && (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier) == key->modifiers())
 		{
 			if (!key->isAutoRepeat())
 			{
