@@ -362,6 +362,11 @@ void TestKeyboardSprite()
 {
 	std::vector<CSecurity> selected;
 	CKeyboardSprite sprite;
+	QWidget* titleBar = sprite.findChild<QWidget*>("keyboardSpriteTitle");
+	QLabel* title = nullptr == titleBar ? nullptr : titleBar->findChild<QLabel*>();
+	Check(nullptr != title && QStringLiteral("键盘精灵") == title->text(), "Keyboard sprite title changed");
+	QPushButton* close = sprite.findChild<QPushButton*>("keyboardSpriteClose");
+	Check(nullptr != close && QSize(32, 26) == close->size() && QSize(16, 16) == close->iconSize() && !close->icon().isNull() && QStringLiteral("关闭") == close->toolTip(), "Keyboard close button differs from main window close button");
 	sprite.SetSecurities({ CSecurity("600000", "Alpha", Exchange::sse), CSecurity("600000", "Beta", Exchange::szse) });
 	QObject::connect(&sprite, &CKeyboardSprite::SecuritySelected, &sprite, [&selected](const CSecurity& security)
 	{
@@ -384,6 +389,7 @@ void TestKeyboardSprite()
 	table->SelectRowId(betaId);
 	QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
 	QLineEdit* search = sprite.findChild<QLineEdit*>("keyboardSpriteSearch");
+	Check(nullptr != search && search->isClearButtonEnabled(), "Keyboard search clear button changed");
 	QApplication::sendEvent(search, &enter);
 	Check(1 == selected.size() && Exchange::szse == selected.back().m_hq, "Keyboard confirmation used displayed row number");
 	sprite.Open("600");

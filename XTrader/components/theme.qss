@@ -89,7 +89,7 @@ QPushButton#aiNewChat:pressed, QPushButton#aiSend:pressed { background: #2053a6;
 #addButton { background: #1677ff; color: #ffffff; border-color: #1677ff; }
 #logoutButton, #skinButton { background: transparent; color: #536176; border: 1px solid transparent; border-radius: 6px; padding: 0; }
 #skinButton::menu-indicator { image: none; width: 0; height: 0; }
-#minimizeButton, #maximizeButton, #closeButton { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; font-size: 15px; }
+#minimizeButton, #maximizeButton, #closeButton, #keyboardSpriteClose { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0; font-size: 15px; }
 QMenu { background: #ffffff; color: #344258; border: 1px solid #dce3ed; border-radius: 0; padding: 4px; }
 QMenu::item { min-width: 80px; padding: 6px 16px; border-radius: 0; }
 QMenu::item:selected { background: #eef6ff; color: #1677ff; }
@@ -140,7 +140,7 @@ CMainWindow[darkTheme="true"] QPushButton:hover { border-color: #1683ff; color: 
 CMainWindow[darkTheme="true"] #addButton { background: #1683ff; color: #ffffff; border-color: #1683ff; }
 QWidget[marketPage="true"] QPushButton#addButton { background: transparent; border: none; border-radius: 2px; padding: 0; }
 CMainWindow[darkTheme="true"] #logoutButton, CMainWindow[darkTheme="true"] #skinButton { background: transparent; color: #b8cad9; border-color: transparent; }
-CMainWindow[darkTheme="true"] #minimizeButton, CMainWindow[darkTheme="true"] #maximizeButton, CMainWindow[darkTheme="true"] #closeButton { background: transparent; color: #b8cad9; border-color: transparent; }
+CMainWindow[darkTheme="true"] #minimizeButton, CMainWindow[darkTheme="true"] #maximizeButton, CMainWindow[darkTheme="true"] #closeButton, CMainWindow[darkTheme="true"] #keyboardSpriteClose { background: transparent; color: #b8cad9; border-color: transparent; }
 CMainWindow[darkTheme="true"] QMenu { background: #122130; color: #c8d8e7; border-color: #203b52; }
 CMainWindow[darkTheme="true"] QMenu::item:selected { background: #0d4d83; color: #ffffff; }
 QMenu#skinMenu[darkTheme="true"] { background: #122130; color: #c8d8e7; border-color: #203b52; }
@@ -171,7 +171,6 @@ QWidget[marketPage="true"] QTabWidget#marketTabs QTabBar::tab { min-width: 65px;
 QWidget#keyboardSprite { background: #ffffff; border: 1px solid #969696; }
 QWidget#keyboardSpriteTitle { background: #444444; color: #ffffff; }
 QWidget#keyboardSpriteTitle QLabel { color: #ffffff; }
-QPushButton#keyboardSpriteClose { background: transparent; color: #bcbcbc; border: 0; font-size: 21px; }
 QTableView#keyboardSpriteResults { background: #ffffff; color: #101010; border: 0; font-size: 18px; }
 QTableView#keyboardSpriteResults::item { padding: 0 5px; }
 QTableView#keyboardSpriteResults::item:selected { background: #8dd5fa; color: #101010; }
