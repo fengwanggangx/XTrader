@@ -53,9 +53,9 @@ QDialog#LoginWindowClass
 
 #comboBox_user::down-arrow
 {
-	image: url(:/images/login-chevron.svg);
-	width: 12px;
-	height: 7px;
+	image: url(:/images/comb-arrow.svg);
+	width: 16px;
+	height: 16px;
 }
 
 #comboBox_user QAbstractItemView

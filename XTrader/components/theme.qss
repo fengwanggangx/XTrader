@@ -24,7 +24,7 @@ QComboBox QAbstractItemView { background: #ffffff; color: #344258; selection-bac
 QComboBox#statusCombo { background: #ffffff; color: #162033; border: 1px solid #cbd7e8; border-radius: 0px; padding: 0px 6px; }
 QComboBox#statusCombo QAbstractItemView { border: 1px solid #cbd7e8; border-radius: 0px; outline: none; color: #162033; background: #ffffff; selection-background-color: #edf5fd; selection-color: #162033; }
 QComboBox#statusCombo::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 32px; border: none; background: transparent; }
-QComboBox#statusCombo::down-arrow { image: url(:/trade/chevron.svg); width: 16px; height: 16px; }
+QComboBox#statusCombo::down-arrow { image: url(:/images/comb-arrow.svg); width: 16px; height: 16px; }
 QScrollBar:vertical { width: 12px; margin: 0; }
 QScrollBar:horizontal { height: 12px; margin: 0; }
 QScrollBar::handle { border-radius: 4px; min-width: 12px; min-height: 12px; }

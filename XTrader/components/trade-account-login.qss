@@ -13,7 +13,7 @@ QDialog[standardDialog="true"] #errorLabel { color: #d9363e; }
 QDialog[standardDialog="true"] #divider { background: transparent; border: none; }
 
 QDialog[standardDialog="true"] QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 32px; border: none; background: transparent; }
-QDialog[standardDialog="true"] QComboBox::down-arrow { image: url(:/trade/chevron.svg); width: 16px; height: 16px; }
+QDialog[standardDialog="true"] QComboBox::down-arrow { image: url(:/images/comb-arrow.svg); width: 16px; height: 16px; }
 
 QDialog[standardDialog="true"] #titleFrame { background: #f7f9fd; border: none; border-bottom: none; }
 QDialog[standardDialog="true"] #titleLabel { font-size: 14px; }

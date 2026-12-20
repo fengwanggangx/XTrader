@@ -9,7 +9,7 @@
         <file alias="market/minus.svg">images/minus.svg</file>
         <file alias="market/right_arrow.svg">images/right_arrow.svg</file>
         <file alias="market/info_circle.svg">images/info_circle.svg</file>
-        <file alias="trade/chevron.svg">images/trade-chevron.svg</file>
+        <file>images/comb-arrow.svg</file>
         <file alias="trade/password-eye.svg">images/trade-password-eye.svg</file>
         <file alias="trade/add_record.svg">images/add_record.svg</file>
         <file alias="trade/del_record.svg">images/del_record.svg</file>
@@ -33,7 +33,6 @@
         <file alias="styles/server-settings.qss">components/server-settings.qss</file>
         <file>images/login_background.png</file>
         <file>images/settings.svg</file>
-        <file>images/login-chevron.svg</file>
         <file alias="ai/clock.svg">images/clock.svg</file>
         <file alias="ai/x.svg">images/x.svg</file>
         <file alias="ai/circle-arrow-up.svg">images/circle-arrow-up.svg</file>

@@ -18,7 +18,7 @@ QDialog#CStrategyEditDialogClass QCheckBox { color: #162033; spacing: 6px; }
 QDialog#CStrategyEditDialogClass QLabel#strategyRequired { color: #e5484d; }
 
 QDialog#CStrategyEditDialogClass QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 26px; border: none; background: transparent; }
-QDialog#CStrategyEditDialogClass QComboBox::down-arrow { image: url(:/trade/chevron.svg); width: 16px; height: 16px; }
+QDialog#CStrategyEditDialogClass QComboBox::down-arrow { image: url(:/images/comb-arrow.svg); width: 16px; height: 16px; }
 
 QDialog#CStrategyEditDialogClass #titleFrame { background: #f7f9fd; border: none; border-bottom: none; }
 QDialog#CStrategyEditDialogClass #titleLabel { font-size: 14px; }
