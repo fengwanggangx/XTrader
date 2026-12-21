@@ -29,6 +29,20 @@
 
 namespace
 {
+	bool IsSecurityCode(const std::string& code)
+	{
+		return (6 == code.size()) && (std::string::npos == code.find_first_not_of("0123456789"));
+	}
+
+	void EditSubscriptionCode(CUITable& table, _TyDataRowId id)
+	{
+		if (table.SelectRowId(id))
+		{
+			table.setFocus();
+			table.edit(table.currentIndex());
+		}
+	}
+
 	class CComboItemDelegate final : public QStyledItemDelegate
 	{
 	public:
@@ -365,8 +379,13 @@ void CStrategyEditDialog::ApplyEdit(const CTableOperation& operation, CDataTable
 		if (&m_subscriptionData == &table)
 		{
 			std::string& exchange = std::get<std::string>(row.m_values[1]);
+			if (value.empty())
+			{
+				RemoveSubscription(row.m_id);
+				return;
+			}
 			exchange.clear();
-			if ((6 == value.size()) && (std::string::npos == value.find_first_not_of("0123456789")))
+			if (IsSecurityCode(value))
 			{
 				for (const auto& security : m_pServices->m_hq.GetSecurities())
 				{
@@ -395,6 +414,21 @@ void CStrategyEditDialog::ApplyEdit(const CTableOperation& operation, CDataTable
 						exchange = "BSE";
 					}
 				}
+			}
+			if (exchange.empty())
+			{
+				m_pending_invalid_code = row.m_id;
+				QTimer::singleShot(0, this, [this, id = row.m_id]()
+				{
+					if (id == m_pending_invalid_code && isVisible())
+					{
+						ShowInvalidCode(id);
+					}
+				});
+			}
+			else if (row.m_id == m_pending_invalid_code)
+			{
+				m_pending_invalid_code = 0;
 			}
 		}
 		PublishTable(table, widget, rows);
@@ -427,10 +461,7 @@ void CStrategyEditDialog::OnAddSubscription()
 	}
 	m_subscriptions.push_back({ m_nextDraftId++, { std::string(), std::string(), std::string("quote") } });
 	PublishTable(m_subscriptionData, *m_ui->subscriptionTable, m_subscriptions);
-	m_ui->subscriptionTable->SelectRowId(m_subscriptions.back().m_id);
-	QModelIndex index = m_ui->subscriptionTable->currentIndex();
-	m_ui->subscriptionTable->setFocus();
-	m_ui->subscriptionTable->edit(index);
+	EditSubscriptionCode(*m_ui->subscriptionTable, m_subscriptions.back().m_id);
 }
 
 void CStrategyEditDialog::OnRemoveSubscription()
@@ -439,12 +470,30 @@ void CStrategyEditDialog::OnRemoveSubscription()
 	{
 		return;
 	}
-	_TyDataRowId id = m_ui->subscriptionTable->SelectedRowId();
+	RemoveSubscription(m_ui->subscriptionTable->SelectedRowId());
+}
+
+void CStrategyEditDialog::RemoveSubscription(_TyDataRowId id)
+{
+	if (id == m_pending_invalid_code)
+	{
+		m_pending_invalid_code = 0;
+	}
 	std::erase_if(m_subscriptions, [id](const CTableRow& row)
 	{
 		return row.m_id == id;
 	});
 	PublishTable(m_subscriptionData, *m_ui->subscriptionTable, m_subscriptions);
+}
+
+void CStrategyEditDialog::ShowInvalidCode(_TyDataRowId id)
+{
+	m_pending_invalid_code = 0;
+	CMessageDialog::Show(this, "无效输入!", "提示");
+	if (0 == m_strategyId)
+	{
+		EditSubscriptionCode(*m_ui->subscriptionTable, id);
+	}
 }
 
 void CStrategyEditDialog::OnAccept()
@@ -465,7 +514,14 @@ void CStrategyEditDialog::OnAccept()
 	QSet<QString> subscriptions;
 	for (const auto& row : m_subscriptions)
 	{
-		QString key = QString::fromStdString(std::get<std::string>(row.m_values[0]) + "." + std::get<std::string>(row.m_values[1]));
+		const std::string& code = std::get<std::string>(row.m_values[0]);
+		const std::string& exchange = std::get<std::string>(row.m_values[1]);
+		if (!IsSecurityCode(code) || exchange.empty())
+		{
+			ShowInvalidCode(row.m_id);
+			return;
+		}
+		QString key = QString::fromStdString(code + "." + exchange);
 		if (subscriptions.contains(key))
 		{
 			m_ui->subscriptionTable->SelectRowId(row.m_id);
@@ -473,12 +529,6 @@ void CStrategyEditDialog::OnAccept()
 			return;
 		}
 		subscriptions.insert(key);
-		if (QString::fromStdString(std::get<std::string>(row.m_values[0])).trimmed().isEmpty())
-		{
-			m_ui->subscriptionTable->SelectRowId(row.m_id);
-			CMessageDialog::Show(this, "订阅证券代码不能为空", "参数校验");
-			return;
-		}
 	}
 	request::StrategyInfo strategy = GetStrategy();
 	bool accountAvailable = false;

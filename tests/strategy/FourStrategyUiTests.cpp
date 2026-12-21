@@ -670,6 +670,65 @@ int main(int argc, char** argv)
 	Check("SSE" == dialog.GetStrategy().subscriptions(0).exchange(), "code editor fills exchange");
 	Check(0 == (subscriptions->model()->flags(subscriptions->model()->index(0, 1)) & Qt::ItemIsEditable),
 		"inferred exchange is read only");
+	addSubscription->click();
+	QLineEdit* invalidEditor = qobject_cast<QLineEdit*>(QApplication::focusWidget());
+	Check(nullptr != invalidEditor, "second code editor has focus");
+	QPushButton* save = dialog.findChild<QPushButton*>("saveButton");
+	for (int attempt = 0; attempt < 4; ++attempt)
+	{
+		bool useEnter = 0 != attempt % 2;
+		QString code = useEnter ? "61511x" : "600xxx";
+		if (attempt < 2)
+		{
+			code = useEnter ? "   " : "";
+		}
+		invalidEditor->setText(code);
+		int warnings = 0;
+		QTimer dismiss;
+		QObject::connect(&dismiss, &QTimer::timeout, &dialog, [&warnings]()
+		{
+			QDialog* message = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+			if (nullptr != message)
+			{
+				QTextEdit* text = message->findChild<QTextEdit*>("messageText");
+				Check("提示" == message->windowTitle() && nullptr != text && "无效输入!" == text->toPlainText(), "invalid code warning text");
+				++warnings;
+				message->accept();
+			}
+		});
+		dismiss.start(1);
+		if (useEnter)
+		{
+			QApplication::sendEvent(invalidEditor, &enter);
+		}
+		else
+		{
+			dialog.findChild<QLineEdit*>("nameEdit")->setFocus();
+		}
+		QApplication::processEvents();
+		QApplication::processEvents();
+		dismiss.stop();
+		if (attempt < 2)
+		{
+			Check(0 == warnings && 1 == subscriptions->model()->rowCount(), "empty code removes the row silently");
+			addSubscription->click();
+			invalidEditor = qobject_cast<QLineEdit*>(QApplication::focusWidget());
+			Check(nullptr != invalidEditor, "new code editor has focus after empty row removal");
+			continue;
+		}
+		Check(1 == warnings && dialog.isVisible(), "invalid code warns once on edit completion without saving");
+		invalidEditor = qobject_cast<QLineEdit*>(dialog.focusWidget());
+		Check(nullptr != invalidEditor && subscriptions->isAncestorOf(invalidEditor) && 1 == subscriptions->currentIndex().row() && code == invalidEditor->text(), "focus returns to the invalid code");
+		dialog.activateWindow();
+		QApplication::processEvents();
+		Check(invalidEditor->hasFocus(), "code editor receives keyboard focus on activation");
+	}
+	invalidEditor->setText("000001");
+	save->setFocus();
+	QApplication::processEvents();
+	Check("SZSE" == subscriptions->model()->index(1, 1).data().toString(), "corrected code updates the exchange");
+	removeSubscription->click();
+
 	for (const QString& code : { QString("000001"), QString("430047"), QString("920001") })
 	{
 		addSubscription->click();

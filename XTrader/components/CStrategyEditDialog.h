@@ -54,6 +54,8 @@ private:
 	void AlignLabelColumns();
 	void AddParameterField(const QString& label, QWidget* pField);
 	void UpdateSellValueRequired();
+	void ShowInvalidCode(_TyDataRowId id);
+	void RemoveSubscription(_TyDataRowId id);
 	void ApplyEdit(const CTableOperation& operation, CDataTable& table,
 		std::vector<CTableRow>& rows, CUITable& widget);
 
@@ -68,6 +70,7 @@ private:
 	std::vector<CTableRow> m_parameters;
 	std::vector<CTableRow> m_subscriptions;
 	_TyDataRowId m_nextDraftId{ 1 };
+	_TyDataRowId m_pending_invalid_code{ 0 };
 	std::map<std::tuple<std::uint64_t, _TyDataRowId, _TyTableColumnId>, std::uint64_t> m_editRequests;
 	_TyCallbackId m_accountToken{ 0 };
 	_TyAccountIndex m_originalAccount{};
