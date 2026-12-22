@@ -259,7 +259,7 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	});
 	m_ui->detailsTabs->tabBar()->setDrawBase(false);
 	m_ui->detailsTabs->tabBar()->setExpanding(false);
-	m_ui->detailLayout->setContentsMargins(8, 4, 8, 4);
+	m_ui->detailLayout->setContentsMargins(1, 1, 1, 4);
 	m_ui->listLayout->setContentsMargins(4, 4, 4, 0);
 	m_ui->resultCount->setFixedHeight(34);
 	m_pInstances->setShowGrid(false);

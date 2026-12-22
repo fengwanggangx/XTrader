@@ -177,7 +177,7 @@ namespace strategy
 			m_state->setText("运行中" == status ? "● 运行中" : status);
 			m_state->setVisible(!status.isEmpty());
 			QColor color = StatusColor(status, 128 > QApplication::palette().window().color().lightness());
-			m_state->setStyleSheet(QString("color:%1;background:rgba(%2,%3,%4,32);border-radius:4px;padding:4px 8px;").arg(color.name()).arg(color.red()).arg(color.green()).arg(color.blue()));
+			m_state->setStyleSheet(QString("color:%1;background:rgba(%2,%3,%4,32);border-radius:4px;padding:2px 8px;").arg(color.name()).arg(color.red()).arg(color.green()).arg(color.blue()));
 			Fill(m_account, account);
 			Fill(m_securities, securities);
 			Fill(m_parameters, parameters);
@@ -363,7 +363,7 @@ namespace strategy
 		static QVBoxLayout* Page(QWidget* page)
 		{
 			QVBoxLayout* layout = new QVBoxLayout(page);
-			layout->setContentsMargins(0, 0, 0, 0);
+			layout->setContentsMargins(7, 0, 7, 0);
 			QScrollArea* scroll = new QScrollArea(page);
 			scroll->setFrameShape(QFrame::NoFrame);
 			scroll->setWidgetResizable(true);
