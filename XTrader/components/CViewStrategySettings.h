@@ -7,6 +7,7 @@
 #include "../service/strategy/CStrategyService.h"
 #include <QString>
 #include "CTableData.h"
+#include "CStrategyDetailPanel.h"
 #include <QWidget>
 #include <cstdint>
 #include <memory>
@@ -49,10 +50,8 @@ private:
 	void ControlStrategy(_TyRequest type);
 	void RefreshConnection();
 	CDataTable m_instanceTable;
-	CDataTable m_parameterTable;
-	std::map<std::pair<std::uint64_t, std::string>, _TyDataRowId> m_parameterIds;
-	_TyDataRowId m_nextParameterId{ 1 };
-	CDataTable m_logTable;
+	strategy::CStrategyDetailPanel m_panel;
+	QHash<QString, QString> m_security_names;
 	CStrategyService::_TyStrategyList m_strategies;
 	CStrategyService::_TyRuntimeMap m_runtimes;
 	std::unordered_map<std::uint64_t, QString> m_pendingOperations;
@@ -68,7 +67,7 @@ private:
 	std::uint64_t m_snapshotGeneration{ 0 };
 	CUITable* m_pInstances{ nullptr };
 	CStrategyFilterProxyModel* m_instanceFilter{ nullptr };
-	QLabel* m_pDetails{ nullptr };
+
 	QLineEdit* m_pSearch{ nullptr };
 	QComboBox* m_pStatus{ nullptr };
 

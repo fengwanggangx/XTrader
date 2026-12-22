@@ -64,3 +64,6 @@ target_compile_definitions(strategy_view_compile PRIVATE PROTOBUF_USE_DLLS NOMIN
 target_compile_options(strategy_view_compile PRIVATE /utf-8 /w)
 target_include_directories(strategy_view_compile PRIVATE "${taskRoot}" "${taskRoot}/components" "${taskRoot}/request" "${taskRoot}/include/debug/protobuf" "${taskRoot}/include/debug/libevent" "${taskRoot}/include/debug/rapidjson")
 target_link_libraries(strategy_view_compile PRIVATE Qt6::Widgets Qt6::Svg)
+
+add_test(NAME StrategyFormsOnly COMMAND FourStrategyUiTests --strategy-only)
+set_tests_properties(StrategyFormsOnly PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

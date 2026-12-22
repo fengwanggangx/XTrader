@@ -294,6 +294,7 @@
     <ClInclude Include="components\CTableTypes.h" />
     <ClInclude Include="components\CTableData.h" />
     <ClInclude Include="components\CTradeActionButton.h" />
+    <ClInclude Include="components\CStrategyDetailPanel.h" />
     <ClInclude Include="components\CThemeMenu.h" />
     <ClInclude Include="components\CWindowLock.h" />
     <ClInclude Include="components\CUIStyle.h" />

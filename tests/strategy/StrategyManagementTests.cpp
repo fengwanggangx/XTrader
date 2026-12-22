@@ -1,3 +1,7 @@
+#include <QSplitter>
+#include <QFile>
+#include <QTextBrowser>
+#include <QTableWidget>
 #include <QLabel>
 // Replace only transport/account boundaries; exercise the production service and dialog.
 namespace net
@@ -94,7 +98,7 @@ namespace
 		Reply(response);
 	}
 
-	void RuntimeReply(const CRequest& query, int state, std::uint64_t activeOrders = 0)
+	void RuntimeReply(const CRequest& query, int state, std::uint64_t activeOrders = 0, const std::string& details = {})
 	{
 		CRequest response = query;
 		request::StrategyRuntimeList list;
@@ -102,6 +106,7 @@ namespace
 		record->set_strategy_id(42);
 		record->set_state(state);
 		record->set_active_orders(activeOrders);
+		record->set_details_json(details);
 		response.SetData(list);
 		Reply(response);
 	}
@@ -153,7 +158,7 @@ CHQService::~CHQService() = default;
 
 std::vector<CSecurity> CHQService::GetSecurities() const
 {
-	return {};
+	return { CSecurity("600000", "浦发银行", Exchange::sse) };
 }
 
 CAccountService::CAccountService() = default;
@@ -583,14 +588,79 @@ int main(int argc, char** argv)
 	view.Initialize(services);
 	view.show();
 	view.findChild<QTabWidget*>("strategyTabs")->setCurrentIndex(1);
+	(*strategy.mutable_parameters())["buy_mode"] = "quantity";
+	(*strategy.mutable_parameters())["buy_value"] = "100";
+	(*strategy.mutable_parameters())["short_window"] = "5";
+	(*strategy.mutable_parameters())["long_window"] = "20";
 	ConfigReply(Last(_TyRequest::STRATEGY_QUERY), strategy);
-	RuntimeReply(Last(_TyRequest::STRATEGY_RUNTIME_QUERY), 7);
+	std::string detailsJson = R"({"dashboard":{"performance":{"positions":[{"symbol":"600000.SSE","quantity":100,"cost":100050,"value":120000,"today":29800,"today_base":200100}],"trades":2,"realized":9850,"market":120000,"floating":19950,"total":29800,"today":29800,"win_rate":100},"logs":[{"level":"INFO","text":"策略启动","time":1000}]}})";
+	if (qEnvironmentVariableIsSet("STRATEGY_FIXTURE"))
+	{
+		QFile file(qEnvironmentVariable("STRATEGY_FIXTURE"));
+		Check(file.open(QFile::ReadOnly), "Missing engine fixture");
+		detailsJson = file.readAll().toStdString();
+	}
+	RuntimeReply(Last(_TyRequest::STRATEGY_RUNTIME_QUERY), 3, 0, detailsJson);
 	QApplication::processEvents();
 	QPushButton* deleteButton = view.findChild<QPushButton*>("deleteButton");
 	Check(deleteButton->isEnabled(), "Delete button unavailable after fresh snapshots");
 	QLineEdit* strategySearch = view.findChild<QLineEdit*>("searchEdit");
 	CUITable* instances = view.findChild<CUITable*>("instancesTable");
+	QTabWidget* details = view.findChild<QTabWidget*>("detailsTabs");
+	Check(view.findChild<QPushButton*>("pauseButton")->isEnabled() && !view.findChild<QPushButton*>("startButton")->isEnabled() && !view.findChild<QPushButton*>("modifyButton")->isEnabled(), "Running strategy controls");
+	Check(3 == details->count() && 6 == instances->model()->columnCount(), "Invalid strategy dashboard layout");
+	Check(1 <= instances->model()->index(0, 4).data().toInt(), "Missing subscription count");
+	strategySearch->setText(QString::fromStdString(strategy.subscriptions(0).security()));
+	Check(1 == instances->ResultCount(), "Security search lost after column split");
+	strategySearch->setText("浦发银行");
+	Check(1 == instances->ResultCount(), "Name search failed");
+	strategySearch->clear();
+	if (qEnvironmentVariableIsSet("STRATEGY_DARK"))
+	{
+		QPalette palette = app.palette();
+		palette.setColor(QPalette::Window, QColor("#101a2a"));
+		palette.setColor(QPalette::Base, QColor("#131f32"));
+		palette.setColor(QPalette::Button, QColor("#162438"));
+		palette.setColor(QPalette::Mid, QColor("#344560"));
+		palette.setColor(QPalette::Text, Qt::white);
+		palette.setColor(QPalette::WindowText, Qt::white);
+		palette.setColor(QPalette::ButtonText, Qt::white);
+		palette.setColor(QPalette::Highlight, QColor("#1e3e81"));
+		palette.setColor(QPalette::PlaceholderText, QColor("#718ba0"));
+		app.setPalette(palette);
+		view.setProperty("darkTheme", true);
+		UIStyle::Refresh(view);
+	}
+	QComboBox* status = view.findChild<QComboBox*>("statusCombo");
+	status->setCurrentText("已停止");
+	Check(0 == instances->ResultCount(), "Running instance remained in stopped filter");
+	status->setCurrentText("运行中");
+	Check(1 == instances->ResultCount(), "Running instance missing in status filter");
+	status->setCurrentIndex(0);
+	instances->SelectRowId(42);
+	view.resize(990, 640);
+	QApplication::processEvents();
+	Check(view.findChild<QSplitter*>("detailSplitter")->sizes()[1] > 240, "Detail panel collapsed");
+	view.resize(1170, 780);
+	view.show();
+	Check(Qt::Horizontal == view.findChild<QSplitter*>("detailSplitter")->orientation(), "Wrong split");
+	for (int page = 0; page < 3; ++page)
+	{
+		details->setCurrentIndex(page);
+		QApplication::processEvents();
+		if (qEnvironmentVariableIsSet("STRATEGY_PREVIEW"))
+		{
+			view.grab().save(qEnvironmentVariable("STRATEGY_PREVIEW") + QString("/stage%1.png").arg(page));
+		}
+	}
+	Check("+298.00" == view.findChild<QLabel*>("strategyMetric0")->text() && "+298.00" == view.findChild<QLabel*>("strategyMetric11")->text(), "Inconsistent strategy P&L");
+	Check(2 == view.findChild<QTableWidget*>("strategyPositions")->rowCount(), "Position or summary missing");
+	Check(view.findChild<QTextBrowser*>("strategyLogs")->toPlainText().contains("策略启动"), "Missing engine log");
+	service.QueryRuntime();
+	RuntimeReply(Last(_TyRequest::STRATEGY_RUNTIME_QUERY), 7, 0, detailsJson);
+	QApplication::processEvents();
 	strategySearch->setText("no matching strategy");
+	Check("--" == view.findChild<QLabel*>("strategyMetric0")->text(), "Hidden strategy retained performance");
 	Check(0 == instances->ResultCount() && !deleteButton->isEnabled(), "Strategy filter left an actionable hidden selection");
 	strategySearch->clear();
 	instances->SelectRowId(42);

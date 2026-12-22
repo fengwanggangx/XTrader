@@ -229,6 +229,7 @@ int main(int argc, char** argv)
 	record.set_account("000123");
 	record.set_state(request::ACCOUNT_CONNECTED);
 	accounts.push_back(record);
+	if (!app.arguments().contains("--strategy-only"))
 	{
 		CAIService ai;
 		ai.SetTraderCenter(&center);

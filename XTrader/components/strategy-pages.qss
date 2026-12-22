@@ -1,7 +1,17 @@
-QFrame[summaryCard="true"] { background: #ffffff; border: 1px solid #e4eaf2; border-radius: 7px; }
-QWidget[darkTheme="true"] QFrame[summaryCard="true"] { background: #131f32; border-color: #24334a; }
-QLabel[strategyMetric="true"] { font-size: 23px; font-weight: 600; }
-QLabel[strategyMetric="true"][rising="true"] { color: #FF3232; }
-QLabel[strategyMetric="true"][falling="true"] { color: #159715; }
-QWidget[darkTheme="true"] QLabel[strategyMetric="true"][falling="true"] { color: #00E600; }
-QTabBar::tab { min-height: 36px; }
+QFrame[summaryCard="true"], QFrame#strategyList, QWidget#detailPage, QFrame[strategySection="true"] { background: palette(base); border: 1px solid palette(mid); }
+QLabel[strategyMetric="true"] { font-size: 26px; font-weight: 600; }
+QLabel#runningCountValue { color: #269e83; }
+QLabel#strategyCountTitle, QLabel#runningCountTitle { font-weight: 600; }
+QTabWidget#detailsTabs::pane { border: none; border-top: 1px solid palette(mid); }
+QTabBar::tab { min-height: 38px; padding: 0 10px; font-size: 16px; font-weight:600; border-bottom: 3px solid transparent; }
+QTabBar::tab:selected { color: palette(highlight); border-bottom-color: palette(highlight); }
+QTableWidget::item { border-bottom:1px solid palette(mid); }
+QHeaderView::section { border: none; border-bottom: 1px solid palette(mid); padding: 5px; font-weight: 600; }
+QLabel#resultCount { border-top: 1px solid palette(mid); }
+QScrollArea > QWidget > QWidget { background: palette(base); }
+QTableView#instancesTable { border: none; }
+QHeaderView::section { background: #f7f9fc; }
+QTableWidget QHeaderView::section { background: palette(base); }
+QWidget[darkTheme="true"] QHeaderView::section { background: #1b293e; }
+QWidget[darkTheme="true"] QFrame[summaryCard="true"], QWidget[darkTheme="true"] QFrame#strategyList, QWidget[darkTheme="true"] QWidget#detailPage, QWidget[darkTheme="true"] QFrame[strategySection="true"] { background: #131f32; border-color: #344560; }
+QWidget[darkTheme="true"] QTabBar::tab:selected { color: #79aeff; border-bottom-color: #558cff; }

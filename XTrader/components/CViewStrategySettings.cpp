@@ -1,5 +1,6 @@
 #include "CViewStrategySettings.h"
 #include "CUIStyle.h"
+#include "../service/hqmarket/CHQService.h"
 #include "../system/CSession.h"
 #include "CStrategyEditDialog.h"
 #include "CViewTradeAccounts.h"
@@ -72,6 +73,8 @@ public:
 	explicit CStrategyFilterProxyModel(QObject* parent) : QSortFilterProxyModel(parent)
 	{
 	}
+	QHash<quint64, QString> m_symbols;
+
 	void SetFilter(const QString& keyword, const QString& status)
 	{
 		beginFilterChange();
@@ -83,7 +86,7 @@ public:
 protected:
 	bool filterAcceptsRow(int row, const QModelIndex& parent) const override
 	{
-		bool matches = m_keyword.isEmpty();
+		bool matches = m_keyword.isEmpty() || m_symbols.value(sourceModel()->index(row, 0, parent).data(TableRowIdRole).toULongLong()).contains(m_keyword, Qt::CaseInsensitive);
 		for (int column = 0; column < 4; ++column)
 		{
 			matches = matches || sourceModel()->index(row, column, parent).data().toString().contains(m_keyword, Qt::CaseInsensitive);
@@ -110,16 +113,16 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	}
 	m_pServices = &services;
 	m_ui->setupUi(this);
-	m_ui->newButton->SetToolbarIcon(":/trade/add_record.svg");
-	m_ui->pauseButton->SetToolbarIcon(":/strategy/stop.svg");
+	m_ui->newButton->SetToolbarIcon(":/strategy/circle-plus.svg");
+	m_ui->pauseButton->SetToolbarIcon(":/strategy/circle-pause.svg");
 	m_ui->startButton->SetToolbarIcon(":/strategy/start.svg");
-	m_ui->stopButton->SetToolbarIcon(":/strategy/cancel.svg");
-	m_ui->deleteButton->SetToolbarIcon(":/trade/del_record.svg");
+	m_ui->stopButton->SetToolbarIcon(":/strategy/player-stop.svg");
+	m_ui->deleteButton->SetToolbarIcon(":/strategy/trash.svg");
 	QPushButton* actions = new CTradeActionButton(this);
-	actions->setText("策略操作");
+	actions->setText("操作");
 	QMenu* menu = new QMenu(actions);
 	actions->setMenu(menu);
-	m_ui->toolbarLayout->addWidget(actions);
+	m_ui->toolbarLayout->insertWidget(6, actions);
 	const std::vector<std::pair<QString, std::string>> operations = {
 		{ "重新布防", "rearm" },
 		{ "解除买入保护锁", "unlock" },
@@ -187,7 +190,7 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 		}
 	});
 	QPushButton* refreshButton = new CTradeActionButton("刷新", ":/trade/refresh.svg", this);
-	m_ui->toolbarLayout->insertWidget(5, refreshButton);
+	m_ui->toolbarLayout->insertWidget(6, refreshButton);
 	connect(refreshButton, &QPushButton::clicked, this, [this]()
 	{
 		if (m_pServices->m_strategy.IsAuthenticated())
@@ -198,17 +201,42 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 			RefreshConnection();
 		}
 	});
+	m_ui->modifyButton->SetToolbarIcon(":/strategy/pencil.svg");
+	m_ui->instancesPage->setStyleSheet(UIStyle::Load(":/styles/strategy-pages.qss"));
+	m_ui->toolbarLayout->setSpacing(7);
+	for (int i = 0; i < 8; ++i)
+	{
+		m_ui->toolbarLayout->itemAt(i)->widget()->setFixedSize(70, 33);
+	}
+	m_ui->newButton->setFixedWidth(76);
+	m_ui->newButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/circle-plus.svg", Qt::white));
+	m_ui->newButton->setStyleSheet(m_ui->newButton->styleSheet() + "QPushButton:enabled{background:#315deb;color:white;border-color:#315deb;} QPushButton:enabled:hover{background:#244ecb;}");
+	m_ui->deleteButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/trash.svg", QColor("#d34f4f")));
+	m_ui->deleteButton->setStyleSheet(m_ui->deleteButton->styleSheet() + "QPushButton:enabled:!hover{color:#d34f4f;}");
+	m_ui->searchEdit->setPlaceholderText("搜索策略、标的或模板");
+	m_ui->instancesLayout->setSpacing(12);
+	m_ui->searchEdit->setMaximumWidth(288);
+	m_ui->toolbarLayout->setStretch(8, 1);
+	m_ui->toolbarLayout->setStretch(9, 2);
+	m_ui->searchEdit->setMinimumWidth(155);
+	m_ui->searchEdit->setFixedHeight(33);
+	m_ui->statusCombo->setFixedSize(128, 33);
+	m_ui->strategyCountTitle->setText("策略数量");
+	QLabel* hint = new QLabel(m_ui->strategyCountTitle);
+	hint->setPixmap(CTradeActionButton::MakeIcon(":/market/info_circle.svg", QColor("#8190a4")).pixmap(14, 14));
+	QHBoxLayout* titleLayout = new QHBoxLayout(m_ui->strategyCountTitle);
+	titleLayout->setContentsMargins(m_ui->strategyCountTitle->fontMetrics().horizontalAdvance("策略数量") + 10, 0, 0, 0);
+	titleLayout->addWidget(hint, 0, Qt::AlignLeft | Qt::AlignVCenter);
+	m_ui->strategyCountTitle->setToolTip("全部策略实例数量，不受搜索和状态筛选影响");
+	m_ui->strategyCountHint->hide();
+	m_ui->runningCountHint->hide();
+	m_panel.Setup(m_ui->detailsTabs, m_ui->runtimeLabel);
 	m_pInstances = m_ui->instancesTable;
-	DefineTable(m_instanceTable, { { 1, "实例名称", DataType::String }, { 2, "策略模板", DataType::String }, { 3, "交易账户", DataType::String }, { 4, "交易标的", DataType::String }, { 5, "模式", DataType::String }, { 6, "状态", DataType::String }, { 7, "总持仓", DataType::String }, { 8, "累计盈亏", DataType::String }, { 9, "运行时间", DataType::String } });
-	DefineTable(m_parameterTable, { { 1, "参数", DataType::String }, { 2, "当前值", DataType::String }, { 3, "说明", DataType::String } });
-	DefineTable(m_logTable, { { 1, "时间", DataType::String }, { 2, "级别", DataType::String }, { 3, "内容", DataType::String } });
+	DefineTable(m_instanceTable, { { 1, "策略名称", DataType::String }, { 2, "策略模板", DataType::String }, { 3, "交易券商", DataType::String }, { 4, "交易账户", DataType::String }, { 5, "标的数量", DataType::Int64 }, { 6, "状态", DataType::String } });
 	PublishTable(m_instanceTable, *m_pInstances, {});
-	PublishTable(m_parameterTable, *m_ui->parametersTable, {});
-	PublishTable(m_logTable, *m_ui->logsTable, {});
 	m_instanceFilter = new CStrategyFilterProxyModel(m_pInstances);
 	m_instanceFilter->setSourceModel(m_pInstances->DataModel());
 	m_pInstances->setModel(m_instanceFilter);
-	m_pDetails = m_ui->detailsLabel;
 	m_pSearch = m_ui->searchEdit;
 	UIStyle::SetupSearchField(*m_pSearch);
 	m_pStatus = m_ui->statusCombo;
@@ -225,14 +253,6 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	m_ui->startButton->setToolTip("启动已初始化、已暂停或已停止的策略");
 	m_ui->stopButton->setToolTip("停止选中的策略");
 	m_ui->deleteButton->setToolTip("删除选中的策略配置");
-	m_ui->totalProfitCard->hide();
-	m_ui->todayProfitCard->hide();
-	m_ui->recentLogsLabel->hide();
-	m_ui->logsTable->hide();
-	while (1 < m_ui->strategyTabs->count())
-	{
-		m_ui->strategyTabs->removeTab(1);
-	}
 	CViewTradeAccounts* accountsPage =
 		new CViewTradeAccounts(*m_pServices, m_ui->strategyTabs);
 	m_ui->strategyTabs->insertTab(0, accountsPage, "交易账户");
@@ -246,37 +266,36 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 		RefreshRows();
 		m_pServices->m_strategy.QueryStrategies();
 	});
-	while (1 < m_ui->detailsTabs->count())
+	m_ui->detailsTabs->tabBar()->setDrawBase(false);
+	m_ui->detailsTabs->tabBar()->setExpanding(false);
+	m_ui->detailLayout->setContentsMargins(8, 4, 8, 4);
+	m_ui->listLayout->setContentsMargins(4, 4, 4, 0);
+	m_ui->resultCount->setFixedHeight(34);
+	m_pInstances->setShowGrid(false);
+	m_pInstances->setItemDelegate(new strategy::CInstanceDelegate(m_pInstances));
+	m_pInstances->verticalHeader()->setDefaultSectionSize(40);
+	m_pInstances->horizontalHeader()->setFixedHeight(38);
+	m_pInstances->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+	m_pInstances->SetHeaderTable("strategy_instances_v2");
+	m_pInstances->horizontalHeader()->setStretchLastSection(false);
+	int widths[] = { 80, 108, 80, 108, 74, 96 };
+	for (int i = 0; i < 6; ++i)
 	{
-		m_ui->detailsTabs->removeTab(1);
+		m_pInstances->setColumnWidth(i, widths[i]);
 	}
-	for (const auto& tabs :
-		QList<QTabWidget*>{ m_ui->strategyTabs, m_ui->detailsTabs })
-	{
-		tabs->tabBar()->setDrawBase(false);
-		tabs->tabBar()->setExpanding(false);
-	}
-	for (const auto& table : QList<CUITable*>{
-			 m_pInstances, m_ui->parametersTable, m_ui->logsTable })
-	{
-		table->horizontalHeader()->setSectionResizeMode(
-			QHeaderView::ResizeToContents);
-	}
-	m_pInstances->SetHeaderTable(QStringLiteral("strategy_instances"), { 5, 7, 8, 9 });
-	m_ui->parametersTable->SetHeaderTable(QStringLiteral("strategy_parameters"));
-	m_ui->logsTable->SetHeaderTable(QStringLiteral("strategy_logs"));
-	m_ui->detailSplitter->setStretchFactor(0, 1);
-	m_ui->detailSplitter->setStretchFactor(1, 1);
+	m_pInstances->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+	m_pInstances->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+	m_ui->detailSplitter->setHandleWidth(8);
+	m_ui->detailSplitter->setChildrenCollapsible(false);
+	m_ui->detailSplitter->setSizes({ 620, 500 });
 	connect(m_ui->strategyTabs, &QTabWidget::currentChanged, this, [this]()
 	{
 		if (m_ui->instancesPage->isVisible() &&
 			m_pServices->m_strategy.IsAuthenticated())
 		{
 			m_pServices->m_strategy.QueryRuntime();
-			if (!m_pServices->m_strategy.IsCacheValid())
-			{
-				m_pServices->m_strategy.QueryStrategies();
-			}
+			// 账户验证后可见策略集合会改变，即使上一次空列表仍在缓存中。
+			m_pServices->m_strategy.QueryStrategies();
 		}
 	});
 	connect(m_pSearch, &QLineEdit::textChanged, this,
@@ -298,6 +317,9 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	{
 		if (!safeThis.isNull() &&
 			((_TyRequest::TRADE_ACCOUNT_LIST_QUERY == result.m_type) ||
+				(_TyRequest::TRADE_ACCOUNT_STATE_PUSH == result.m_type) ||
+				(_TyRequest::TRADE_ACCOUNT_LOGIN == result.m_type) ||
+				(_TyRequest::TRADE_ACCOUNT_DISCONNECT == result.m_type) ||
 				(result.m_bSessionReset)))
 		{
 			QMetaObject::invokeMethod(
@@ -307,6 +329,11 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 				if (!safeThis.isNull())
 				{
 					safeThis->RefreshRows();
+					if (safeThis->m_ui->instancesPage->isVisible() && safeThis->m_pServices->m_strategy.IsAuthenticated())
+					{
+						safeThis->m_pServices->m_strategy.QueryStrategies();
+						safeThis->m_pServices->m_strategy.QueryRuntime();
+					}
 				}
 			},
 				Qt::QueuedConnection);
@@ -444,6 +471,8 @@ void CViewStrategySettings::RefreshFilter()
 {
 	m_instanceFilter->SetFilter(m_pSearch->text().trimmed(), 0 == m_pStatus->currentIndex() ? QString() : m_pStatus->currentText());
 	m_pInstances->Update();
+	int count = m_pInstances->ResultCount();
+	m_ui->resultCount->setText(count == m_strategies.size() ? QString("  共 %1 条").arg(count) : QString("  共 %1 条 / 总计 %2 条").arg(count).arg(m_strategies.size()));
 	RefreshDetails();
 }
 
@@ -452,31 +481,76 @@ void CViewStrategySettings::RefreshDetails()
 	int nRow = SelectedStrategyRow();
 	if ((0 > nRow) || (m_strategies.size() <= static_cast<std::size_t>(nRow)))
 	{
-		m_pDetails->setText(QStringLiteral("请选择策略实例"));
-		PublishTable(m_parameterTable, *m_ui->parametersTable, {});
+		m_panel.Update("请选择策略实例", {}, {}, {}, {});
 		RefreshConnection();
 		return;
 	}
-	m_selectedStrategyId = m_strategies[nRow].strategy_id();
-	_TyDataValue securities;
-	m_instanceTable.GetView().GetValueById(m_selectedStrategyId, 4, securities);
-	m_pDetails->setText(QString("%1 · %2 · %3\n配置%4；运行状态由服务器快照提供")
-			.arg(QString::fromStdString(m_strategies[nRow].strategy_name()),
-				QString::fromStdString(m_strategies[nRow].strategy_type()),
-				QString::fromStdString(std::get<std::string>(securities)),
-				m_bConfigStale ? "已过期" : "已加载"));
-	std::vector<CTableRow> rows;
-	for (const auto& [name, value] : m_strategies[nRow].parameters())
+	const request::StrategyInfo& info = m_strategies[nRow];
+	m_selectedStrategyId = info.strategy_id();
+	QString broker = "--", accountName = "--";
+	QString site = QString::fromStdString(info.site()).trimmed();
+	for (const auto& account : m_pServices->m_account.GetAccounts())
 	{
-		std::pair<std::uint64_t, std::string> key{ m_strategies[nRow].strategy_id(), name };
-		const auto mIter = m_parameterIds.find(key);
-		if (m_parameterIds.end() == mIter)
+		if (AccountIndex(account) == AccountIndex(info))
 		{
-			m_parameterIds.emplace(key, m_nextParameterId++);
+			broker = QString::fromStdString(account.broker_name());
+			accountName = QString::fromStdString(account.name());
+			if (site.isEmpty())
+			{
+				site = QString::fromStdString(account.site());
+			}
+			break;
 		}
-		rows.push_back({ m_parameterIds.at(key), { name, value, std::string() } });
 	}
-	PublishTable(m_parameterTable, *m_ui->parametersTable, rows);
+	strategy::CStrategyDetailPanel::_TyRows accountRows = { { "交易账户", QString::fromStdString(info.account()) }, { "站点", site }, { "交易券商", broker }, { "账户名称", accountName } };
+	strategy::CStrategyDetailPanel::_TyRows symbols, parameters;
+	QSet<QString> seen;
+	static QHash<QString, QString> exchanges = { { "SSE", "上交所" }, { "SZSE", "深交所" }, { "BSE", "北交所" }, { "HKEX", "港交所" } };
+	for (const auto& sub : info.subscriptions())
+	{
+		QString code = QString::fromStdString(sub.security() + "." + sub.exchange());
+		if (!seen.contains(code))
+		{
+			seen.insert(code);
+			QString market = QString::fromStdString(sub.exchange());
+			symbols.append({ code, m_security_names.value(code, "--"), exchanges.value(market, market) });
+		}
+	}
+	static QList<QPair<QString, QString>> descriptions = { { "buy_mode", "买入方式" }, { "buy_value", "买入数量" }, { "sell_mode", "卖出方式" }, { "sell_value", "卖出数量" }, { "short_window", "短期均线周期" }, { "long_window", "长期均线周期" }, { "ma_type", "均线算法" }, { "bar_period", "K 线周期" }, { "take_profit_enabled", "启用止盈" }, { "take_profit_mode", "止盈模式" }, { "take_profit_value", "止盈阈值" }, { "stop_loss_enabled", "启用止损" }, { "stop_loss_mode", "止损模式" }, { "stop_loss_value", "止损阈值" }, { "activation_mode", "激活方式" }, { "activation_value", "激活阈值" }, { "drawdown_mode", "回撤方式" }, { "drawdown_value", "回撤阈值" }, { "trigger_price", "触发价格" }, { "direction", "突破方向" }, { "action", "交易方向" }, { "auto_rearm", "自动重新布防" } };
+	QMap<QString, QString> values;
+	for (const auto& [key, value] : info.parameters())
+	{
+		values.insert(QString::fromStdString(key), QString::fromStdString(value));
+	}
+	QString buy = values.value("buy_mode"), sell = values.value("sell_mode");
+	for (const auto& [key, description] : descriptions)
+	{
+		if (!values.contains(key))
+		{
+			continue;
+		}
+		QString text = description;
+		if ("buy_value" == key)
+		{
+			text = "amount" == buy ? "买入金额" : "funds_ratio" == buy ? "资金比例 (%)"
+																	   : "买入数量";
+		}
+		if ("buy_mode" == key)
+		{
+			text = "amount" == buy ? "按金额买入" : "funds_ratio" == buy ? "按资金比例买入"
+																		 : "按数量买入";
+		}
+		if ("sell_value" == key && "position_ratio" == sell)
+		{
+			text = "持仓比例 (%)";
+		}
+		parameters.append({ key, values.take(key), text });
+	}
+	for (auto mIter = values.cbegin(); mIter != values.cend(); ++mIter)
+	{
+		parameters.append({ mIter.key(), mIter.value(), "--" });
+	}
+	m_panel.Update(QString::fromStdString(info.strategy_name()), m_pInstances->currentIndex().siblingAtColumn(5).data().toString(), accountRows, symbols, parameters);
 	RefreshConnection();
 }
 
@@ -487,14 +561,22 @@ void CViewStrategySettings::RefreshSnapshot()
 	m_snapshotGeneration = m_pServices->m_strategy.GetSnapshot(m_strategies, m_runtimes, configError, runtimeError);
 	m_bConfigStale = !configError.empty();
 	m_bRuntimeStale = !runtimeError.empty();
-	m_ui->strategyCountHint->setText(m_bConfigStale ? "配置已过期：" + QString::fromStdString(configError) : "服务器配置");
-	m_ui->runningCountHint->setText(m_bRuntimeStale ? "运行状态已过期：" + QString::fromStdString(runtimeError) : "服务器运行快照");
+	m_ui->strategyCountValue->setToolTip(m_bConfigStale ? "配置已过期：" + QString::fromStdString(configError) : "服务器配置");
+	m_ui->runningCountValue->setToolTip(m_bRuntimeStale ? "运行状态已过期：" + QString::fromStdString(runtimeError) : "服务器运行快照");
 	RefreshRows();
 }
 
 void CViewStrategySettings::RefreshRows()
 {
 	std::vector<CTableRow> rows;
+	m_instanceFilter->m_symbols.clear();
+	if (!m_strategies.empty() && m_security_names.isEmpty())
+	{
+		for (const auto& security : m_pServices->m_hq.GetSecurities())
+		{
+			m_security_names.insert(QString::fromStdString(security.m_strCode + "." + GetMarketString(security.m_hq)), QString::fromStdString(security.m_strName));
+		}
+	}
 	int selectedRow = -1;
 	int runningCount = 0;
 	std::vector<request::TradeAccountRecord> accounts =
@@ -517,16 +599,22 @@ void CViewStrategySettings::RefreshRows()
 													 subscription.exchange()));
 		}
 		securities.removeDuplicates();
-		QString accountName = "账户 #" + QString::fromStdString(strategy.account());
+		QString accountName = "--";
 		for (const auto& account : accounts)
 		{
 			if (AccountIndex(account) == AccountIndex(strategy))
 			{
-				accountName = QString::fromStdString(account.broker_name() + " / " + account.site() + " / " + account.account());
+				accountName = QString::fromStdString(account.broker_name());
 				break;
 			}
 		}
-		rows.push_back({ strategy.strategy_id(), { strategy.strategy_name(), strategy.strategy_type(), accountName.toStdString(), (QString::number(securities.size()) + " | " + securities.join(", ")).toStdString(), std::string(), RuntimeStatus(strategy.enabled(), snapshot, m_bRuntimeStale).toStdString(), std::string(), std::string(), std::string() } });
+		QString search = securities.join(" ");
+		for (const QString& symbol : securities)
+		{
+			search += " " + m_security_names.value(symbol);
+		}
+		m_instanceFilter->m_symbols.insert(strategy.strategy_id(), search);
+		rows.push_back({ strategy.strategy_id(), { strategy.strategy_name(), strategy.strategy_type(), accountName.toStdString(), strategy.account(), static_cast<std::int64_t>(securities.size()), RuntimeStatus(strategy.enabled(), snapshot, m_bRuntimeStale).toStdString() } });
 		if (m_selectedStrategyId == strategy.strategy_id())
 		{
 			selectedRow = static_cast<int>(index);
@@ -538,16 +626,9 @@ void CViewStrategySettings::RefreshRows()
 										 ? "--"
 										 : QString::number(runningCount));
 	RefreshFilter();
-	if (0 <= selectedRow && m_pInstances->SelectRowId(m_strategies[selectedRow].strategy_id()))
+	if ((0 > selectedRow || !m_pInstances->SelectRowId(m_strategies[selectedRow].strategy_id())) && 0 < m_pInstances->ResultCount())
 	{
-		m_pInstances->SelectRowId(m_strategies[selectedRow].strategy_id());
-	}
-	else
-	{
-		if (0 < m_pInstances->ResultCount())
-		{
-			m_pInstances->selectRow(0);
-		}
+		m_pInstances->selectRow(0);
 	}
 	RefreshDetails();
 }
@@ -573,8 +654,8 @@ void CViewStrategySettings::RefreshConnection()
 		m_bConfigStale = true;
 		m_bRuntimeStale = true;
 		m_pendingOperations.clear();
-		m_ui->strategyCountHint->setText("连接中断，配置已过期");
-		m_ui->runningCountHint->setText("连接中断，运行状态已过期");
+		m_ui->strategyCountValue->setToolTip("连接中断，配置已过期");
+		m_ui->runningCountValue->setToolTip("连接中断，运行状态已过期");
 		RefreshRows();
 	}
 	m_bWasConnected = bConnected;
@@ -595,11 +676,13 @@ void CViewStrategySettings::RefreshConnection()
 	m_ui->stopButton->setEnabled(false);
 	if (!bConnected)
 	{
+		m_panel.Dashboard(0, {}, m_security_names);
 		m_ui->runtimeLabel->setText("连接不可用，等待登录或重连");
 		return;
 	}
 	if (!bSelected)
 	{
+		m_panel.Dashboard(0, {}, m_security_names);
 		m_ui->runtimeLabel->setText("请选择策略实例");
 		return;
 	}
@@ -609,6 +692,7 @@ void CViewStrategySettings::RefreshConnection()
 		m_runtimes.end() == mIter ? nullptr : &mIter->second;
 	QString status = RuntimeStatus(strategy.enabled(), snapshot, m_bRuntimeStale);
 	QString runtimeText = status;
+	QJsonObject dashboard;
 	if ((nullptr != snapshot) && !m_bRuntimeStale)
 	{
 		runtimeText += QString("\n行情%1 · 待处理事件 %2 · 活跃委托 %3")
@@ -621,6 +705,10 @@ void CViewStrategySettings::RefreshConnection()
 			QJsonDocument::fromJson(
 				QByteArray::fromStdString(snapshot->m_detailsJson))
 				.object();
+		if (!m_bConfigStale)
+		{
+			dashboard = details.value("dashboard").toObject();
+		}
 		QJsonObject securities = details.value("securities").toObject();
 		for (auto iter = securities.constBegin(); iter != securities.constEnd(); ++iter)
 		{
@@ -658,6 +746,7 @@ void CViewStrategySettings::RefreshConnection()
 						   QString::fromStdString(snapshot->m_lastError);
 		}
 	}
+	m_panel.Dashboard(strategy.strategy_id(), dashboard, m_security_names);
 	m_ui->runtimeLabel->setText(runtimeText);
 	if (!bIdle || m_bRuntimeStale || !strategy.enabled() ||
 		(nullptr == snapshot))
@@ -753,7 +842,7 @@ void CViewStrategySettings::EditStrategy(bool bNew, const request::StrategyInfo*
 	else
 	{
 		m_pendingOperations.emplace(requestId, bNew ? "新建" : "修改");
-		m_ui->strategyCountHint->setText("配置请求已发送，等待服务器确认");
+		m_ui->strategyCountValue->setToolTip("配置请求已发送，等待服务器确认");
 		RefreshConnection();
 	}
 }
@@ -785,7 +874,7 @@ void CViewStrategySettings::DeleteStrategy()
 		return;
 	}
 	m_pendingOperations.emplace(requestId, "删除");
-	m_ui->strategyCountHint->setText("删除请求已发送，等待服务器确认");
+	m_ui->strategyCountValue->setToolTip("删除请求已发送，等待服务器确认");
 	RefreshConnection();
 }
 
@@ -809,7 +898,7 @@ void CViewStrategySettings::ControlStrategy(_TyRequest type)
 		(_TyRequest::STRATEGY_START == type)
 			? "启动"
 			: ((_TyRequest::STRATEGY_PAUSE == type) ? "暂停" : "停止"));
-	m_ui->strategyCountHint->setText("运行控制请求已发送，等待服务器确认");
+	m_ui->strategyCountValue->setToolTip("运行控制请求已发送，等待服务器确认");
 	RefreshConnection();
 }
 
@@ -825,12 +914,12 @@ void CViewStrategySettings::HandleOperation(
 	m_pendingOperations.erase(mIter);
 	if (result.m_success)
 	{
-		m_ui->strategyCountHint->setText(action + "已确认，等待配置及运行状态刷新");
+		m_ui->strategyCountValue->setToolTip(action + "已确认，等待配置及运行状态刷新");
 	}
 	else
 	{
 		QString error = QString::fromStdString(result.m_error);
-		m_ui->strategyCountHint->setText(action + "失败：" + error);
+		m_ui->strategyCountValue->setToolTip(action + "失败：" + error);
 		CMessageDialog::Show(this, error, action + "失败");
 	}
 	RefreshConnection();
