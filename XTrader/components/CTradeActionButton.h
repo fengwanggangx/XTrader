@@ -11,9 +11,12 @@ public:
 	explicit CTradeActionButton(QWidget* parent) : QPushButton(parent)
 	{
 		setCursor(Qt::PointingHandCursor);
-		setStyleSheet(
-			"QPushButton:enabled:hover { color: palette(highlighted-text); background: palette(highlight); border-color: palette(highlight); }"
-			"[darkTheme=true] QPushButton:enabled:hover { background: #3a6ef7; border-color: #3a6ef7; }");
+		setFixedSize(64, 28);
+		setStyleSheet("QPushButton { color: palette(button-text); background: palette(button); border: 1px solid palette(mid); border-radius: 4px; padding: 0; }"
+					  "QPushButton::menu-indicator { image: url(:/images/comb-arrow.svg); width: 16px; height: 16px; subcontrol-origin: padding; subcontrol-position: right center; right: 4px; }"
+					  "QPushButton:disabled { color: palette(dark); background: palette(window); border-color: palette(mid); }"
+					  "QPushButton:enabled:hover { color: palette(highlighted-text); background: palette(highlight); border-color: palette(highlight); }"
+					  "[darkTheme=true] QPushButton:enabled:hover { background: #3a6ef7; border-color: #3a6ef7; }");
 	}
 
 	CTradeActionButton(const QString& text, const QString& path, QWidget* parent) : CTradeActionButton(parent)
@@ -24,13 +27,9 @@ public:
 
 	void SetToolbarIcon(const QString& path)
 	{
-		setFixedSize(64, 28);
 		setIconSize(QSize(16, 16));
 		setIcon(MakeIcon(path, QColor("#52769F")));
 		m_hover_icon = MakeIcon(path, Qt::white);
-		setStyleSheet("QPushButton { color: palette(button-text); background: palette(button); border: 1px solid palette(mid); border-radius: 4px; padding: 0; }"
-					  "QPushButton:disabled { color: palette(dark); background: palette(window); border-color: palette(mid); }" +
-					  styleSheet());
 	}
 
 	static QIcon MakeIcon(const QString& path, const QColor& color)

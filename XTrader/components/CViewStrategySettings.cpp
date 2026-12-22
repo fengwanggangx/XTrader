@@ -203,16 +203,7 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	});
 	m_ui->modifyButton->SetToolbarIcon(":/strategy/pencil.svg");
 	m_ui->instancesPage->setStyleSheet(UIStyle::Load(":/styles/strategy-pages.qss"));
-	m_ui->toolbarLayout->setSpacing(7);
-	for (int i = 0; i < 8; ++i)
-	{
-		m_ui->toolbarLayout->itemAt(i)->widget()->setFixedSize(70, 33);
-	}
-	m_ui->newButton->setFixedWidth(76);
-	m_ui->newButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/circle-plus.svg", Qt::white));
-	m_ui->newButton->setStyleSheet(m_ui->newButton->styleSheet() + "QPushButton:enabled{background:#315deb;color:white;border-color:#315deb;} QPushButton:enabled:hover{background:#244ecb;}");
-	m_ui->deleteButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/trash.svg", QColor("#d34f4f")));
-	m_ui->deleteButton->setStyleSheet(m_ui->deleteButton->styleSheet() + "QPushButton:enabled:!hover{color:#d34f4f;}");
+	m_ui->toolbarLayout->setSpacing(12);
 	m_ui->searchEdit->setPlaceholderText("搜索策略、标的或模板");
 	m_ui->instancesLayout->setSpacing(12);
 	m_ui->searchEdit->setMaximumWidth(288);
