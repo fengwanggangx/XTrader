@@ -47,7 +47,7 @@ CViewWatchlist::CViewWatchlist(QWidget* pParent) : QWidget(pParent), m_ui(std::m
 
 void CViewWatchlist::UpdateAddIcon(bool hovered)
 {
-	QPixmap icon = QIcon(":/market/add.svg").pixmap(QSize(20, 20), devicePixelRatioF());
+	QPixmap icon = QIcon(":/strategy/circle-plus.svg").pixmap(QSize(20, 20), devicePixelRatioF());
 	QPainter painter(&icon);
 	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
 	QColor hoverColor = window()->property("darkTheme").toBool() ? QColor("#3A6EF7") : QColor("#4D82F9");

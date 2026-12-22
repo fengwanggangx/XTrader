@@ -26,8 +26,8 @@ CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* paren
 	setObjectName("tradeAccountsPage");
 	QVBoxLayout* layout = new QVBoxLayout(this);
 	QHBoxLayout* actions = new QHBoxLayout();
-	m_add = new CTradeActionButton("新增", ":/trade/add_record.svg", this);
-	m_remove = new CTradeActionButton("删除", ":/trade/del_record.svg", this);
+	m_add = new CTradeActionButton("新增", ":/strategy/circle-plus.svg", this);
+	m_remove = new CTradeActionButton("删除", ":/strategy/trash.svg", this);
 	QPushButton* refresh = new CTradeActionButton("刷新", ":/trade/refresh.svg", this);
 	actions->addWidget(m_add);
 	actions->addWidget(m_remove);

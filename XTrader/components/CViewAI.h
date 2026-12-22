@@ -60,7 +60,7 @@ public:
 		pReset->setToolTip(pReset->accessibleName());
 		pReset->setCursor(Qt::PointingHandCursor);
 		pReset->setFixedSize(20, 20);
-		pReset->setIcon(ComposerIcon(":/market/add.svg", false));
+		pReset->setIcon(ComposerIcon(":/strategy/circle-plus.svg", false));
 		pReset->setIconSize(QSize(18, 18));
 		m_reset_opacity = new QGraphicsOpacityEffect(pReset);
 		m_reset_opacity->setOpacity(0.5);
