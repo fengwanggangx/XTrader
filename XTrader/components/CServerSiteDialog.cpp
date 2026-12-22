@@ -5,10 +5,11 @@
 #include "CMessageDialog.h"
 #include <QPushButton>
 
-CServerSiteDialog::CServerSiteDialog(const CHostInfo& site, bool readOnly, QWidget* pParent) : CStandardDialog(pParent), ui(new Ui::CServerSiteDialogClass()), m_site(site)
+CServerSiteDialog::CServerSiteDialog(const CHostInfo& site, Mode mode, QWidget* pParent) : CStandardDialog(pParent), ui(new Ui::CServerSiteDialogClass()), m_site(site)
 {
 	SetupDialog(*ui);
-	setWindowTitle(readOnly ? "查看站点" : "新增站点");
+	bool readOnly = Mode::View == mode;
+	setWindowTitle(readOnly ? "查看站点" : (Mode::Edit == mode ? "修改站点" : "新增站点"));
 	ui->titleLabel->setText(windowTitle());
 	ui->nameEdit->setText(QString::fromStdString(site.m_strName));
 	ui->hostEdit->setText(QString::fromStdString(site.m_strHost));

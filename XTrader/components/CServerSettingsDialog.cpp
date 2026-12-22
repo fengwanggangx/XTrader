@@ -1,5 +1,6 @@
 #include "CServerSettingsDialog.h"
 #include "CUIStyle.h"
+#include "CTradeActionButton.h"
 #include "CServerSiteDialog.h"
 #include "ui_CServerSettingsDialog.h"
 
@@ -24,13 +25,25 @@ CServerSettingsDialog::CServerSettingsDialog(QWidget* pParent) : CStandardDialog
 {
 	SetupDialog(*ui, UIStyle::Load(":/styles/server-settings.qss"));
 	SetupCombo(*ui->siteCombo);
-	for (QPushButton* pButton : { ui->viewButton, ui->addButton, ui->removeButton })
+	for (QPushButton* pButton : { ui->viewButton, ui->addButton, ui->editButton, ui->removeButton })
 	{
 		CSinglePixelBorder::Install(*pButton, 4.0);
 	}
+	QColor iconColor("#52769F");
+	ui->viewButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/mail-opened.svg", iconColor));
+	ui->addButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/circle-plus.svg", iconColor));
+	ui->editButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/pencil.svg", iconColor));
+	ui->removeButton->setIcon(CTradeActionButton::MakeIcon(":/strategy/trash.svg", iconColor));
 	ui->autoFastestCheck->setChecked(CHostMgr::InstanceRef().IsConnectFast());
 	connect(ui->siteCombo, &QComboBox::currentIndexChanged, this, &CServerSettingsDialog::UpdateButtons);
-	connect(ui->viewButton, &QPushButton::clicked, this, &CServerSettingsDialog::ViewSite);
+	connect(ui->viewButton, &QPushButton::clicked, this, [this]()
+	{
+		OpenSite(true);
+	});
+	connect(ui->editButton, &QPushButton::clicked, this, [this]()
+	{
+		OpenSite(false);
+	});
 	connect(ui->autoFastestCheck, &QCheckBox::toggled, this, &CServerSettingsDialog::OnAutoFastestToggled);
 	connect(ui->addButton, &QPushButton::clicked, this, &CServerSettingsDialog::AddSite);
 	connect(ui->removeButton, &QPushButton::clicked, this, &CServerSettingsDialog::RemoveSite);
@@ -61,21 +74,40 @@ void CServerSettingsDialog::UpdateButtons()
 {
 	bool hasSite = 0 <= ui->siteCombo->currentIndex();
 	ui->viewButton->setEnabled(hasSite);
+	ui->editButton->setEnabled(hasSite);
 	ui->removeButton->setEnabled(hasSite);
 	ui->autoFastestCheck->setEnabled(0 < ui->siteCombo->count());
 	ui->loginButton->setEnabled(hasSite);
 }
 
-void CServerSettingsDialog::ViewSite()
+void CServerSettingsDialog::OpenSite(bool readOnly)
 {
-	const QString key = ui->siteCombo->currentData().toString();
+	std::string key = ui->siteCombo->currentData().toString().toStdString();
 	for (const auto& v : CHostMgr::InstanceRef().GetHosts())
 	{
 		const auto& site = v.second;
-		if (key.toStdString() == site.m_strKey)
+		if (key == site.m_strKey)
 		{
-			CServerSiteDialog dialog(site, true, this);
-			dialog.exec();
+			CServerSiteDialog dialog(site, readOnly ? CServerSiteDialog::Mode::View : CServerSiteDialog::Mode::Edit, this);
+			if (QDialog::Accepted != dialog.exec() || readOnly)
+			{
+				return;
+			}
+			const CHostInfo& updated = dialog.GetSite();
+			try
+			{
+				if (CHostMgr::InstanceRef().Modify(updated))
+				{
+					ui->siteCombo->setItemText(ui->siteCombo->currentIndex(), MakeSiteText(updated));
+					return;
+				}
+			}
+			catch (const std::exception&)
+			{
+				CMessageDialog::Show(this, "无法写入 ini/system.ini。", "修改失败");
+				return;
+			}
+			CMessageDialog::Show(this, "请检查站点信息及配置文件写入权限。", "修改失败");
 			return;
 		}
 	}
@@ -91,7 +123,7 @@ void CServerSettingsDialog::AddSite()
 	CHostInfo site;
 	site.m_strKey = CHostMgr::InstanceRef().Key();
 	site.m_bEnabled = true;
-	CServerSiteDialog dialog(site, false, this);
+	CServerSiteDialog dialog(site, CServerSiteDialog::Mode::Add, this);
 	if (QDialog::Accepted != dialog.exec())
 	{
 		return;

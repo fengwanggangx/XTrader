@@ -139,9 +139,9 @@
 									<number>10</number>
 								</property>
 								<item row="1" column="1">
-									<layout class="QHBoxLayout" name="actionsLayout" stretch="0,0,0,1">
+									<layout class="QHBoxLayout" name="actionsLayout" stretch="0,0,0,0,1">
 										<property name="spacing">
-											<number>12</number>
+											<number>5</number>
 										</property>
 										<item>
 											<widget class="QPushButton" name="viewButton">
@@ -169,6 +169,28 @@
 											<widget class="QPushButton" name="addButton">
 												<property name="text">
 													<string>新增</string>
+												</property>
+												<property name="minimumSize">
+													<size>
+														<width>60</width>
+														<height>27</height>
+													</size>
+												</property>
+												<property name="maximumSize">
+													<size>
+														<width>60</width>
+														<height>27</height>
+													</size>
+												</property>
+												<property name="autoDefault">
+													<bool>false</bool>
+												</property>
+											</widget>
+										</item>
+										<item>
+											<widget class="QPushButton" name="editButton">
+												<property name="text">
+													<string>修改</string>
 												</property>
 												<property name="minimumSize">
 													<size>
@@ -367,6 +389,7 @@
 		<tabstop>siteCombo</tabstop>
 		<tabstop>viewButton</tabstop>
 		<tabstop>addButton</tabstop>
+		<tabstop>editButton</tabstop>
 		<tabstop>removeButton</tabstop>
 		<tabstop>autoFastestCheck</tabstop>
 		<tabstop>loginButton</tabstop>

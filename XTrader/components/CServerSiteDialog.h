@@ -14,7 +14,14 @@ QT_END_NAMESPACE
 class CServerSiteDialog final : public CStandardDialog
 {
 public:
-	explicit CServerSiteDialog(const CHostInfo& site, bool readOnly, QWidget* pParent = nullptr);
+	enum class Mode
+	{
+		View,
+		Add,
+		Edit
+	};
+
+	explicit CServerSiteDialog(const CHostInfo& site, Mode mode, QWidget* pParent = nullptr);
 	~CServerSiteDialog() override;
 
 	const CHostInfo& GetSite() const;

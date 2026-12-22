@@ -21,7 +21,7 @@ public:
 private:
 	void LoadSites();
 	void UpdateButtons();
-	void ViewSite();
+	void OpenSite(bool readOnly);
 	void OnAutoFastestToggled(bool checked);
 	void AddSite();
 	void RemoveSite();

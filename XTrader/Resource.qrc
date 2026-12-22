@@ -20,6 +20,7 @@
         <file alias="strategy/circle-pause.svg">images/strategy/circle-pause.svg</file>
         <file alias="strategy/circle-plus.svg">images/strategy/circle-plus.svg</file>
         <file alias="strategy/clipboard-list.svg">images/strategy/clipboard-list.svg</file>
+        <file alias="strategy/mail-opened.svg">images/mail-opened.svg</file>
         <file alias="strategy/pencil.svg">images/strategy/pencil.svg</file>
         <file alias="strategy/player-stop.svg">images/strategy/player-stop.svg</file>
         <file alias="strategy/trash.svg">images/strategy/trash.svg</file>

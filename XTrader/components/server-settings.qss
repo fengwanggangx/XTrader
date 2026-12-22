@@ -1,7 +1,9 @@
 QDialog#CServerSettingsDialogClass #viewButton,
 QDialog#CServerSettingsDialogClass #addButton,
+QDialog#CServerSettingsDialogClass #editButton,
 QDialog#CServerSettingsDialogClass #removeButton { border-radius: 4px; padding: 0; }
 QDialog#CServerSettingsDialogClass QCheckBox { color: #162033; background: transparent; }
 QDialog#CServerSettingsDialogClass #viewButton:disabled,
+QDialog#CServerSettingsDialogClass #editButton:disabled,
 QDialog#CServerSettingsDialogClass #removeButton:disabled,
 QDialog#CServerSettingsDialogClass QCheckBox:disabled { color: #909090; }
