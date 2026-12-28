@@ -56,11 +56,10 @@ namespace strategy
 			painter->save();
 			if (selected)
 			{
-				painter->fillRect(cell.rect, QColor(dark ? "#203c60" : "#edf5ff"));
+				painter->fillRect(cell.rect, QColor(dark ? "#1e3e81" : "#edf5fd"));
 				cell.state &= ~(QStyle::State_Selected | QStyle::State_HasFocus);
 				if (0 == column)
 				{
-					painter->fillRect(QRect(cell.rect.topLeft(), QSize(3, cell.rect.height())), QColor("#3267d8"));
 					cell.font.setBold(true);
 				}
 			}
