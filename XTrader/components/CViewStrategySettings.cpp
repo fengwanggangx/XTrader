@@ -117,7 +117,9 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	m_ui->pauseButton->SetToolbarIcon(":/strategy/circle-pause.svg");
 	m_ui->startButton->SetToolbarIcon(":/strategy/start.svg");
 	m_ui->stopButton->SetToolbarIcon(":/strategy/player-stop.svg");
-	m_ui->deleteButton->SetToolbarIcon(":/strategy/trash.svg");
+	QColor deleteColor("#e53935");
+	m_ui->deleteButton->SetToolbarIcon(":/strategy/trash.svg", deleteColor);
+	m_ui->deleteButton->setStyleSheet(m_ui->deleteButton->styleSheet() + QString("QPushButton:enabled:!hover { color: %1; }").arg(deleteColor.name()));
 	QPushButton* actions = new CTradeActionButton(this);
 	actions->setText("操作");
 	QMenu* menu = new QMenu(actions);

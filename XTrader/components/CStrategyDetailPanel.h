@@ -74,7 +74,7 @@ namespace strategy
 				rect.moveCenter(cell.rect.center());
 				painter->drawRoundedRect(rect, 4, 4);
 				painter->setPen(color);
-				if ("运行中" == value)
+				if (!value.isEmpty())
 				{
 					value.prepend("● ");
 				}
@@ -157,7 +157,7 @@ namespace strategy
 		{
 			m_name->setText(m_name->fontMetrics().elidedText(name, Qt::ElideRight, 86));
 			m_name->setToolTip(name.toHtmlEscaped());
-			m_state->setText("运行中" == status ? "● 运行中" : status);
+			m_state->setText(status.isEmpty() ? QString() : "● " + status);
 			m_state->setVisible(!status.isEmpty());
 			QColor color = StatusColor(status, 128 > QApplication::palette().window().color().lightness());
 			m_state->setStyleSheet(QString("color:%1;background:rgba(%2,%3,%4,32);border-radius:4px;padding:2px 8px;").arg(color.name()).arg(color.red()).arg(color.green()).arg(color.blue()));

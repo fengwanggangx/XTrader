@@ -25,10 +25,10 @@ public:
 		SetToolbarIcon(path);
 	}
 
-	void SetToolbarIcon(const QString& path)
+	void SetToolbarIcon(const QString& path, const QColor& color = QColor("#52769F"))
 	{
 		setIconSize(QSize(16, 16));
-		setIcon(MakeIcon(path, QColor("#52769F")));
+		setIcon(MakeIcon(path, color));
 		m_hover_icon = MakeIcon(path, Qt::white);
 	}
 
