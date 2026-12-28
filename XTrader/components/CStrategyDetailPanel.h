@@ -6,7 +6,7 @@
 #include <QDateTime>
 #include <QApplication>
 #include <QGridLayout>
-#include <QGroupBox>
+#include <QFrame>
 #include <QPainter>
 #include <QHeaderView>
 #include <QLabel>
@@ -128,6 +128,24 @@ namespace strategy
 	{
 	public:
 		using _TyRows = QList<QStringList>;
+
+		static QVBoxLayout* SectionLayout(QFrame* panel, const QString& title)
+		{
+			panel->setProperty("strategySection", true);
+			QVBoxLayout* layout = new QVBoxLayout(panel);
+			layout->setContentsMargins(10, 8, 10, 8);
+			QHBoxLayout* heading = new QHBoxLayout();
+			heading->setSpacing(8);
+			QFrame* accent = new QFrame(panel);
+			accent->setObjectName("strategySectionAccent");
+			accent->setFixedSize(3, 13);
+			heading->addWidget(accent, 0, Qt::AlignVCenter);
+			QLabel* label = new QLabel(title, panel);
+			label->setObjectName("strategySectionTitle");
+			heading->addWidget(label, 1);
+			layout->addLayout(heading);
+			return layout;
+		}
 
 		static QTableWidget* SecuritiesTable(QVBoxLayout* page)
 		{
@@ -398,12 +416,9 @@ namespace strategy
 
 		static QVBoxLayout* Section(QVBoxLayout* page, const QString& title)
 		{
-			QGroupBox* group = new QGroupBox(title, page->parentWidget());
-			group->setProperty("strategySection", true);
-			QVBoxLayout* layout = new QVBoxLayout(group);
-			layout->setContentsMargins(10, 18, 10, 8);
-			page->addWidget(group);
-			return layout;
+			QFrame* panel = new QFrame(page->parentWidget());
+			page->addWidget(panel);
+			return SectionLayout(panel, title);
 		}
 
 		static QTableWidget* Table(QVBoxLayout* layout, const QStringList& headers)

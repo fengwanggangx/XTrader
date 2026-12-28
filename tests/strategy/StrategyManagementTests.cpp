@@ -672,6 +672,8 @@ int main(int argc, char** argv)
 	view.resize(1170, 780);
 	view.show();
 	Check(Qt::Horizontal == view.findChild<QSplitter*>("detailSplitter")->orientation(), "Wrong split");
+	Check(8 == details->findChildren<QLabel*>("strategySectionTitle").size(), "Missing strategy detail headings");
+	Check(8 == details->findChildren<QFrame*>("strategySectionAccent").size(), "Missing strategy heading accents");
 	for (int page = 0; page < 3; ++page)
 	{
 		details->setCurrentIndex(page);
