@@ -1,10 +1,11 @@
 #pragma once
-#include "CTradeActionButton.h"
 #include "CTableTypes.h"
 #include "CUIStyle.h"
 #include <QDateTime>
 #include <QApplication>
 #include <QGridLayout>
+#include <QGroupBox>
+#include <QPainter>
 #include <QHeaderView>
 #include <QLabel>
 #include <QHelpEvent>
@@ -120,16 +121,16 @@ namespace strategy
 			heading->addWidget(m_state);
 			tabs->setCornerWidget(corner);
 			QVBoxLayout* basic = Page(tabs->widget(0));
-			m_account = Table(Section(basic, "账户信息", "user"), { "字段", "值" });
+			m_account = Table(Section(basic, "账户信息"), { "字段", "值" });
 			m_account->horizontalHeader()->hide();
 			m_account->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
 			m_account->setColumnWidth(0, 150);
-			m_securities = Table(Section(basic, "策略标的", "chart-bar"), { "标的代码", "标的名称", "交易所" });
-			m_parameters = Table(Section(basic, "策略参数", ":/images/settings.svg"), { "参数", "当前值", "说明" });
+			m_securities = Table(Section(basic, "策略标的"), { "标的代码", "标的名称", "交易所" });
+			m_parameters = Table(Section(basic, "策略参数"), { "参数", "当前值", "说明" });
 			basic->addStretch();
 			QVBoxLayout* profit = Page(tabs->widget(1));
-			Metrics(Section(profit, "盈亏统计", "chart-line"), { "累计盈亏", "浮动盈亏", "实现盈亏", "今日盈亏", "持仓市值", "策略总权益", "胜率", "盈亏比", "年化收益率" });
-			QVBoxLayout* positions = Section(profit, "持仓信息", "briefcase");
+			Metrics(Section(profit, "盈亏统计"), { "累计盈亏", "浮动盈亏", "实现盈亏", "今日盈亏", "持仓市值", "策略总权益", "胜率", "盈亏比", "年化收益率" });
+			QVBoxLayout* positions = Section(profit, "持仓信息");
 			m_positions = Table(positions, { "标的代码", "持仓\n数量", "成本价", "当前价", "持仓市值", "持仓盈亏\n盈亏比例", "当日盈亏\n当日盈亏比" });
 			m_positions->setStyleSheet("QTableWidget{font-size:12px;} QHeaderView::section{padding:3px;}");
 			m_positions->setObjectName("strategyPositions");
@@ -143,8 +144,8 @@ namespace strategy
 			positions->addWidget(m_empty);
 			profit->addStretch();
 			QVBoxLayout* monitor = Page(tabs->widget(2));
-			Metrics(Section(monitor, "运行指标", "chart-bar"), { "启动时间", "运行时长", "累计盈亏", "持仓市值", "交易笔数", "策略状态", "浮动盈亏", "最大回撤", "风险度" });
-			QVBoxLayout* logs = Section(monitor, "运行日志", "clipboard-list");
+			Metrics(Section(monitor, "运行指标"), { "启动时间", "运行时长", "累计盈亏", "持仓市值", "交易笔数", "策略状态", "浮动盈亏", "最大回撤", "风险度" });
+			QVBoxLayout* logs = Section(monitor, "运行日志");
 			m_logs = new QTextBrowser(logs->parentWidget());
 			m_logs->setObjectName("strategyLogs");
 			m_logs->setFrameShape(QFrame::NoFrame);
@@ -371,28 +372,18 @@ namespace strategy
 			scroll->setWidget(body);
 			layout->addWidget(scroll);
 			QVBoxLayout* content = new QVBoxLayout(body);
-			content->setContentsMargins(4, 16, 4, 8);
-			content->setSpacing(18);
+			content->setContentsMargins(4, 6, 4, 8);
+			content->setSpacing(8);
 			return content;
 		}
 
-		static QVBoxLayout* Section(QVBoxLayout* page, const QString& title, const QString& icon)
+		static QVBoxLayout* Section(QVBoxLayout* page, const QString& title)
 		{
-			QFrame* frame = new QFrame(page->parentWidget());
-			frame->setProperty("strategySection", true);
-			QVBoxLayout* layout = new QVBoxLayout(frame);
-			layout->setContentsMargins(10, 4, 10, 8);
-			QHBoxLayout* heading = new QHBoxLayout;
-			QLabel* glyph = new QLabel(frame);
-			QLabel* caption = new QLabel(frame);
-			QString path = icon.startsWith(':') ? icon : ":/strategy/" + icon + ".svg";
-			glyph->setPixmap(CTradeActionButton::MakeIcon(path, QColor("#8190a4")).pixmap(17, 17));
-			caption->setText("<b>" + title + "</b>");
-			caption->setFixedHeight(25);
-			heading->addWidget(glyph);
-			heading->addWidget(caption, 1);
-			layout->addLayout(heading);
-			page->addWidget(frame);
+			QGroupBox* group = new QGroupBox(title, page->parentWidget());
+			group->setProperty("strategySection", true);
+			QVBoxLayout* layout = new QVBoxLayout(group);
+			layout->setContentsMargins(10, 18, 10, 8);
+			page->addWidget(group);
 			return layout;
 		}
 

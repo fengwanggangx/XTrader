@@ -1,4 +1,7 @@
-QFrame[summaryCard="true"], QFrame#strategyList, QWidget#detailPage, QFrame[strategySection="true"] { background: palette(base); border: 1px solid palette(mid); }
+QFrame[summaryCard="true"], QFrame#strategyList, QWidget#detailPage, QGroupBox[strategySection="true"] { background: palette(base); border: 1px solid palette(mid); }
+QGroupBox[strategySection="true"] { margin-top: 12px; font-weight: 600; }
+QGroupBox[strategySection="true"]::title { subcontrol-origin: margin; subcontrol-position: top left; left: 8px; top: 2px; padding: 0 5px; color: #162033; background: palette(base); }
+QWidget[darkTheme="true"] QGroupBox[strategySection="true"]::title { color: #dce8f6; background: #131f32; }
 QLabel[strategyMetric="true"] { font-size: 26px; font-weight: 600; }
 QLabel#runningCountValue { color: #269e83; }
 QLabel#strategyCountTitle, QLabel#runningCountTitle { font-weight: 600; }
@@ -14,4 +17,4 @@ QTableView#instancesTable { border: none; }
 QHeaderView::section { background: #f7f9fc; }
 QTableWidget QHeaderView::section { background: palette(base); }
 QWidget[darkTheme="true"] QHeaderView::section { background: #1b293e; }
-QWidget[darkTheme="true"] QFrame[summaryCard="true"], QWidget[darkTheme="true"] QFrame#strategyList, QWidget[darkTheme="true"] QWidget#detailPage, QWidget[darkTheme="true"] QFrame[strategySection="true"] { background: #131f32; border-color: #344560; }
+QWidget[darkTheme="true"] QFrame[summaryCard="true"], QWidget[darkTheme="true"] QFrame#strategyList, QWidget[darkTheme="true"] QWidget#detailPage, QWidget[darkTheme="true"] QGroupBox[strategySection="true"] { background: #131f32; border-color: #344560; }
