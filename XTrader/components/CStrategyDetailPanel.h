@@ -14,7 +14,6 @@
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QTableWidget>
-#include <QToolButton>
 #include <QTabWidget>
 #include <QTextBrowser>
 #include <QJsonArray>
@@ -153,21 +152,9 @@ namespace strategy
 			m_logs->setToolTip("显示本次实例最近 32 条运行事件");
 			m_logs->setPlaceholderText("暂无运行日志");
 			logs->addWidget(m_logs);
-			QToolButton* expand = new QToolButton(monitor->parentWidget());
-			expand->setText("运行详情");
-			expand->setCheckable(true);
-			expand->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-			expand->setArrowType(Qt::RightArrow);
-			runtime->hide();
 			runtime->setTextFormat(Qt::PlainText);
 			runtime->setWordWrap(true);
-			QObject::connect(expand, &QToolButton::toggled, runtime, [runtime, expand](bool checked)
-			{
-				runtime->setVisible(checked);
-				expand->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
-			});
-			monitor->addWidget(expand);
-			monitor->addWidget(runtime);
+			Section(monitor, "运行详情")->addWidget(runtime);
 			monitor->addStretch();
 		}
 
