@@ -58,10 +58,6 @@ namespace strategy
 			{
 				painter->fillRect(cell.rect, QColor(dark ? "#1e3e81" : "#edf5fd"));
 				cell.state &= ~(QStyle::State_Selected | QStyle::State_HasFocus);
-				if (0 == column)
-				{
-					cell.font.setBold(true);
-				}
 			}
 			QString value = index.data().toString();
 			painter->setFont(cell.font);
