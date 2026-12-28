@@ -1,4 +1,5 @@
 #include "CViewTradeAccounts.h"
+#include "CStrategyDetailPanel.h"
 #include "../service/strategy/CStrategyService.h"
 #include "CTradeAccountLoginDialog.h"
 #include "CTradeAccountInfoDialog.h"
@@ -64,7 +65,7 @@ CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* paren
 	m_accountTableView->SetHeaderTable(QStringLiteral("trade_accounts"));
 	m_accountTableView->verticalHeader()->setDefaultSectionSize(48);
 	connect(m_accountTableView, &CUITable::OperationRequested, this, &CViewTradeAccounts::HandleTableOperation);
-	layout->addWidget(m_accountTableView);
+	layout->addWidget(m_accountTableView, 1);
 	m_heading = new QLabel("请选择账户", this);
 	layout->addWidget(m_heading);
 	QHBoxLayout* funds = new QHBoxLayout();
@@ -74,12 +75,33 @@ CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* paren
 		funds->addWidget(m_funds[index]);
 	}
 	layout->addLayout(funds);
-	m_strategies = new CUITable(this);
-	DefineTable(m_strategyTable, { { 1, "关联策略", DataType::String }, { 2, "策略类型", DataType::String } });
-	PublishTable(m_strategyTable, *m_strategies, {});
-	m_strategies->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-	m_strategies->SetHeaderTable(QStringLiteral("trade_account_strategies"));
-	layout->addWidget(m_strategies);
+	QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
+	splitter->setStyleSheet(UIStyle::Load(":/styles/strategy-pages.qss"));
+	QFrame* list = new QFrame(splitter);
+	list->setObjectName("strategyList");
+	QVBoxLayout* listLayout = new QVBoxLayout(list);
+	listLayout->setContentsMargins(4, 4, 4, 0);
+	m_strategies = new CUITable(list);
+	listLayout->addWidget(m_strategies);
+	QFrame* details = new QFrame(splitter);
+	details->setObjectName("detailPage");
+	QVBoxLayout* detailLayout = new QVBoxLayout(details);
+	detailLayout->setContentsMargins(10, 8, 10, 8);
+	QHBoxLayout* heading = new QHBoxLayout();
+	heading->setSpacing(8);
+	QFrame* accent = new QFrame(details);
+	accent->setObjectName("securitiesAccent");
+	accent->setFixedSize(3, 13);
+	heading->addWidget(accent, 0, Qt::AlignVCenter);
+	QLabel* title = new QLabel("策略标的", details);
+	title->setObjectName("securitiesTitle");
+	heading->addWidget(title, 1);
+	detailLayout->addLayout(heading);
+	m_securities = strategy::CStrategyDetailPanel::SecuritiesTable(detailLayout);
+	strategy::SetupInstanceTable(m_strategyTable, *m_strategies, *splitter, "trade_account_strategies_v3");
+	layout->addWidget(splitter, 1);
+	layout->setContentsMargins(14, 10, 14, 10);
+
 	connect(m_add, &QPushButton::clicked, this, [this]()
 	{
 		EditAccount(true);
@@ -88,6 +110,11 @@ CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* paren
 	connect(refresh, &QPushButton::clicked, this, &CViewTradeAccounts::Refresh);
 	connect(m_strategies, &CUITable::OperationRequested, this, [this](const CTableOperation& operation)
 	{
+		if (TableOperationKind::Selection == operation.m_kind)
+		{
+			RefreshSecurities();
+			return;
+		}
 		if (TableOperationKind::Activate != operation.m_kind || nullptr == m_navigate)
 		{
 			return;
@@ -318,6 +345,7 @@ void CViewTradeAccounts::ClearDetails()
 	m_heading->setText("请选择账户");
 	ClearFunds();
 	PublishTable(m_strategyTable, *m_strategies, {});
+	RefreshSecurities();
 }
 
 void CViewTradeAccounts::ClearFunds()
@@ -491,17 +519,26 @@ void CViewTradeAccounts::ShowFunds(const request::TradeAccountInfo& funds, std::
 	m_funds[3]->setText(funds.connected() ? "已连接" : "未连接");
 }
 
+void CViewTradeAccounts::SetStrategies(_TyStrategyRows&& rows, const QHash<quint64, QList<QStringList>>& symbols)
+{
+	m_symbols = symbols;
+	m_strategy_rows = std::move(rows);
+	RefreshStrategies();
+}
+
 void CViewTradeAccounts::RefreshStrategies()
 {
-	std::vector<CTableRow> rows;
-	for (const auto& strategy : m_pServices->m_strategy.GetStrategies())
+	PublishTable(m_strategyTable, *m_strategies, container::vfind(m_strategy_rows, m_selectedIndex));
+	if (!m_strategies->currentIndex().isValid() && 0 < m_strategies->ResultCount())
 	{
-		if (m_selectedIndex == AccountIndex(strategy))
-		{
-			rows.push_back({ strategy.strategy_id(), { strategy.strategy_name(), strategy.strategy_type() } });
-		}
+		m_strategies->selectRow(0);
 	}
-	PublishTable(m_strategyTable, *m_strategies, rows);
+	RefreshSecurities();
+}
+
+void CViewTradeAccounts::RefreshSecurities()
+{
+	strategy::CStrategyDetailPanel::FillSecurities(m_securities, m_symbols.value(m_strategies->SelectedRowId()));
 }
 
 void CViewTradeAccounts::RemoveCheckedAccounts()

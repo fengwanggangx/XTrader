@@ -200,6 +200,33 @@ std::uint64_t CAccountService::Send(_TyRequest type, const _TyAccountIndex& acco
 class CTradeAccountUiTests
 {
 public:
+	static void CheckStrategies(CViewStrategySettings& view)
+	{
+		auto* tabs = view.findChild<QTabWidget*>("strategyTabs");
+		auto& page = *static_cast<CViewTradeAccounts*>(tabs->widget(0));
+		view.resize(1104, 700);
+		QApplication::processEvents();
+		int width = view.findChild<CUITable*>("instancesTable")->width();
+		tabs->setCurrentIndex(0);
+		QApplication::processEvents();
+		Check(width == page.m_strategies->width(), "Account strategy list width differs from instances");
+		page.m_accounts = accounts;
+		page.RefreshRows();
+		page.m_accountTableView->SelectRowId(page.m_rowIds.at(AccountIndex(accounts.front())));
+		QAbstractItemModel* model = page.m_strategies->model();
+		Check(6 == model->columnCount() && 1 == model->rowCount(), "Unexpected account strategy layout");
+		Check("运行中" == model->index(0, 5).data().toString(), "Missing account strategy status");
+		Check(1 == model->index(0, 4).data().toInt() && 1 == page.m_securities->rowCount(), "Duplicate or missing strategy symbol");
+		Check("600000.SSE" == page.m_securities->item(0, 0)->text() && "浦发银行" == page.m_securities->item(0, 1)->text() && "上交所" == page.m_securities->item(0, 2)->text(), "Incorrect account strategy details");
+		if (qEnvironmentVariableIsSet("STRATEGY_PREVIEW"))
+		{
+			view.grab().save(qEnvironmentVariable("STRATEGY_PREVIEW") + "/account-strategies.png");
+		}
+		page.m_accountTableView->SelectRowId(page.m_rowIds.at(AccountIndex(accounts.back())));
+		tabs->setCurrentIndex(1);
+		Check(0 == model->rowCount() && 0 == page.m_securities->rowCount(), "Strategy leaked across brokers");
+	}
+
 	static void SavePreview(CViewTradeAccounts& page)
 	{
 		QString directory = qEnvironmentVariable("XTRADER_UI_ARTIFACTS");
@@ -604,6 +631,7 @@ int main(int argc, char** argv)
 	QApplication::processEvents();
 	QPushButton* deleteButton = view.findChild<QPushButton*>("deleteButton");
 	Check(deleteButton->isEnabled(), "Delete button unavailable after fresh snapshots");
+	CTradeAccountUiTests::CheckStrategies(view);
 	QLineEdit* strategySearch = view.findChild<QLineEdit*>("searchEdit");
 	CUITable* instances = view.findChild<CUITable*>("instancesTable");
 	QTabWidget* details = view.findChild<QTabWidget*>("detailsTabs");

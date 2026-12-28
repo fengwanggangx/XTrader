@@ -1,5 +1,7 @@
 #pragma once
 #include "CTableTypes.h"
+#include "CTableData.h"
+#include <QSplitter>
 #include "CUIStyle.h"
 #include <QDateTime>
 #include <QApplication>
@@ -97,10 +99,45 @@ namespace strategy
 		}
 	};
 
+	inline void SetupInstanceTable(CDataTable& data, CUITable& table, QSplitter& splitter, const QString& key)
+	{
+		DefineTable(data, { { 1, "策略名称", DataType::String }, { 2, "策略模板", DataType::String }, { 3, "交易券商", DataType::String }, { 4, "交易账户", DataType::String }, { 5, "标的数量", DataType::Int64 }, { 6, "状态", DataType::String } });
+		PublishTable(data, table, {});
+		table.setShowGrid(false);
+		table.setAlternatingRowColors(false);
+		table.setItemDelegate(new CInstanceDelegate(&table));
+		table.verticalHeader()->setDefaultSectionSize(40);
+		QHeaderView* header = table.horizontalHeader();
+		header->setFixedHeight(38);
+		header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+		table.SetHeaderTable(key);
+		header->setStretchLastSection(false);
+		int widths[] = { 80, 108, 80, 108, 74, 96 };
+		for (int i = 0; i < 6; ++i)
+		{
+			table.setColumnWidth(i, widths[i]);
+		}
+		table.horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+		table.horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+		splitter.setHandleWidth(8);
+		splitter.setChildrenCollapsible(false);
+		splitter.setSizes({ 620, 500 });
+	}
+
 	class CStrategyDetailPanel
 	{
 	public:
 		using _TyRows = QList<QStringList>;
+
+		static QTableWidget* SecuritiesTable(QVBoxLayout* page)
+		{
+			return Table(page, { "标的代码", "标的名称", "交易所" });
+		}
+
+		static void FillSecurities(QTableWidget* table, const _TyRows& rows)
+		{
+			Fill(table, rows, false);
+		}
 
 		void Setup(QTabWidget* tabs, QLabel* runtime)
 		{
@@ -119,7 +156,7 @@ namespace strategy
 			m_account->horizontalHeader()->hide();
 			m_account->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
 			m_account->setColumnWidth(0, 150);
-			m_securities = Table(Section(basic, "策略标的"), { "标的代码", "标的名称", "交易所" });
+			m_securities = SecuritiesTable(Section(basic, "策略标的"));
 			m_parameters = Table(Section(basic, "策略参数"), { "参数", "当前值", "说明" });
 			basic->addStretch();
 			QVBoxLayout* profit = Page(tabs->widget(1));
@@ -386,7 +423,7 @@ namespace strategy
 			return table;
 		}
 
-		static void Fill(QTableWidget* table, const _TyRows& rows)
+		static void Fill(QTableWidget* table, const _TyRows& rows, bool bFitHeight = true)
 		{
 			int count = rows.size();
 			table->setRowCount(count);
@@ -404,6 +441,10 @@ namespace strategy
 					item->setText(value);
 					item->setToolTip(value.toHtmlEscaped());
 				}
+			}
+			if (!bFitHeight)
+			{
+				return;
 			}
 			table->setFixedHeight((table->horizontalHeader()->isHidden() ? 0 : table->horizontalHeader()->sizeHint().height()) + qMin(10, count) * table->verticalHeader()->defaultSectionSize() + 2 + (7 == table->columnCount() ? 20 : 0));
 		}

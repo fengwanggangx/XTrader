@@ -8,6 +8,7 @@
 #include <map>
 #include "CTableData.h"
 
+class QTableWidget;
 class QLabel;
 class QPushButton;
 
@@ -16,8 +17,11 @@ class CViewTradeAccounts final : public QWidget
 	friend class CTradeAccountUiTests;
 
 public:
+	using _TyStrategyRows = std::map<_TyAccountIndex, std::vector<CTableRow>>;
+
 	explicit CViewTradeAccounts(CTraderServices& services, QWidget* parent = nullptr);
 	~CViewTradeAccounts() override;
+	void SetStrategies(_TyStrategyRows&& rows, const QHash<quint64, QList<QStringList>>& symbols);
 	void SetStrategyNavigation(std::function<void(std::uint64_t)>&& handler);
 
 protected:
@@ -38,6 +42,7 @@ private:
 	void HandleTableOperation(const CTableOperation& operation);
 	void HandleResult(const CAccountService::CResult& result);
 	void RefreshStrategies();
+	void RefreshSecurities();
 	const request::TradeAccountRecord* SelectedAccount() const;
 	QPushButton* m_add{ nullptr };
 	QPushButton* m_remove{ nullptr };
@@ -48,6 +53,9 @@ private:
 	CUITable* m_accountTableView{ nullptr };
 	CDataTable m_accountTable;
 	CDataTable m_strategyTable;
+	_TyStrategyRows m_strategy_rows;
+	QTableWidget* m_securities{ nullptr };
+	QHash<quint64, QList<QStringList>> m_symbols;
 	std::map<_TyAccountIndex, _TyDataRowId> m_rowIds;
 	_TyDataRowId m_nextRowId{ 1 };
 	std::set<_TyAccountIndex> m_checkedAccounts;

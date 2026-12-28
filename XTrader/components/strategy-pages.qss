@@ -5,6 +5,8 @@ QWidget[darkTheme="true"] QGroupBox[strategySection="true"]::title { color: #dce
 QLabel[strategyMetric="true"] { font-size: 26px; font-weight: 600; }
 QLabel#runningCountValue { color: #269e83; }
 QLabel#strategyCountTitle, QLabel#runningCountTitle { font-weight: 600; }
+QLabel#securitiesTitle { font-weight: bold; }
+QFrame#securitiesAccent { background: #4169ff; border: none; border-radius: 1px; }
 QTabWidget#detailsTabs::pane { background: palette(base); border: none; border-top: 1px solid palette(mid); }
 QTabWidget#detailsTabs QTabBar::tab { height: 29px; }
 QTabWidget#detailsTabs QTabBar::tab:first { border-left: none; }

@@ -23,6 +23,7 @@ namespace request::ai
 	class StrategyDraft;
 }
 
+class CViewTradeAccounts;
 class CStrategyFilterProxyModel;
 class QLabel;
 class QLineEdit;
@@ -51,6 +52,7 @@ private:
 	void RefreshConnection();
 	CDataTable m_instanceTable;
 	strategy::CStrategyDetailPanel m_panel;
+	QHash<quint64, QList<QStringList>> m_symbols;
 	QHash<QString, QString> m_security_names;
 	CStrategyService::_TyStrategyList m_strategies;
 	CStrategyService::_TyRuntimeMap m_runtimes;
@@ -65,6 +67,7 @@ private:
 	int m_refreshTicks{ 0 };
 	std::uint64_t m_selectedStrategyId{ 0 };
 	std::uint64_t m_snapshotGeneration{ 0 };
+	CViewTradeAccounts* m_accounts_page{ nullptr };
 	CUITable* m_pInstances{ nullptr };
 	CStrategyFilterProxyModel* m_instanceFilter{ nullptr };
 
