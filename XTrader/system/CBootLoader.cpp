@@ -23,49 +23,49 @@ CBootLoader::~CBootLoader()
 
 bool CBootLoader::Initialize()
 {
-	if (m_bInitialized)
+	if (m_initialized)
 	{
 		return true;
 	}
 
-	m_nErrorCode = 0;
-	m_strLastError.clear();
+	m_error_code = 0;
+	m_last_error.clear();
 	try
 	{
 		m_exec = std::filesystem::current_path();
 		if (!net::EnvInitialize())
 		{
-			m_nErrorCode = 1;
-			m_strLastError = "Failed to enable libevent thread support";
+			m_error_code = 1;
+			m_last_error = "Failed to enable libevent thread support";
 			return false;
 		}
-		m_bNetInitialized = true;
+		m_net_initialized = true;
 
 		ini::CINIHandler& hIni = ini::CINIHandler::InstanceRef();
 		int nSqlitePoolSize = hIni.GetInt(ini::Config::System, "Sqlite", "pool_size");
 		std::string strSqliteDB = hIni.GetString(ini::Config::System, "Sqlite", "db_name");
 		if ((nSqlitePoolSize <= 0) || strSqliteDB.empty())
 		{
-			m_nErrorCode = 2;
-			m_strLastError = "Sqlite parameters error";
+			m_error_code = 2;
+			m_last_error = "Sqlite parameters error";
 			Finalize();
 			return false;
 		}
 
 		db::CConnectParam dbParam("", 0, "", "", (m_exec / strSqliteDB).string(), "");
-		m_bDatabaseInitialized = true;
+		m_database_initialized = true;
 		if (0 != CDBEngine::InstanceRef().Initialize(db::em_database::sqlite, dbParam, nSqlitePoolSize))
 		{
-			m_nErrorCode = 3;
-			m_strLastError = "Sqlite initialization failed";
+			m_error_code = 3;
+			m_last_error = "Sqlite initialization failed";
 			Finalize();
 			return false;
 		}
 		db::_TyDBPtr db = CDBEngine::InstanceRef().GetDBPtr(db::em_database::sqlite);
 		if ((nullptr == db) || (0 != db->ExecSqlFile(m_exec / "sql" / "table_create.sql")))
 		{
-			m_nErrorCode = 4;
-			m_strLastError = "Failed to initialize Sqlite tables";
+			m_error_code = 4;
+			m_last_error = "Failed to initialize Sqlite tables";
 			Finalize();
 			return false;
 		}
@@ -79,30 +79,30 @@ bool CBootLoader::Initialize()
 			qWarning() << "Failed to read table_header. Using default table layouts";
 		}
 
-		m_pSession = new CSession();
-		m_pLoginService = new CLoginService();
-		m_pStrategyService = new CStrategyService();
-		m_pHQService = new CHQService();
-		m_pAccountService = new CAccountService();
-		m_pWatchlistService = new CWatchlistService();
+		m_session = std::make_unique<CSession>();
+		m_login_service = std::make_unique<CLoginService>();
+		m_strategy_service = std::make_unique<CStrategyService>();
+		m_hq_service = std::make_unique<CHQService>();
+		m_account_service = std::make_unique<CAccountService>();
+		m_watchlist_service = std::make_unique<CWatchlistService>();
 		m_ai = std::make_unique<CAIService>();
-		m_pServices = new CTraderServices{ *m_pLoginService, *m_pStrategyService, *m_pHQService, *m_pAccountService, *m_pWatchlistService, m_ai.get() };
-		m_pTraderCenter = new CTraderCenter();
-		m_pTraderCenter->Initialize(*m_pSession, *m_pServices);
-		m_pLoginService->SetTraderCenter(m_pTraderCenter);
-		m_pStrategyService->SetTraderCenter(m_pTraderCenter);
-		m_pHQService->SetTraderCenter(m_pTraderCenter);
-		m_pAccountService->SetTraderCenter(m_pTraderCenter);
-		m_pWatchlistService->SetTraderCenter(m_pTraderCenter);
-		m_ai->SetTraderCenter(m_pTraderCenter);
-		m_bInitialized = true;
+		m_services = std::make_unique<CTraderServices>(*m_login_service, *m_strategy_service, *m_hq_service, *m_account_service, *m_watchlist_service, m_ai.get());
+		m_trader_center = std::make_unique<CTraderCenter>();
+		m_trader_center->Initialize(*m_session, *m_services);
+		m_login_service->SetTraderCenter(m_trader_center.get());
+		m_strategy_service->SetTraderCenter(m_trader_center.get());
+		m_hq_service->SetTraderCenter(m_trader_center.get());
+		m_account_service->SetTraderCenter(m_trader_center.get());
+		m_watchlist_service->SetTraderCenter(m_trader_center.get());
+		m_ai->SetTraderCenter(m_trader_center.get());
+		m_initialized = true;
 		return true;
 	}
 	catch (const std::exception& error)
 	{
 		Finalize();
-		m_nErrorCode = 5;
-		m_strLastError = std::string("Service initialization failed: ") + error.what();
+		m_error_code = 5;
+		m_last_error = std::string("Service initialization failed: ") + error.what();
 		return false;
 	}
 	catch (...)
@@ -114,10 +114,10 @@ bool CBootLoader::Initialize()
 
 bool CBootLoader::Run()
 {
-	if (!m_bInitialized)
+	if (!m_initialized)
 	{
-		m_nErrorCode = 4;
-		m_strLastError = "Boot loader is not initialized";
+		m_error_code = 4;
+		m_last_error = "Boot loader is not initialized";
 		return false;
 	}
 	return true;
@@ -125,77 +125,77 @@ bool CBootLoader::Run()
 
 void CBootLoader::Stop()
 {
-	if (nullptr != m_pSession)
+	if (nullptr != m_session)
 	{
-		m_pSession->Stop();
+		m_session->Stop();
 	}
 }
 
 void CBootLoader::Finalize()
 {
 	Stop();
-	if (nullptr != m_pTraderCenter)
+	if (nullptr != m_trader_center)
 	{
-		m_pTraderCenter->Finalize();
+		m_trader_center->Finalize();
 	}
-	if (nullptr != m_pLoginService)
+	if (nullptr != m_login_service)
 	{
-		m_pLoginService->SetTraderCenter(nullptr);
+		m_login_service->SetTraderCenter(nullptr);
 	}
-	if (nullptr != m_pStrategyService)
+	if (nullptr != m_strategy_service)
 	{
-		m_pStrategyService->SetTraderCenter(nullptr);
+		m_strategy_service->SetTraderCenter(nullptr);
 	}
-	if (nullptr != m_pHQService)
+	if (nullptr != m_hq_service)
 	{
-		m_pHQService->SetTraderCenter(nullptr);
+		m_hq_service->SetTraderCenter(nullptr);
 	}
-	if (nullptr != m_pAccountService)
+	if (nullptr != m_account_service)
 	{
-		m_pAccountService->SetTraderCenter(nullptr);
+		m_account_service->SetTraderCenter(nullptr);
 	}
-	if (nullptr != m_pWatchlistService)
+	if (nullptr != m_watchlist_service)
 	{
-		m_pWatchlistService->SetTraderCenter(nullptr);
+		m_watchlist_service->SetTraderCenter(nullptr);
 	}
 
 	m_ai.reset();
-	delete std::exchange(m_pTraderCenter, nullptr);
-	delete std::exchange(m_pServices, nullptr);
-	delete std::exchange(m_pAccountService, nullptr);
-	delete std::exchange(m_pWatchlistService, nullptr);
-	delete std::exchange(m_pHQService, nullptr);
-	delete std::exchange(m_pStrategyService, nullptr);
-	delete std::exchange(m_pLoginService, nullptr);
-	delete std::exchange(m_pSession, nullptr);
-	if (m_bDatabaseInitialized)
+	m_trader_center.reset();
+	m_services.reset();
+	m_account_service.reset();
+	m_watchlist_service.reset();
+	m_hq_service.reset();
+	m_strategy_service.reset();
+	m_login_service.reset();
+	m_session.reset();
+	if (m_database_initialized)
 	{
 		CDBEngine::InstanceRef().Close(db::em_database::sqlite);
-		m_bDatabaseInitialized = false;
+		m_database_initialized = false;
 	}
-	if (m_bNetInitialized)
+	if (m_net_initialized)
 	{
 		net::EnvCleanup();
-		m_bNetInitialized = false;
+		m_net_initialized = false;
 	}
-	m_bInitialized = false;
+	m_initialized = false;
 }
 
 const std::string& CBootLoader::GetLastError() const
 {
-	return m_strLastError;
+	return m_last_error;
 }
 
 int CBootLoader::GetErrorCode() const
 {
-	return m_nErrorCode;
+	return m_error_code;
 }
 
 CTraderServices& CBootLoader::GetServices()
 {
-	if (nullptr == m_pServices)
+	if (nullptr == m_services)
 	{
 		throw std::logic_error("Boot loader services are not initialized");
 	}
-	return *m_pServices;
+	return *m_services;
 }

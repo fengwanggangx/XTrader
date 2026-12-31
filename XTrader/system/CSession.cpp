@@ -515,7 +515,11 @@ bool CSession::SendRequest(const CRequest& req)
 	if (!bAuthRequest)
 	{
 		std::lock_guard<std::mutex> lock(m_mtx_pending);
-		m_reqs_sendout.emplace(id, PendingRequest{ type, std::chrono::steady_clock::now() + std::chrono::seconds(m_timeoutSeconds) });
+		// AccountService owns the login deadline and publishes exactly one timeout.
+		if (_TyRequest::TRADE_ACCOUNT_LOGIN != type)
+		{
+			m_reqs_sendout.emplace(id, PendingRequest{ type, std::chrono::steady_clock::now() + std::chrono::seconds(m_timeoutSeconds) });
+		}
 	}
 	bool bRet = false;
 	{

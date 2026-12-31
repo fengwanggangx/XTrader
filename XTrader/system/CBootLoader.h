@@ -33,23 +33,23 @@ public:
 
 private:
 	// Owned here; Finalize drains callbacks before releasing dependencies.
-	CSession* m_pSession{ nullptr };
-	CLoginService* m_pLoginService{ nullptr };
-	CStrategyService* m_pStrategyService{ nullptr };
-	CHQService* m_pHQService{ nullptr };
-	CAccountService* m_pAccountService{ nullptr };
-	CWatchlistService* m_pWatchlistService{ nullptr };
+	std::unique_ptr<CSession> m_session;
+	std::unique_ptr<CLoginService> m_login_service;
+	std::unique_ptr<CStrategyService> m_strategy_service;
+	std::unique_ptr<CHQService> m_hq_service;
+	std::unique_ptr<CAccountService> m_account_service;
+	std::unique_ptr<CWatchlistService> m_watchlist_service;
 	std::unique_ptr<CAIService> m_ai;
-	CTraderServices* m_pServices{ nullptr };
-	CTraderCenter* m_pTraderCenter{ nullptr };
+	std::unique_ptr<CTraderServices> m_services;
+	std::unique_ptr<CTraderCenter> m_trader_center;
 	std::filesystem::path m_exec;
 	std::filesystem::path m_path_py_runtime;
 	std::filesystem::path m_path_py_scripts;
-	std::string m_strLastError;
-	int m_nErrorCode{ 0 };
-	bool m_bInitialized{ false };
-	bool m_bNetInitialized{ false };
-	bool m_bDatabaseInitialized{ false };
+	std::string m_last_error;
+	int m_error_code{ 0 };
+	bool m_initialized{ false };
+	bool m_net_initialized{ false };
+	bool m_database_initialized{ false };
 };
 
 #endif

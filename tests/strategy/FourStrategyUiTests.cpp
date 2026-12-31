@@ -282,7 +282,7 @@ int main(int argc, char** argv)
 		accounts.pop_back();
 		view.SetConnected(true);
 		Check(accountButton->text().endsWith("****0123"), "removed account falls back to only connected account");
-		Check(QSize(24, 24) == newChat->size(), "new chat size");
+		Check((QSize(20, 20) == newChat->size()) && (QSize(18, 18) == newChat->iconSize()), "new chat button and icon size");
 		QPushButton* clearAccount = view.findChild<QPushButton*>("aiClearAccount");
 		Check(nullptr != clearAccount && !clearAccount->isHidden() && QFile::exists(":/ai/x.svg"), "clear account action");
 		Check(QSize(14, 14) == clearAccount->size() && QSize(14, 14) == clearAccount->iconSize(), "clear account button and icon size");
