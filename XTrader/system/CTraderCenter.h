@@ -23,7 +23,8 @@ public:
 	SessionState GetState() const noexcept;
 	void Authenticate(const CAuthParam& param, CSession::_TyAuthCallback&& cb);
 	void SetStateCallback(CSession::_TyStateCallback&& cb);
-	void RegisterStateHandler(CSession::_TyStateCallback&& cb);
+	CSession::_TyStateHandlerToken RegisterStateHandler(CSession::_TyStateCallback&& cb);
+	void UnregisterStateHandler(CSession::_TyStateHandlerToken token);
 
 private:
 	// Borrowed from CBootLoader; stopped and drained before detaching.

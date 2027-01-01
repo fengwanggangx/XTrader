@@ -36,8 +36,11 @@ namespace net
 
 	void CNet::ShutDown()
 	{
-		if ((nullptr != m_pNet) && m_bRunning)
+		m_bStopped.store(true);
+		if (nullptr != m_pNet)
 		{
+			timeval immediate{ 0, 0 };
+			event_base_loopexit(m_pNet, &immediate);
 			event_base_loopbreak(m_pNet);
 			m_bRunning.store(false);
 		}
@@ -45,11 +48,15 @@ namespace net
 
 	void CNet::Start(bool bRealTime)
 	{
-		if ((nullptr == m_pNet) || m_bRunning.load())
+		if ((nullptr == m_pNet) || m_bStopped.load() || m_bRunning.exchange(true))
 		{
 			return;
 		}
-		m_bRunning.store(true);
+		if (m_bStopped.load())
+		{
+			m_bRunning.store(false);
+			return;
+		}
 		if (bRealTime)
 		{
 			int nRet = event_base_dispatch(m_pNet);
@@ -60,7 +67,7 @@ namespace net
 		}
 		else
 		{
-			while (m_bRunning)
+			while (m_bRunning.load() && !m_bStopped.load())
 			{
 				int nRet = event_base_loop(m_pNet, EVLOOP_NONBLOCK);
 				if (-1 == nRet)

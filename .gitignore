@@ -1,0 +1,17 @@
+.vs/
+x64/
+Debug/
+Release/
+**/obj/
+**/build/
+**/x64/
+**/*.user
+**/*.obj
+**/*.pdb
+**/*.iobj
+**/*.ipdb
+**/*.tlog/
+build-*.log
+*.log
+**/__pycache__/
+*.pyc

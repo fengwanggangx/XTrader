@@ -225,7 +225,7 @@ void CDebugBar::BuildPanel()
 
 void CDebugBar::Place(Qt::DockWidgetArea area)
 {
-	QSettings settings("Mary", "Mary");
+	QSettings settings("XTrader", "XTrader");
 	if (Qt::NoDockWidgetArea == area)
 	{
 		if (Qt::NoDockWidgetArea == m_host.dockWidgetArea(this))
@@ -263,7 +263,7 @@ void CDebugBar::Place(Qt::DockWidgetArea area)
 
 void CDebugBar::Open()
 {
-	QSettings settings("Mary", "Mary");
+	QSettings settings("XTrader", "XTrader");
 	int area = settings.value("DebugBar/area", int(Qt::RightDockWidgetArea)).toInt();
 	m_running = true;
 	for (int i = 0; i < 6; ++i)
@@ -286,7 +286,7 @@ void CDebugBar::closeEvent(QCloseEvent* ev)
 		m_model.Clear();
 		Details();
 		m_status->clear();
-		QSettings settings("Mary", "Mary");
+		QSettings settings("XTrader", "XTrader");
 		Qt::DockWidgetArea area = isFloating() ? Qt::NoDockWidgetArea : m_host.dockWidgetArea(this);
 		settings.setValue("DebugBar/area", int(area));
 		if (isFloating())

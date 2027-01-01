@@ -1,4 +1,5 @@
 #include "CThreadPool.h"
+#include <iostream>
 #if defined(WIN32) || defined(_WIN32) || defined(__WIN32) && !defined(__CYGWIN__)
 #include <windows.h>
 #else
@@ -58,7 +59,8 @@ CThreadPool::CThreadPool(std::size_t cores, std::size_t assistants)
 
 CThreadPool::CThreadPool(pool_type ty)
 {
-	SetWorkersCount(CalcBestPerformanceThreads(ty), (m_nCores - 1) / 2);
+	std::size_t nCores = CalcBestPerformanceThreads(ty);
+	SetWorkersCount(nCores, 1 < nCores ? (nCores - 1) / 2 : 0);
 	BuildNewThread(m_nCores);
 }
 
@@ -73,8 +75,6 @@ void CThreadPool::SetWorkersCount(std::size_t nCores, std::size_t nAssistants)
 	m_nAssistants = nAssistants;
 	m_nMaxWorkers = m_nCores + m_nAssistants;
 }
-
-std::mutex g_mtx;
 
 void CThreadPool::ShutDown()
 {
@@ -144,8 +144,13 @@ void CThreadPool::ThreadProc()
 			{
 				task();
 			}
-			catch (const std::exception&)
+			catch (const std::exception& ex)
 			{
+				std::cerr << "CThreadPool task exception: " << ex.what() << std::endl;
+			}
+			catch (...)
+			{
+				std::cerr << "CThreadPool task unknown exception" << std::endl;
 			}
 			--m_busy_workers;
 		}

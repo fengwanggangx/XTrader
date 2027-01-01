@@ -1,4 +1,5 @@
 #include "CLoginWindow.h"
+#include "../basic/QtCallbackBridge.h"
 #include "../cryption/Cryption.h"
 #include "../system/CHostMgr.h"
 #include "CRegisterDialog.h"
@@ -79,7 +80,7 @@ LoginWindow::LoginWindow(CTraderServices& services, QWidget* pParent) : QDialog(
 	UIStyle::SetupWindowButton(*m_ui->pushButton_settings, ":/images/settings.svg", Qt::white, loginButtonColor);
 	UIStyle::SetupWindowButton(*m_ui->pushButton_close, ":/ai/x.svg", Qt::white, loginButtonColor);
 	ConnectSlots();
-	m_ui->checkBox_remember->setChecked(QSettings("Mary", "Mary").value("Login/RememberPassword", true).toBool());
+	m_ui->checkBox_remember->setChecked(QSettings("XTrader", "XTrader").value("Login/RememberPassword", true).toBool());
 	m_ui->comboBox_user->setItemDelegate(new CUserItemDelegate([this](int nIndex)
 	{
 		DeleteUser(nIndex);
@@ -88,37 +89,33 @@ LoginWindow::LoginWindow(CTraderServices& services, QWidget* pParent) : QDialog(
 	QPointer<LoginWindow> safeThis(this);
 	m_loginCallbackId = m_pServices->m_login.Subscribe([safeThis](const AuthEvent& event)
 	{
-		if (safeThis.isNull())
+		if (AuthOperation::Login != event.m_operation)
 		{
 			return;
 		}
-		QMetaObject::invokeMethod(safeThis.data(), [safeThis, event]()
+		PostToQt(safeThis, [event](LoginWindow* pSelf)
 		{
-			if (safeThis.isNull() || (AuthOperation::Login != event.m_operation))
-			{
-				return;
-			}
 			if (AuthState::Success == event.m_state)
 			{
-				const std::string& password = safeThis->m_strPendingPassword;
-				safeThis->m_unlock_hash = Botan::argon2_generate_pwhash(password.data(), password.size(), Botan::system_rng(), 1, 19456, 2);
-				safeThis->SavePendingUser();
-				safeThis->m_ui->lineEdit_passwd->clear();
-				safeThis->ClearPendingCredentials();
-				safeThis->accept();
+				const std::string& password = pSelf->m_strPendingPassword;
+				pSelf->m_unlock_hash = Botan::argon2_generate_pwhash(password.data(), password.size(), Botan::system_rng(), 1, 19456, 2);
+				pSelf->SavePendingUser();
+				pSelf->m_ui->lineEdit_passwd->clear();
+				pSelf->ClearPendingCredentials();
+				pSelf->accept();
 			}
 			else if (AuthState::Failed == event.m_state)
 			{
-				safeThis->ClearPendingCredentials();
-				safeThis->m_ui->pushButton_login->setEnabled(true);
-				CMessageDialog::Show(safeThis.data(), QString::fromStdString(event.m_message));
+				pSelf->ClearPendingCredentials();
+				pSelf->m_ui->pushButton_login->setEnabled(true);
+				CMessageDialog::Show(pSelf, QString::fromStdString(event.m_message));
 			}
 			else if (AuthState::Cancelled == event.m_state)
 			{
-				safeThis->ClearPendingCredentials();
-				safeThis->m_ui->pushButton_login->setEnabled(true);
+				pSelf->ClearPendingCredentials();
+				pSelf->m_ui->pushButton_login->setEnabled(true);
 			}
-		}, Qt::QueuedConnection);
+		});
 	});
 }
 
@@ -143,7 +140,7 @@ void LoginWindow::ConnectSlots()
 	QObject::connect(m_ui->comboBox_user->lineEdit(), &QLineEdit::textEdited, this, &LoginWindow::OnUserEdited);
 	QObject::connect(m_ui->checkBox_remember, &QCheckBox::toggled, this, [this](bool bChecked)
 	{
-		QSettings("Mary", "Mary").setValue("Login/RememberPassword", bChecked);
+		QSettings("XTrader", "XTrader").setValue("Login/RememberPassword", bChecked);
 		if (!bChecked && !m_ui->lineEdit_passwd->isModified())
 		{
 			m_ui->lineEdit_passwd->clear();
@@ -180,14 +177,8 @@ void LoginWindow::mouseReleaseEvent(QMouseEvent* event)
 	QDialog::mouseReleaseEvent(event);
 }
 
-bool bTest = false;
 void LoginWindow::OnLoginBtnClicked()
 {
-	if (bTest)
-	{
-		accept();
-		return;
-	}
 	std::optional<CHostInfo> site = CHostMgr::InstanceRef().GetActiveHost();
 	if (!site.has_value())
 	{

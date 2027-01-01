@@ -1,4 +1,5 @@
 #include "CViewWatchlist.h"
+#include "../basic/QtCallbackBridge.h"
 #include "CUIStyle.h"
 #include "CMarketPageController.h"
 #include "ui_CViewWatchlist.h"
@@ -98,36 +99,28 @@ void CViewWatchlist::Initialize(CTraderServices& services)
 	QPointer<CViewWatchlist> safeThis(this);
 	m_watchlistToken = m_pServices->m_watchlist.Subscribe([safeThis](const CWatchlistEvent& event)
 	{
-		if (safeThis.isNull())
+		PostToQt(safeThis, [event](CViewWatchlist* pSelf)
 		{
-			return;
-		}
-		QMetaObject::invokeMethod(safeThis.data(), [safeThis, event]()
-		{
-			if (safeThis.isNull())
-			{
-				return;
-			}
 			if (event.m_bReset)
 			{
-				safeThis->m_controller->SetWatchlist({});
+				pSelf->m_controller->SetWatchlist({});
 				return;
 			}
 			if (!event.m_strError.empty())
 			{
-				CMessageDialog::Show(safeThis.data(), QString::fromStdString(event.m_strError), "自选股");
+				CMessageDialog::Show(pSelf, QString::fromStdString(event.m_strError), "自选股");
 				return;
 			}
-			safeThis->m_controller->SetWatchlist(event.m_securities);
+			pSelf->m_controller->SetWatchlist(event.m_securities);
 			if (_TyRequest::WATCHLIST_ADD == event.m_type)
 			{
-				CMessageDialog::Show(safeThis.data(), "已添加到自选", "自选股");
+				CMessageDialog::Show(pSelf, "已添加到自选", "自选股");
 			}
 			else if (_TyRequest::WATCHLIST_REMOVE == event.m_type)
 			{
-				CMessageDialog::Show(safeThis.data(), "已从自选中删除", "自选股");
+				CMessageDialog::Show(pSelf, "已从自选中删除", "自选股");
 			}
-		}, Qt::QueuedConnection);
+		});
 	});
 	if (m_pServices->m_login.IsAuthenticated())
 	{

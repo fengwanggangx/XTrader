@@ -1,4 +1,5 @@
 #include "CViewTradeAccounts.h"
+#include "../basic/QtCallbackBridge.h"
 #include "CStrategyDetailPanel.h"
 #include "../service/strategy/CStrategyService.h"
 #include "CTradeAccountLoginDialog.h"
@@ -120,19 +121,10 @@ CViewTradeAccounts::CViewTradeAccounts(CTraderServices& services, QWidget* paren
 	m_accountToken = m_pServices->m_account.Subscribe(
 		[self](const CAccountService::CResult& result)
 	{
-		if (nullptr != self)
+		PostToQt(self, [result](CViewTradeAccounts* pSelf)
 		{
-			QMetaObject::invokeMethod(
-				self,
-				[self, result]()
-			{
-				if (nullptr != self)
-				{
-					self->HandleResult(result);
-				}
-			},
-				Qt::QueuedConnection);
-		}
+			pSelf->HandleResult(result);
+		});
 	});
 	QTimer* timer = new QTimer(this);
 	connect(timer, &QTimer::timeout, this, [this]()

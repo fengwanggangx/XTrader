@@ -1,5 +1,6 @@
 ﻿#include "CAIService.h"
 
+#include "../../basic/QtCallbackBridge.h"
 #include "../../request/request.pb.h"
 #include "../../system/CTraderCenter.h"
 
@@ -82,16 +83,17 @@ void CAIService::Reset()
 
 bool CAIService::OnRequestReply(const CRequest& req)
 {
-	return QMetaObject::invokeMethod(this, [this, req]()
+	QPointer<CAIService> safeThis(this);
+	return PostToQt(safeThis, [req](CAIService* pSelf)
 	{
-		if ((0 == m_pending) || (m_pending != req.GetId()))
+		if ((0 == pSelf->m_pending) || (pSelf->m_pending != req.GetId()))
 		{
 			return;
 		}
 		const _TyReqData& data = req.GetData();
 		if (data.has_ai_chat_response())
 		{
-			Finish(data.ai_chat_response());
+			pSelf->Finish(data.ai_chat_response());
 			return;
 		}
 
@@ -99,8 +101,8 @@ bool CAIService::OnRequestReply(const CRequest& req)
 		response.set_status(request::ai::ChatResponse::FAILED);
 		std::optional<std::pair<int, std::string>> error = req.GetErrorInfo();
 		response.set_reply(error && !error->second.empty() ? error->second : "智能量化响应缺少结果");
-		Finish(response);
-	}, Qt::QueuedConnection);
+		pSelf->Finish(response);
+	});
 }
 
 void CAIService::Finish(const request::ai::ChatResponse& response)

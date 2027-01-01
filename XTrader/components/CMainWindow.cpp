@@ -1,4 +1,5 @@
 #include "CMainWindow.h"
+#include "../basic/QtCallbackBridge.h"
 #include "debugbar/CDebugBar.h"
 #include "CUIStyle.h"
 #include "CWindowLock.h"
@@ -74,7 +75,12 @@ CMainWindow::CMainWindow(CTraderServices& services, std::string unlockHash, QWid
 		return true;
 	}, [this](const request::ai::Security& stock)
 	{
-		return m_pServices->m_watchlist.Add({ FmtSecurityString(stock.code(), ParseMarket(stock.exchange())) });
+		CSecurity security(stock.code(), stock.name(), ParseMarket(stock.exchange()));
+		if (!security.IsValid())
+		{
+			return false;
+		}
+		return m_pServices->m_watchlist.Add({ security.String() });
 	});
 	setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
 	setWindowIcon(QIcon(":/branding/xtrader-app-icon.ico"));
@@ -86,16 +92,10 @@ CMainWindow::CMainWindow(CTraderServices& services, std::string unlockHash, QWid
 	QPointer<CKeyboardSprite> safeSprite(m_pKeyboardSprite);
 	m_nSecurityListToken = m_pServices->m_hq.AddSecurityListHandler([safeSprite](const CSecurityListEvent& ev)
 	{
-		if (!safeSprite.isNull())
+		PostToQt(safeSprite, [securities = ev.m_securities](CKeyboardSprite* pSprite)
 		{
-			QMetaObject::invokeMethod(safeSprite.data(), [safeSprite, securities = ev.m_securities]()
-			{
-				if (!safeSprite.isNull())
-				{
-					safeSprite->SetSecurities(securities);
-				}
-			}, Qt::QueuedConnection);
-		}
+			pSprite->SetSecurities(securities);
+		});
 	});
 	m_pKeyboardSprite->SetSecurities(m_pServices->m_hq.GetSecurities());
 	connect(m_pKeyboardSprite, &CKeyboardSprite::SecuritySelected, this, [this](const CSecurity& security)
@@ -149,13 +149,10 @@ void CMainWindow::UIInitialized()
 	QPointer<CMainWindow> safeThis(this);
 	m_pServices->m_login.SetStateCallback([safeThis](SessionState state, const std::string& strMessage)
 	{
-		QMetaObject::invokeMethod(safeThis.data(), [safeThis, state, strMessage]()
+		PostToQt(safeThis, [state, strMessage](CMainWindow* pSelf)
 		{
-			if (!safeThis.isNull())
-			{
-				safeThis->UpdateConnectionState(static_cast<int>(state), QString::fromStdString(strMessage));
-			}
-		}, Qt::QueuedConnection);
+			pSelf->UpdateConnectionState(static_cast<int>(state), QString::fromStdString(strMessage));
+		});
 	});
 	UpdateConnectionState(static_cast<int>(m_pServices->m_login.GetState()), QString());
 }

@@ -97,11 +97,20 @@ void CLoginService::SetStateCallback(std::function<void(SessionState, const std:
 	}
 }
 
-void CLoginService::RegisterStateHandler(std::function<void(SessionState, const std::string&)>&& callback)
+std::uint64_t CLoginService::RegisterStateHandler(std::function<void(SessionState, const std::string&)>&& callback)
 {
 	if (nullptr != m_pTraderCenter)
 	{
-		m_pTraderCenter->RegisterStateHandler(std::move(callback));
+		return m_pTraderCenter->RegisterStateHandler(std::move(callback));
+	}
+	return 0;
+}
+
+void CLoginService::UnregisterStateHandler(std::uint64_t token)
+{
+	if (nullptr != m_pTraderCenter)
+	{
+		m_pTraderCenter->UnregisterStateHandler(token);
 	}
 }
 

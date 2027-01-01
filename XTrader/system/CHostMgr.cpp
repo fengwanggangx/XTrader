@@ -89,7 +89,19 @@ void CHostMgr::Initialize()
 
 std::string CHostMgr::Key() const
 {
-	return "host" + std::to_string(m_hosts.size());
+	unsigned int nNext = 0;
+	for (const auto& [key, info] : m_hosts)
+	{
+		if (0 == key.find("host"))
+		{
+			unsigned int nIndex = 0;
+			if (utility::to_number(key.substr(4), nIndex) && (nIndex >= nNext))
+			{
+				nNext = nIndex + 1;
+			}
+		}
+	}
+	return "host" + std::to_string(nNext);
 }
 
 const std::map<std::string, CHostInfo>& CHostMgr::GetHosts() const
@@ -163,9 +175,38 @@ bool CHostMgr::Modify(const CHostInfo& value)
 	return true;
 }
 
+bool CHostMgr::SetActiveHost(const std::string& key)
+{
+	const auto mTarget = m_hosts.find(key);
+	if ((m_hosts.end() == mTarget) || !mTarget->second.Valid())
+	{
+		return false;
+	}
+	for (auto& [strKey, info] : m_hosts)
+	{
+		bool bEnabled = strKey == key;
+		if (bEnabled == info.m_bEnabled)
+		{
+			continue;
+		}
+		CHostInfo updated = info;
+		updated.m_bEnabled = bEnabled;
+		if (!ini::CINIHandler::InstanceRef().UpdateEntry(ini::Config::System, "Server", updated.m_strKey, updated.Serialize()))
+		{
+			return false;
+		}
+		info.m_bEnabled = bEnabled;
+	}
+	return true;
+}
+
 bool CHostMgr::SetConnectFast(bool enabled)
 {
 	bool previous = m_bConnectFast;
+	if (!ini::CINIHandler::InstanceRef().UpdateEntry(ini::Config::System, "Server", "connect_fast", enabled ? "1" : "0"))
+	{
+		return previous;
+	}
 	m_bConnectFast = enabled;
 	return previous;
 }

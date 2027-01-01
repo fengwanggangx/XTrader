@@ -21,8 +21,12 @@ void CAccountService::Initialize()
 	std::call_once(m_initializeFlag, [this]()
 	{
 		m_pTraderCenter->RegisterStateHandler(
-			[this](SessionState, const std::string&)
+			[this](SessionState state, const std::string&)
 		{
+			if ((SessionState::Disconnected != state) && (SessionState::Stopping != state))
+			{
+				return;
+			}
 			CResult result;
 			result.m_bSessionReset = true;
 			{

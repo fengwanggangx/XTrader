@@ -75,6 +75,7 @@ private:
 	QLabel* m_chartState{ nullptr };
 	QLabel* m_chartErrorInfo{ nullptr };
 	std::uint64_t m_quoteTableToken{ 0 };
+	std::uint64_t m_nSessionStateToken{ 0 };
 	std::shared_ptr<class CQuoteTableUpdateState> m_quoteUpdateState;
 	int m_nIntradayDays{ 1 };
 

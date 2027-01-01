@@ -1,4 +1,5 @@
 #include "CTradeAccountLoginDialog.h"
+#include "../basic/QtCallbackBridge.h"
 #include "CSinglePixelBorder.h"
 #include "CUIStyle.h"
 #include "ui_CTradeAccountLoginDialog.h"
@@ -100,19 +101,10 @@ CTradeAccountLoginDialog::CTradeAccountLoginDialog(CTraderServices& services, QW
 	m_nToken = m_pServices->m_account.Subscribe(
 		[self](const CAccountService::CResult& result)
 	{
-		if (nullptr != self)
+		PostToQt(self, [result](CTradeAccountLoginDialog* pSelf)
 		{
-			QMetaObject::invokeMethod(
-				self,
-				[self, result]()
-			{
-				if (nullptr != self)
-				{
-					self->HandleResult(result);
-				}
-			},
-				Qt::QueuedConnection);
-		}
+			pSelf->HandleResult(result);
+		});
 	});
 	m_directoryId =
 		m_pServices->m_account.Send(_TyRequest::SUPPORTED_BROKER_QUERY);
@@ -146,19 +138,25 @@ void CTradeAccountLoginDialog::AddAccount()
 	{
 		return;
 	}
+	QString strAccountText = m_ui->accountEdit->text().trimmed();
+	bool bBrokerOk = false;
+	std::uint32_t nBrokerId = m_ui->brokerCombo->currentData().toUInt(&bBrokerOk);
 	if ((0 > m_ui->brokerCombo->currentIndex()) ||
 		(0 > m_ui->siteCombo->currentIndex()) ||
-		m_ui->accountEdit->text().isEmpty())
+		!bBrokerOk || (0 == nBrokerId) ||
+		strAccountText.isEmpty())
 	{
 		ShowError("请选择券商、站点，并输入账户");
 		return;
 	}
+	std::string strAccount = strAccountText.toStdString();
+	_TyAccountIndex accountIndex{ nBrokerId, strAccount };
 	m_nRequestId = m_pServices->m_account.Send(
-		_TyRequest::TRADE_ACCOUNT_ADD, {},
-		{ { "broker_id", m_ui->brokerCombo->currentData().toString().toStdString() },
+		_TyRequest::TRADE_ACCOUNT_ADD, accountIndex,
+		{ { "broker_id", std::to_string(nBrokerId) },
 			{ "broker_name", m_ui->brokerCombo->currentText().toStdString() },
 			{ "site", m_ui->siteCombo->currentData().toString().toStdString() },
-			{ "account", m_ui->accountEdit->text().toStdString() } });
+			{ "account", strAccount } });
 	if (0 == m_nRequestId)
 	{
 		ShowError("请求未发送，请检查 XEngine 登录状态或等待当前请求完成");

@@ -1,9 +1,28 @@
 #pragma once
 
 #include "TMessagePump.h"
+#include <QCoreApplication>
 #include <QMetaObject>
-#include <QPointer>
 #include <QObject>
+#include <QPointer>
+#include <utility>
+
+template <typename Owner, typename Fn>
+bool PostToQt(QPointer<Owner> safeOwner, Fn&& fn)
+{
+	QCoreApplication* pApp = QCoreApplication::instance();
+	if (nullptr == pApp)
+	{
+		return false;
+	}
+	return QMetaObject::invokeMethod(pApp, [safeOwner, fn = std::forward<Fn>(fn)]() mutable
+	{
+		if (!safeOwner.isNull())
+		{
+			fn(safeOwner.data());
+		}
+	}, Qt::QueuedConnection);
+}
 
 template <typename Event, typename Owner>
 _TyCallbackId BindToQt(TMessagePump<Event>& dispatcher, Owner* owner, std::function<void(const Event&)> callback)
@@ -11,16 +30,12 @@ _TyCallbackId BindToQt(TMessagePump<Event>& dispatcher, Owner* owner, std::funct
 	QPointer<Owner> safeOwner(owner);
 	return dispatcher.Subscribe([safeOwner, callback = std::move(callback)](const Event& event)
 	{
-		if (safeOwner.isNull())
+		PostToQt(safeOwner, [callback, event](Owner*)
 		{
-			return;
-		}
-		QMetaObject::invokeMethod(safeOwner, [safeOwner, callback, event]()
-		{
-			if (!safeOwner.isNull() && callback)
+			if (nullptr != callback)
 			{
 				callback(event);
 			}
-		}, Qt::QueuedConnection);
+		});
 	});
 }

@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include "../basic/QtCallbackBridge.h"
+
 #include "../request/ai.pb.h"
 #include "../service/ai/CAIService.h"
 #include "../service/account/CAccountService.h"
@@ -220,16 +222,10 @@ public:
 		m_account_service = &accounts;
 		m_account_token = accounts.Subscribe([view](const CAccountService::CResult&)
 		{
-			if (!view.isNull())
+			PostToQt(view, [](CViewAI* pSelf)
 			{
-				QMetaObject::invokeMethod(view.data(), [view]()
-				{
-					if (!view.isNull())
-					{
-						view->RefreshAccounts();
-					}
-				}, Qt::QueuedConnection);
-			}
+				pSelf->RefreshAccounts();
+			});
 		});
 		m_service->SetReplyHandler([view](const request::ai::ChatResponse& response)
 		{

@@ -72,13 +72,13 @@ namespace net
 	void CTcpClient::Release()
 	{
 		ShutDown();
-		if (m_bConnected && (0 <= m_id))
+		net::_TyConnectionId id = m_id.exchange(-1);
+		m_bConnected.store(false);
+		if (0 <= id)
 		{
-			CNetPool::InstancePtr()->CloseAConnection(m_id);
+			CNetPool::InstancePtr()->CloseAConnection(id);
 		}
 		m_pEvent.reset();
-		m_bConnected = false;
-		m_id = -1;
 		if (nullptr != m_dispatcher)
 		{
 			m_dispatcher->StopAndWait();
@@ -87,31 +87,34 @@ namespace net
 
 	net::_TyConnectionId CTcpClient::GetId() const
 	{
-		return m_id;
+		return m_id.load();
 	}
 
 	bool CTcpClient::Send(const void* pData, std::size_t nLength)
 	{
-		if ((nullptr == pData) || (0 == nLength) || !m_bConnected)
+		net::_TyConnectionId id = m_id.load();
+		if ((nullptr == pData) || (0 == nLength) || !m_bConnected.load() || (0 > id))
 		{
 			return false;
 		}
-		return (nullptr != m_pEvent) && (0 == bufferevent_write(m_pEvent.get(), pData, nLength));
+		return CNetPool::InstancePtr()->Send(id, static_cast<const char*>(pData), nLength);
 	}
 
 	bool CTcpClient::SendRequest(const CRequest& req)
 	{
-		if (!m_bConnected || (0 > m_id))
+		net::_TyConnectionId id = m_id.load();
+		if (!m_bConnected.load() || (0 > id))
 		{
 			return false;
 		}
 
-		return net::SendRequest(GetId(), req);
+		return net::SendRequest(id, req);
 	}
 
 	bool CTcpClient::SetReadTimeout(int nSeconds)
 	{
-		return m_bConnected && (0 <= m_id) && CNetPool::InstancePtr()->SetReadTimeout(m_id, nSeconds);
+		net::_TyConnectionId id = m_id.load();
+		return m_bConnected.load() && (0 <= id) && CNetPool::InstancePtr()->SetReadTimeout(id, nSeconds);
 	}
 
 	void CTcpClient::RegisterHandler(_TyHandler&& handler)
@@ -132,7 +135,7 @@ namespace net
 
 	bool CTcpClient::IsConnected() const
 	{
-		return m_bConnected;
+		return m_bConnected.load();
 	}
 
 	std::size_t CTcpClient::OnRead(bufferevent* pEvent)
@@ -156,16 +159,28 @@ namespace net
 
 	void CTcpClient::OnConnected(bufferevent* pEvent)
 	{
-		m_bConnected = true;
-		m_id = CNetPool::InstancePtr()->RegisterAConnection(pEvent);
-		if (0 <= m_id)
+		_TyConnectionId id = CNetPool::InstancePtr()->RegisterAConnection(pEvent);
+		if (0 > id)
 		{
-			m_pEvent.release();
+			m_bConnected.store(false);
+			m_id.store(-1);
+			if (nullptr != m_dispatcher)
+			{
+				std::vector<CNetEvent> events;
+				events.emplace_back(em_event::error);
+				events.back().m_error = EVUTIL_SOCKET_ERROR();
+				m_dispatcher->Dispatch(std::move(events));
+			}
+			ShutDown();
+			return;
 		}
+		m_pEvent.release();
+		m_id.store(id);
+		m_bConnected.store(true);
 		if (nullptr != m_dispatcher)
 		{
 			std::vector<CNetEvent> events;
-			events.emplace_back(em_event::connected);
+			events.emplace_back(em_event::connected, id);
 			m_dispatcher->Dispatch(std::move(events));
 		}
 	}
@@ -181,14 +196,28 @@ namespace net
 			return;
 		}
 
+		int socketError = EVUTIL_SOCKET_ERROR();
 		_TyConnectionId id = CNetPool::InstancePtr()->CloseAConnection(pEvent);
-		m_bConnected = false;
-		m_id = -1;
-		if ((id >= 0) && (nullptr != m_dispatcher))
+		m_bConnected.store(false);
+		m_id.store(-1);
+		if (0 > id)
 		{
-			std::vector<CNetEvent> events;
-			events.emplace_back(em_event::disconnected, id);
-			m_dispatcher->Dispatch(std::move(events));
+			bufferevent_disable(pEvent, EV_READ | EV_WRITE);
+		}
+		if (nullptr != m_dispatcher)
+		{
+			std::vector<CNetEvent> netEvents;
+			if (0 <= id)
+			{
+				netEvents.emplace_back(em_event::disconnected, id);
+				netEvents.back().m_error = 0 != (events & BEV_EVENT_EOF) ? 0 : socketError;
+			}
+			else
+			{
+				netEvents.emplace_back(em_event::error);
+				netEvents.back().m_error = 0 != socketError ? socketError : -1;
+			}
+			m_dispatcher->Dispatch(std::move(netEvents));
 		}
 		ShutDown();
 	}

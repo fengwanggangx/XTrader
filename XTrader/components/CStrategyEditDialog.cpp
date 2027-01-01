@@ -1,4 +1,5 @@
 #include "CStrategyEditDialog.h"
+#include "../basic/QtCallbackBridge.h"
 #include "../service/account/CAccountService.h"
 #include "../service/hqmarket/CHQService.h"
 #include "../service/strategy/CStrategyService.h"
@@ -120,16 +121,10 @@ void CStrategyEditDialog::InitializeUI()
 	QPointer<CStrategyEditDialog> safeThis(this);
 	m_accountToken = m_pServices->m_account.Subscribe([safeThis](const CAccountService::CResult&)
 	{
-		if (!safeThis.isNull())
+		PostToQt(safeThis, [](CStrategyEditDialog* pSelf)
 		{
-			QMetaObject::invokeMethod(safeThis.data(), [safeThis]()
-			{
-				if (!safeThis.isNull())
-				{
-					safeThis->RefreshAccounts();
-				}
-			}, Qt::QueuedConnection);
-		}
+			pSelf->RefreshAccounts();
+		});
 	});
 	m_ui->typeCombo->setEditable(false);
 	m_ui->typeCombo->clear();
@@ -307,6 +302,14 @@ request::StrategyInfo CStrategyEditDialog::GetStrategy() const
 			account))
 	{
 		SetAccountIdentity(account, result);
+		for (const auto& record : m_pServices->m_account.GetAccounts())
+		{
+			if (account == AccountIndex(record))
+			{
+				result.set_site(record.site());
+				break;
+			}
+		}
 	}
 	result.set_strategy_name(m_ui->nameEdit->text().trimmed().toStdString());
 	result.set_strategy_type(
@@ -346,7 +349,9 @@ request::StrategyInfo CStrategyEditDialog::GetStrategy() const
 		{
 			request::StrategySubscription* bar = result.add_subscriptions();
 			bar->CopyFrom(*quote);
-			bar->set_channel("1d" == result.parameters().at("bar_period") ? "bar_1d" : "bar_1m");
+			const auto mPeriod = result.parameters().find("bar_period");
+			std::string strPeriod = result.parameters().end() == mPeriod ? "1m" : mPeriod->second;
+			bar->set_channel("1d" == strPeriod ? "bar_1d" : "bar_1m");
 		}
 	}
 	return result;
@@ -498,19 +503,6 @@ void CStrategyEditDialog::ShowInvalidCode(_TyDataRowId id)
 
 void CStrategyEditDialog::OnAccept()
 {
-	QSet<QString> keys;
-	for (const auto& row : m_parameters)
-	{
-		QString key = QString::fromStdString(std::get<std::string>(row.m_values[0])).trimmed();
-		QString value = QString::fromStdString(std::get<std::string>(row.m_values[1])).trimmed();
-		if (key.isEmpty() || value.isEmpty() || keys.contains(key))
-		{
-			m_ui->parameterTable->SelectRowId(row.m_id);
-			CMessageDialog::Show(this, "参数名称和值不能为空，名称不能重复", "参数校验");
-			return;
-		}
-		keys.insert(key);
-	}
 	QSet<QString> subscriptions;
 	for (const auto& row : m_subscriptions)
 	{

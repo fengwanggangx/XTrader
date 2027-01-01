@@ -1,4 +1,5 @@
 #include "CMarketChartController.h"
+#include "../basic/QtCallbackBridge.h"
 #include <QDateTime>
 #include <QPointer>
 #include <map>
@@ -92,17 +93,14 @@ void CMarketChartController::SetSecurity(const CSecurity& security)
 	QPointer<CMarketChartController> self(this);
 	m_token = m_service.AddHistoryHandler([self, key = security.String()](std::uint64_t id, const std::string& code, MarketBarPeriod period, const std::vector<CMarketBar>& bars, const std::string& error)
 	{
-		if (key != code || self.isNull())
+		if (key != code)
 		{
 			return;
 		}
-		QMetaObject::invokeMethod(self.data(), [self, id, period, bars, error]()
+		PostToQt(self, [id, period, bars, error](CMarketChartController* pSelf)
 		{
-			if (!self.isNull())
-			{
-				self->Receive(id, period, bars, error);
-			}
-		}, Qt::QueuedConnection);
+			pSelf->Receive(id, period, bars, error);
+		});
 	});
 }
 

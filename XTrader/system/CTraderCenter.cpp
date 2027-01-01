@@ -87,11 +87,20 @@ void CTraderCenter::SetStateCallback(CSession::_TyStateCallback&& cb)
 	}
 }
 
-void CTraderCenter::RegisterStateHandler(CSession::_TyStateCallback&& cb)
+CSession::_TyStateHandlerToken CTraderCenter::RegisterStateHandler(CSession::_TyStateCallback&& cb)
 {
 	if (nullptr != m_pSession)
 	{
-		m_pSession->RegisterStateHandler(std::move(cb));
+		return m_pSession->RegisterStateHandler(std::move(cb));
+	}
+	return 0;
+}
+
+void CTraderCenter::UnregisterStateHandler(CSession::_TyStateHandlerToken token)
+{
+	if (nullptr != m_pSession)
+	{
+		m_pSession->UnregisterStateHandler(token);
 	}
 }
 
@@ -106,6 +115,7 @@ bool CTraderCenter::OnRequestReply(const CRequest& req)
 	switch (t)
 	{
 	case _TyRequest::AI_CHAT:
+	case _TyRequest::AI_CANCEL:
 		return (nullptr != m_pServices->m_ai) && m_pServices->m_ai->OnRequestReply(req);
 	case _TyRequest::WATCHLIST_QUERY:
 	case _TyRequest::WATCHLIST_ADD:
@@ -118,6 +128,7 @@ bool CTraderCenter::OnRequestReply(const CRequest& req)
 	case _TyRequest::MARKET_SECURITIES_QUERY:
 	case _TyRequest::MARKET_SECTORS_QUERY:
 	case _TyRequest::MARKET_SECTOR_CONSTITUENTS_QUERY:
+	case _TyRequest::MARKET_STOCK_SCREEN_QUERY:
 	case _TyRequest::MARKET_QUOTE_PUSH:
 	case _TyRequest::MARKET_DEPTH_PUSH:
 		return m_pServices->m_hq.OnRequestReply(req);
@@ -147,6 +158,7 @@ bool CTraderCenter::OnRequestReply(const CRequest& req)
 	case _TyRequest::TRADE_TRADE_PUSH:
 	case _TyRequest::TRADE_ACCOUNT_INFO_PUSH:
 	case _TyRequest::TRADE_POSITION_PUSH:
+	case _TyRequest::TRADE_EXECUTION_RULES_QUERY:
 	case _TyRequest::SUPPORTED_BROKER_QUERY:
 		return m_pServices->m_account.OnRequestReply(req);
 	default:

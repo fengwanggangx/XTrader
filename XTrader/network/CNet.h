@@ -24,6 +24,7 @@ namespace net
 	private:
 		struct event_base* m_pNet{ nullptr };
 		std::atomic_bool m_bRunning{ false };
+		std::atomic_bool m_bStopped{ false };
 	};
 } // namespace net
 #endif

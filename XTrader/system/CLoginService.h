@@ -77,7 +77,8 @@ public:
 	bool IsAuthenticated() const noexcept;
 	SessionState GetState() const noexcept;
 	void SetStateCallback(std::function<void(SessionState, const std::string&)>&& callback);
-	void RegisterStateHandler(std::function<void(SessionState, const std::string&)>&& callback);
+	std::uint64_t RegisterStateHandler(std::function<void(SessionState, const std::string&)>&& callback);
+	void UnregisterStateHandler(std::uint64_t token);
 
 	using _TyCallback = std::function<void(const AuthEvent&)>;
 

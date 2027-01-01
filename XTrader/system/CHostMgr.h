@@ -36,6 +36,7 @@ public:
 	bool Add(const CHostInfo& value);
 	bool Remove(const std::string& key);
 	bool Modify(const CHostInfo& value);
+	bool SetActiveHost(const std::string& key);
 
 	bool SetConnectFast(bool enabled);
 	bool IsConnectFast() const;

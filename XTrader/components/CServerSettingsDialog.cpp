@@ -60,13 +60,20 @@ void CServerSettingsDialog::LoadSites()
 {
 	ui->siteCombo->clear();
 	const auto& hosts = CHostMgr::InstanceRef().GetHosts();
+	int activeIndex = -1;
 	for (const auto& v : hosts)
 	{
 		const auto& site = v.second;
+		if (site.m_bEnabled && (0 > activeIndex))
+		{
+			activeIndex = ui->siteCombo->count();
+		}
 		ui->siteCombo->addItem(MakeSiteText(site), QString::fromStdString(site.m_strKey));
 	}
-	int activeIndex = 0;
-	ui->siteCombo->setCurrentIndex(0 <= activeIndex ? activeIndex : 0);
+	if (0 < ui->siteCombo->count())
+	{
+		ui->siteCombo->setCurrentIndex(0 <= activeIndex ? activeIndex : 0);
+	}
 	UpdateButtons();
 }
 
@@ -167,9 +174,23 @@ void CServerSettingsDialog::RemoveSite()
 
 void CServerSettingsDialog::AcceptSelection()
 {
-	if (ui->siteCombo->currentData().toString().isEmpty())
+	QString siteKey = ui->siteCombo->currentData().toString();
+	if (siteKey.isEmpty())
 	{
 		CMessageDialog::Show(this, "请选择一个有效站点。", "保存失败");
+		return;
+	}
+	try
+	{
+		if (!CHostMgr::InstanceRef().SetActiveHost(siteKey.toStdString()))
+		{
+			CMessageDialog::Show(this, "无法保存当前选中站点，请检查配置文件写入权限。", "保存失败");
+			return;
+		}
+	}
+	catch (const std::exception&)
+	{
+		CMessageDialog::Show(this, "无法写入 ini/system.ini。", "保存失败");
 		return;
 	}
 	accept();

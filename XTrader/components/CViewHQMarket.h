@@ -60,6 +60,7 @@ private:
 	CHQService::_TyHandlerToken m_nQuoteTableToken{ 0 };
 	CHQService::_TyHandlerToken m_nSectorListToken{ 0 };
 	CHQService::_TyHandlerToken m_nSectorConstituentsToken{ 0 };
+	std::uint64_t m_nSessionStateToken{ 0 };
 	std::shared_ptr<class CQuoteTableUpdateState> m_quoteUpdateState;
 	CDataTable m_sector_table_data;
 	std::uint64_t m_sector_request_id{ 0 };

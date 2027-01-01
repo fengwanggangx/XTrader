@@ -1,5 +1,6 @@
 #include "CMarketChartController.h"
 #include "CMarketPageController.h"
+#include "../basic/QtCallbackBridge.h"
 #include "CUITable.h"
 #include "../system/CSession.h"
 #include "CDataTableModel.h"
@@ -125,6 +126,10 @@ CMarketPageController::CMarketPageController(CTraderServices& services, MarketTa
 	pQuoteTimer->setInterval(250);
 	connect(pQuoteTimer, &QTimer::timeout, this, [this]()
 	{
+		if ((nullptr == m_table) || !m_table->isVisible())
+		{
+			return;
+		}
 		CDataTableView view;
 		CDataChangeSet changes;
 		if (m_quoteUpdateState->Take(view, changes))
@@ -229,6 +234,11 @@ void CMarketPageController::ShowSecurityMenu(_TyDataRowId rowId, const QPoint& g
 
 CMarketPageController::~CMarketPageController()
 {
+	if (0 != m_nSessionStateToken)
+	{
+		m_pServices->m_login.UnregisterStateHandler(m_nSessionStateToken);
+		m_nSessionStateToken = 0;
+	}
 	CHQService& service = m_pServices->m_hq;
 	if (0 != m_quoteTableToken)
 	{
@@ -441,30 +451,23 @@ void CMarketPageController::BindService()
 	});
 	QPointer<CMarketPageController> safeThis(this);
 	OnQuoteTableUpdate(service.GetQuoteTableView(), CDataChangeSet{});
-	m_pServices->m_login.RegisterStateHandler([safeThis](SessionState state, const std::string& strMessage)
+	m_nSessionStateToken = m_pServices->m_login.RegisterStateHandler([safeThis](SessionState state, const std::string& strMessage)
 	{
-		if (!safeThis.isNull())
+		PostToQt(safeThis, [state, strMessage](CMarketPageController* pSelf)
 		{
-			QMetaObject::invokeMethod(safeThis.data(), [safeThis, state, strMessage]()
+			if (SessionState::Ready == state)
 			{
-				if (safeThis.isNull())
-				{
-					return;
-				}
-				if (SessionState::Ready == state)
-				{
-					safeThis->m_selectedSecurity.clear();
-					safeThis->RefreshSelection();
-				}
-				else if (nullptr != safeThis->m_chartState)
-				{
-					safeThis->SetChartState("连接不可用", QString::fromStdString(strMessage));
-					safeThis->m_chart->Clear();
-					safeThis->m_intraday->Clear();
-					safeThis->m_candles->Clear();
-				}
-			}, Qt::QueuedConnection);
-		}
+				pSelf->m_selectedSecurity.clear();
+				pSelf->RefreshSelection();
+			}
+			else if (nullptr != pSelf->m_chartState)
+			{
+				pSelf->SetChartState("连接不可用", QString::fromStdString(strMessage));
+				pSelf->m_chart->Clear();
+				pSelf->m_intraday->Clear();
+				pSelf->m_candles->Clear();
+			}
+		});
 	});
 }
 
@@ -647,10 +650,24 @@ void CMarketPageController::RefreshSelection()
 	m_stockTitle->setText(QString::fromStdString(security.m_strName + "  " + security.String()));
 	_TyDataValue priceValue;
 	_TyDataValue percentValue;
-	m_model->GetView().GetValueById(m_table->SelectedRowId(), 3, priceValue);
-	m_model->GetView().GetValueById(m_table->SelectedRowId(), 5, percentValue);
-	double fPrice = std::get<double>(priceValue);
-	double fPercent = std::get<double>(percentValue);
+	double fPrice = 0.0;
+	double fPercent = 0.0;
+	if (m_model->GetView().GetValueById(m_table->SelectedRowId(), 3, priceValue))
+	{
+		const double* pPrice = std::get_if<double>(&priceValue);
+		if (nullptr != pPrice)
+		{
+			fPrice = *pPrice;
+		}
+	}
+	if (m_model->GetView().GetValueById(m_table->SelectedRowId(), 5, percentValue))
+	{
+		const double* pPercent = std::get_if<double>(&percentValue);
+		if (nullptr != pPercent)
+		{
+			fPercent = *pPercent;
+		}
+	}
 	CQuote quote;
 	double fReferencePrice = 0.0;
 	if (m_pServices->m_hq.FindQuote(security, quote))
@@ -695,7 +712,17 @@ bool CMarketPageController::eventFilter(QObject* target, QEvent* ev)
 {
 	if (target == m_table && (QEvent::Show == ev->type() || QEvent::Hide == ev->type()))
 	{
-		m_chart->SetActive(QEvent::Show == ev->type());
+		bool bShown = QEvent::Show == ev->type();
+		m_chart->SetActive(bShown);
+		if (bShown && (nullptr != m_quoteUpdateState))
+		{
+			CDataTableView view;
+			CDataChangeSet changes;
+			if (m_quoteUpdateState->Take(view, changes))
+			{
+				OnQuoteTableUpdate(view, changes);
+			}
+		}
 	}
 	return QObject::eventFilter(target, ev);
 }

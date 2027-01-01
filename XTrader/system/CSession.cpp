@@ -39,7 +39,7 @@ void CSession::Authenticate(const CAuthParam& param, _TyAuthCallback&& cb)
 		std::lock_guard<std::mutex> lock(m_mtx_auth);
 		m_loginInfo.reset();
 		m_authRequest.reset();
-		m_authContext.emplace(AuthContext{ param, std::move(cb) });
+		m_authContext.emplace(AuthContext{ param, std::move(cb), std::chrono::steady_clock::now() + std::chrono::seconds(m_timeoutSeconds) });
 	}
 
 	SessionState state = m_state.load();
@@ -148,10 +148,22 @@ void CSession::SetStateCallback(_TyStateCallback&& cb)
 	m_stateCallback = std::move(cb);
 }
 
-void CSession::RegisterStateHandler(_TyStateCallback&& cb)
+CSession::_TyStateHandlerToken CSession::RegisterStateHandler(_TyStateCallback&& cb)
 {
 	std::lock_guard<std::mutex> lock(m_mtx_callbacks);
-	m_stateHandlers.emplace_back(std::move(cb));
+	_TyStateHandlerToken token = ++m_nextStateHandlerToken;
+	m_stateHandlers.emplace(token, std::move(cb));
+	return token;
+}
+
+void CSession::UnregisterStateHandler(_TyStateHandlerToken token)
+{
+	if (0 == token)
+	{
+		return;
+	}
+	std::lock_guard<std::mutex> lock(m_mtx_callbacks);
+	m_stateHandlers.erase(token);
 }
 
 void CSession::SetResponseCallback(_TyRequestNotify&& cb)
@@ -210,6 +222,18 @@ void CSession::ConnectionLoop()
 		else
 		{
 			NotifyError("连接初始化失败：" + std::to_string(result));
+			std::optional<AuthOperation> failedOp;
+			{
+				std::lock_guard<std::mutex> lock(m_mtx_auth);
+				if (m_authContext.has_value() && !m_authRequest.has_value())
+				{
+					failedOp = m_authContext->m_param.m_operation;
+				}
+			}
+			if (failedOp.has_value())
+			{
+				NotifyAuthentication({ *failedOp, AuthState::Failed, AuthError::ConnectFailed, false, "连接服务器初始化失败，请检查服务器配置" });
+			}
 		}
 
 		bool bAuthed = IsAuthenticated();
@@ -255,16 +279,25 @@ void CSession::MaintenanceLoop()
 
 		std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
 		_TyRequestId expiredAuthId = 0;
+		std::optional<AuthOperation> expiredConnectOp;
 		{
 			std::lock_guard<std::mutex> lock(m_mtx_auth);
 			if (m_authRequest.has_value() && (m_authRequest->m_deadline <= now))
 			{
 				expiredAuthId = m_authRequest->m_id;
 			}
+			else if (!m_authRequest.has_value() && m_authContext.has_value() && (m_authContext->m_deadline <= now))
+			{
+				expiredConnectOp = m_authContext->m_param.m_operation;
+			}
 		}
 		if (0 != expiredAuthId)
 		{
 			FailAuthentication(expiredAuthId, "认证请求超时，请重试");
+		}
+		else if (expiredConnectOp.has_value())
+		{
+			NotifyAuthentication({ *expiredConnectOp, AuthState::Failed, AuthError::ConnectFailed, false, "连接服务器超时，请检查网络或服务器配置" });
 		}
 		if (IsAuthenticated() && (nextHeartbeat <= now))
 		{
@@ -319,6 +352,21 @@ int CSession::OnNetEvent(const net::CNetEvent& ev)
 	m_state.store(SessionState::Disconnected);
 	NotifyState(SessionState::Disconnected, "连接已断开");
 	NotifyError(0 == ev.m_error ? "服务器主动关闭连接" : "网络错误：" + std::to_string(ev.m_error));
+	if (net::em_event::error == ev.m_event)
+	{
+		std::optional<AuthOperation> failedOp;
+		{
+			std::lock_guard<std::mutex> lock(m_mtx_auth);
+			if (m_authContext.has_value() && !m_authRequest.has_value())
+			{
+				failedOp = m_authContext->m_param.m_operation;
+			}
+		}
+		if (failedOp.has_value())
+		{
+			NotifyAuthentication({ *failedOp, AuthState::Failed, AuthError::ConnectFailed, false, "连接服务器失败，请检查服务器地址和端口" });
+		}
+	}
 	if (bAuthed)
 	{
 		NotifyState(SessionState::Disconnected, "认证连接已断开");
@@ -514,10 +562,21 @@ bool CSession::SendRequest(const CRequest& req)
 	_TyRequest type = req.GetType();
 	if (!bAuthRequest)
 	{
-		std::lock_guard<std::mutex> lock(m_mtx_pending);
-		// AccountService owns the login deadline and publishes exactly one timeout.
-		if (_TyRequest::TRADE_ACCOUNT_LOGIN != type)
+		bool bServiceManagedTimeout = (_TyRequest::AI_CHAT == type) ||
+									  (_TyRequest::MARKET_BARS_QUERY == type) ||
+									  (_TyRequest::SUPPORTED_BROKER_QUERY == type) ||
+									  (_TyRequest::TRADE_ACCOUNT_LOGIN == type) ||
+									  (_TyRequest::TRADE_ACCOUNT_LIST_QUERY == type) ||
+									  (_TyRequest::TRADE_ACCOUNT_ADD == type) ||
+									  (_TyRequest::TRADE_ACCOUNT_REMOVE == type) ||
+									  (_TyRequest::TRADE_ACCOUNT_DISCONNECT == type) ||
+									  (_TyRequest::TRADE_FUNDS_QUERY == type) ||
+									  (_TyRequest::WATCHLIST_QUERY == type) ||
+									  (_TyRequest::WATCHLIST_ADD == type) ||
+									  (_TyRequest::WATCHLIST_REMOVE == type);
+		if (!bServiceManagedTimeout)
 		{
+			std::lock_guard<std::mutex> lock(m_mtx_pending);
 			m_reqs_sendout.emplace(id, PendingRequest{ type, std::chrono::steady_clock::now() + std::chrono::seconds(m_timeoutSeconds) });
 		}
 	}
@@ -612,7 +671,11 @@ void CSession::NotifyState(SessionState state, const std::string& message)
 	{
 		std::lock_guard<std::mutex> lock(m_mtx_callbacks);
 		cb = m_stateCallback;
-		handlers = m_stateHandlers;
+		handlers.reserve(m_stateHandlers.size());
+		for (const auto& item : m_stateHandlers)
+		{
+			handlers.emplace_back(item.second);
+		}
 	}
 	if (nullptr != cb)
 	{

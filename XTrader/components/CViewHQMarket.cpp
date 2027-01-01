@@ -1,5 +1,6 @@
 #include "security/CViewSecurity.h"
 #include "CViewHQMarket.h"
+#include "../basic/QtCallbackBridge.h"
 #include "CUIStyle.h"
 #include <QHBoxLayout>
 #include "CQuoteTableUpdateState.h"
@@ -120,16 +121,10 @@ void CViewHQMarket::Initialize(CTraderServices& services, QHBoxLayout* statusLay
 	RefreshQuotes();
 	m_market_overview_token = service.AddMarketOverviewHandler([pInstance](const std::string& payload)
 	{
-		if (!pInstance.isNull())
+		PostToQt(pInstance, [payload](CViewHQMarket* pSelf)
 		{
-			QMetaObject::invokeMethod(pInstance.data(), [pInstance, payload]()
-			{
-				if (!pInstance.isNull())
-				{
-					pInstance->RefreshMarketOverview(payload);
-				}
-			}, Qt::QueuedConnection);
-		}
+			pSelf->RefreshMarketOverview(payload);
+		});
 	});
 	QTimer* overviewTimer = new QTimer(this);
 	overviewTimer->setInterval(10000);
@@ -148,7 +143,7 @@ void CViewHQMarket::Initialize(CTraderServices& services, QHBoxLayout* statusLay
 	sectorTimer->start();
 	m_nSectorListToken = service.AddSectorListHandler(std::bind_front(&CViewHQMarket::OnSectorListUpdate, pInstance));
 	m_nSectorConstituentsToken = service.AddSectorConstituentsHandler(std::bind_front(&CViewHQMarket::OnSectorConstituentsUpdate, pInstance));
-	m_pServices->m_login.RegisterStateHandler(std::bind_front(&CViewHQMarket::OnSessionStateChanged, pInstance));
+	m_nSessionStateToken = m_pServices->m_login.RegisterStateHandler(std::bind_front(&CViewHQMarket::OnSessionStateChanged, pInstance));
 
 	connect(m_ui->marketTabs, &QTabWidget::currentChanged, this, &CViewHQMarket::OnTabChanged);
 	connect(m_ui->sectorTable, &CUITable::OperationRequested, this, &CViewHQMarket::OnSectorOperation);
@@ -157,62 +152,44 @@ void CViewHQMarket::Initialize(CTraderServices& services, QHBoxLayout* statusLay
 
 void CViewHQMarket::OnSectorListUpdate(QPointer<CViewHQMarket> pInstance, const CSectorListEvent& ev)
 {
-	if (pInstance.isNull())
+	PostToQt(pInstance, [ev](CViewHQMarket* pSelf)
 	{
-		return;
-	}
-	QMetaObject::invokeMethod(pInstance.data(), [pInstance, ev]()
-	{
-		if (!pInstance.isNull())
-		{
-			pInstance->RefreshSectors(ev);
-		}
-	}, Qt::QueuedConnection);
+		pSelf->RefreshSectors(ev);
+	});
 }
 
 void CViewHQMarket::OnSectorConstituentsUpdate(QPointer<CViewHQMarket> pInstance, const CSectorConstituentsEvent& ev)
 {
-	if (pInstance.isNull())
+	PostToQt(pInstance, [ev](CViewHQMarket* pSelf)
 	{
-		return;
-	}
-	QMetaObject::invokeMethod(pInstance.data(), [pInstance, ev]()
-	{
-		if (!pInstance.isNull())
-		{
-			pInstance->RefreshConstituents(ev);
-		}
-	}, Qt::QueuedConnection);
+		pSelf->RefreshConstituents(ev);
+	});
 }
 
 void CViewHQMarket::OnSessionStateChanged(QPointer<CViewHQMarket> pInstance, SessionState state, const std::string&)
 {
-	if ((SessionState::Ready != state) || pInstance.isNull())
+	if (SessionState::Ready != state)
 	{
 		return;
 	}
-	QMetaObject::invokeMethod(pInstance.data(), [pInstance]()
+	PostToQt(pInstance, [](CViewHQMarket* pSelf)
 	{
-		if (pInstance.isNull())
-		{
-			return;
-		}
-		int nIndex = pInstance->m_ui->marketTabs->currentIndex();
+		int nIndex = pSelf->m_ui->marketTabs->currentIndex();
 		if (0 == nIndex)
 		{
-			pInstance->m_bOverviewRequested = false;
-			pInstance->OnTabChanged(0);
-			if (pInstance->m_sector_query_failed)
+			pSelf->m_bOverviewRequested = false;
+			pSelf->OnTabChanged(0);
+			if (pSelf->m_sector_query_failed)
 			{
-				pInstance->SelectSector(pInstance->m_strSelectedSectorCode);
+				pSelf->SelectSector(pSelf->m_strSelectedSectorCode);
 			}
 		}
 		else if ((1 == nIndex) || (2 == nIndex) || (3 == nIndex) || (4 == nIndex))
 		{
-			pInstance->m_bSecuritiesRequested = false;
-			pInstance->OnTabChanged(nIndex);
+			pSelf->m_bSecuritiesRequested = false;
+			pSelf->OnTabChanged(nIndex);
 		}
-	}, Qt::QueuedConnection);
+	});
 }
 
 CViewHQMarket::~CViewHQMarket()
@@ -221,6 +198,7 @@ CViewHQMarket::~CViewHQMarket()
 	{
 		return;
 	}
+	m_pServices->m_login.UnregisterStateHandler(m_nSessionStateToken);
 	m_pServices->m_hq.RemoveMarketOverviewHandler(m_market_overview_token);
 	m_pServices->m_hq.RemoveQuoteTableHandler(m_nQuoteTableToken);
 	m_pServices->m_hq.RemoveSectorListHandler(m_nSectorListToken);

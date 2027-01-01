@@ -1,6 +1,7 @@
 #include "CBootLoader.h"
 #include "CTraderCenter.h"
 #include "../components/CDataTableModel.h"
+#include <QCoreApplication>
 #include <QDebug>
 #include "../service/strategy/CStrategyService.h"
 #include "../service/hqmarket/CHQService.h"
@@ -33,6 +34,14 @@ bool CBootLoader::Initialize()
 	try
 	{
 		m_exec = std::filesystem::current_path();
+		if (nullptr != QCoreApplication::instance())
+		{
+			std::filesystem::path appDir = QCoreApplication::applicationDirPath().toStdWString();
+			if (!appDir.empty() && std::filesystem::exists(appDir / "sql" / "table_create.sql"))
+			{
+				m_exec = std::move(appDir);
+			}
+		}
 		if (!net::EnvInitialize())
 		{
 			m_error_code = 1;
@@ -157,6 +166,10 @@ void CBootLoader::Finalize()
 	if (nullptr != m_watchlist_service)
 	{
 		m_watchlist_service->SetTraderCenter(nullptr);
+	}
+	if (nullptr != m_ai)
+	{
+		m_ai->SetTraderCenter(nullptr);
 	}
 
 	m_ai.reset();

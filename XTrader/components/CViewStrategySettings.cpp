@@ -1,4 +1,5 @@
 #include "CViewStrategySettings.h"
+#include "../basic/QtCallbackBridge.h"
 #include "CUIStyle.h"
 #include "../service/hqmarket/CHQService.h"
 #include "../system/CSession.h"
@@ -290,82 +291,48 @@ void CViewStrategySettings::Initialize(CTraderServices& services)
 	m_nAccountToken = m_pServices->m_account.Subscribe(
 		[safeThis](const CAccountService::CResult& result)
 	{
-		if (!safeThis.isNull() &&
-			((_TyRequest::TRADE_ACCOUNT_LIST_QUERY == result.m_type) ||
-				(_TyRequest::TRADE_ACCOUNT_STATE_PUSH == result.m_type) ||
-				(_TyRequest::TRADE_ACCOUNT_LOGIN == result.m_type) ||
-				(_TyRequest::TRADE_ACCOUNT_DISCONNECT == result.m_type) ||
-				(result.m_bSessionReset)))
+		if ((_TyRequest::TRADE_ACCOUNT_LIST_QUERY == result.m_type) ||
+			(_TyRequest::TRADE_ACCOUNT_STATE_PUSH == result.m_type) ||
+			(_TyRequest::TRADE_ACCOUNT_LOGIN == result.m_type) ||
+			(_TyRequest::TRADE_ACCOUNT_DISCONNECT == result.m_type) ||
+			(result.m_bSessionReset))
 		{
-			QMetaObject::invokeMethod(
-				safeThis.data(),
-				[safeThis]()
+			PostToQt(safeThis, [](CViewStrategySettings* pSelf)
 			{
-				if (!safeThis.isNull())
+				pSelf->RefreshRows();
+				if (pSelf->m_ui->strategyTabs->isVisible() && pSelf->m_pServices->m_strategy.IsAuthenticated())
 				{
-					safeThis->RefreshRows();
-					if (safeThis->m_ui->strategyTabs->isVisible() && safeThis->m_pServices->m_strategy.IsAuthenticated())
-					{
-						safeThis->m_pServices->m_strategy.QueryStrategies();
-						safeThis->m_pServices->m_strategy.QueryRuntime();
-					}
+					pSelf->m_pServices->m_strategy.QueryStrategies();
+					pSelf->m_pServices->m_strategy.QueryRuntime();
 				}
-			},
-				Qt::QueuedConnection);
+			});
 		}
 	});
 	m_nQueryToken = service.AddQueryHandler(
-		[safeThis](const CStrategyService::_TyStrategyList& strategies,
-			const std::string& strError)
+		[safeThis](const CStrategyService::_TyStrategyList&,
+			const std::string&)
 	{
-		if (!safeThis.isNull())
+		PostToQt(safeThis, [](CViewStrategySettings* pSelf)
 		{
-			QMetaObject::invokeMethod(
-				safeThis.data(),
-				[safeThis]()
-			{
-				if (!safeThis.isNull())
-				{
-					safeThis->RefreshSnapshot();
-				}
-			},
-				Qt::QueuedConnection);
-		}
+			pSelf->RefreshSnapshot();
+		});
 	});
 	m_nRuntimeToken = service.AddRuntimeHandler(
-		[safeThis](const CStrategyService::_TyRuntimeMap& runtimes,
-			const std::string& strError)
+		[safeThis](const CStrategyService::_TyRuntimeMap&,
+			const std::string&)
 	{
-		if (!safeThis.isNull())
+		PostToQt(safeThis, [](CViewStrategySettings* pSelf)
 		{
-			QMetaObject::invokeMethod(
-				safeThis.data(),
-				[safeThis]()
-			{
-				if (!safeThis.isNull())
-				{
-					safeThis->RefreshSnapshot();
-				}
-			},
-				Qt::QueuedConnection);
-		}
+			pSelf->RefreshSnapshot();
+		});
 	});
 	m_nOperationToken = service.AddOperationHandler(
 		[safeThis](const CStrategyService::COperationResult& result)
 	{
-		if (!safeThis.isNull())
+		PostToQt(safeThis, [result](CViewStrategySettings* pSelf)
 		{
-			QMetaObject::invokeMethod(
-				safeThis.data(),
-				[safeThis, result]()
-			{
-				if (!safeThis.isNull())
-				{
-					safeThis->HandleOperation(result);
-				}
-			},
-				Qt::QueuedConnection);
-		}
+			pSelf->HandleOperation(result);
+		});
 	});
 	connect(m_ui->newButton, &QPushButton::clicked, this,
 		[this]()
@@ -744,7 +711,7 @@ void CViewStrategySettings::OpenDraft(const request::ai::StrategyDraft& draft)
 	std::string error;
 	if ((6 != draft.security().code().size()) ||
 		(std::string::npos != draft.security().code().find_first_not_of("0123456789")) ||
-		(("SSE" != draft.security().exchange()) && ("SZSE" != draft.security().exchange())) ||
+		(("SSE" != draft.security().exchange()) && ("SZSE" != draft.security().exchange()) && ("BSE" != draft.security().exchange())) ||
 		!strategy::CSettings::Read(draft.strategy_type(), parameters, settings, error))
 	{
 		CMessageDialog::Show(this, error.empty() ? tr("策略草稿包含无效的证券或策略类型。") : QString::fromStdString(error), "无效策略草稿");

@@ -182,8 +182,8 @@ void CRequest::SetData(const request::TradeAccountLogList& value)
 
 bool CRequest::IsMarket() const
 {
-	return (_TyRequest::MARKET_SUBSCRIBE <= GetType()) &&
-		   (_TyRequest::MARKET_DEPTH_PUSH >= GetType());
+	_TyRequest t = GetType();
+	return ((_TyRequest::MARKET_SUBSCRIBE <= t) && (_TyRequest::MARKET_DEPTH_PUSH >= t)) || (_TyRequest::MARKET_STOCK_SCREEN_QUERY == t);
 }
 bool CRequest::IsStrategy() const
 {

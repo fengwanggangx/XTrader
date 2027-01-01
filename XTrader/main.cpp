@@ -1,3 +1,4 @@
+#include "common/defines.h"
 #include "components/CLoginWindow.h"
 #include "components/CMainWindow.h"
 #include "log/defines_log.h"
@@ -85,6 +86,7 @@ int main(int argc, char* argv[])
 		}
 	}
 	boot.Finalize();
+	ThreadPoolPtr->ShutDown();
 	MLOG_INFO(md::modules::global, "Application stopped");
 	return result;
 }

@@ -49,13 +49,15 @@ public:
 	using _TyAuthCallback = std::function<void(const AuthEvent&)>;
 	using _TyStateCallback = std::function<void(SessionState, const std::string&)>;
 	using _TyErrorCallback = std::function<void(const std::string&)>;
+	using _TyStateHandlerToken = std::uint64_t;
 
 	void Authenticate(const CAuthParam& param, _TyAuthCallback&& cb);
 	void CancelAuthentication();
 	void Stop();
 	bool SendRequest(const CRequest& request);
 	void SetStateCallback(_TyStateCallback&& cb);
-	void RegisterStateHandler(_TyStateCallback&& cb);
+	_TyStateHandlerToken RegisterStateHandler(_TyStateCallback&& cb);
+	void UnregisterStateHandler(_TyStateHandlerToken token);
 	void SetResponseCallback(_TyRequestNotify&& cb);
 	void SetErrorCallback(_TyErrorCallback&& cb);
 	bool IsAuthenticated() const noexcept;
@@ -73,6 +75,7 @@ private:
 	{
 		CAuthParam m_param;
 		_TyAuthCallback m_callback;
+		std::chrono::steady_clock::time_point m_deadline;
 	};
 
 	struct AuthRequest
@@ -119,7 +122,8 @@ private:
 	std::unordered_map<_TyRequestId, PendingRequest> m_reqs_sendout;
 	std::mutex m_mtx_callbacks;
 	_TyStateCallback m_stateCallback;
-	std::vector<_TyStateCallback> m_stateHandlers;
+	_TyStateHandlerToken m_nextStateHandlerToken{ 0 };
+	std::unordered_map<_TyStateHandlerToken, _TyStateCallback> m_stateHandlers;
 	_TyRequestNotify m_responseCallback;
 	_TyErrorCallback m_errorCallback;
 

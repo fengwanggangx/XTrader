@@ -65,7 +65,10 @@ namespace ini
 
 	CIniFile::~CIniFile()
 	{
-		Save();
+		if (m_bUpdated.load())
+		{
+			Save();
+		}
 	}
 
 	bool CIniFile::Load(const std::string& strFile)
@@ -205,11 +208,9 @@ namespace ini
 		std::vector<std::string> ret;
 		CSimpleIniA::TNamesDepend sections;
 
-		{
-			std::shared_lock<std::shared_mutex> lck(m_mtx_parser);
-			m_pParser->GetAllSections(sections);
-		}
-
+		std::shared_lock<std::shared_mutex> lck(m_mtx_parser);
+		m_pParser->GetAllSections(sections);
+		ret.reserve(sections.size());
 		for (const auto& s : sections)
 		{
 			ret.emplace_back(s.pItem);

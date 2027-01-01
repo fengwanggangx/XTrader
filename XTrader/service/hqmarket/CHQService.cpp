@@ -28,8 +28,17 @@ namespace
 
 	double ScaledPrice(std::int64_t nPrice, std::int32_t nScale)
 	{
+		if ((0 > nScale) || (8 < nScale))
+		{
+			return 0.0;
+		}
 		double fScale = std::pow(10.0, nScale);
-		return 0.0 < fScale ? static_cast<double>(nPrice) / fScale : 0.0;
+		if (!std::isfinite(fScale) || (0.0 >= fScale))
+		{
+			return 0.0;
+		}
+		double fValue = static_cast<double>(nPrice) / fScale;
+		return std::isfinite(fValue) ? fValue : 0.0;
 	}
 
 	std::string ExchangeSuffix(_TyMarketExchange exchange)
@@ -960,14 +969,13 @@ namespace
 		if (v.has_quote())
 		{
 			const _TyQuoteData& quote = v.quote();
-			double fScale = std::pow(10.0, quote.price_scale());
-			initialQuote.m_fLastPrice = static_cast<double>(quote.last_price()) / fScale;
-			initialQuote.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
+			initialQuote.m_fLastPrice = ScaledPrice(quote.last_price(), quote.price_scale());
+			initialQuote.m_fPreClose = ScaledPrice(quote.pre_close(), quote.price_scale());
 			initialQuote.m_nVolume = quote.volume();
 			initialQuote.m_turnover = quote.turnover();
-			initialQuote.m_open = quote.open_price() / fScale;
-			initialQuote.m_high = quote.high_price() / fScale;
-			initialQuote.m_low = quote.low_price() / fScale;
+			initialQuote.m_open = ScaledPrice(quote.open_price(), quote.price_scale());
+			initialQuote.m_high = ScaledPrice(quote.high_price(), quote.price_scale());
+			initialQuote.m_low = ScaledPrice(quote.low_price(), quote.price_scale());
 			initialQuote.m_exchange_time = quote.exchange_time_ms();
 			initialQuote.m_bStale = quote.stale();
 		}
@@ -1087,6 +1095,10 @@ bool CHQService::OnDepthReply(const CRequest& req)
 	const _TyDepthData& data = message.depth();
 	CMarketDepth value;
 	value.m_security = CSecurity(data.security().symbol(), ToExchange(data.security().exchange()));
+	if (!value.m_security.IsValid())
+	{
+		return false;
+	}
 	value.m_nExchangeTime = data.exchange_time_ms();
 	value.m_bStale = data.stale();
 	value.m_bids.reserve(data.bids_size());
@@ -1167,22 +1179,25 @@ bool CHQService::OnQuoteReply(const CRequest& req)
 	{
 		return false;
 	}
-	double fScale = std::pow(10.0, quote.price_scale());
-	if (0.0 >= fScale)
+	if ((0 > quote.price_scale()) || (8 < quote.price_scale()))
 	{
 		return false;
 	}
 
 	CQuote value;
 	value.m_security = CSecurity(quote.security().symbol(), ToExchange(quote.security().exchange()));
+	if (!value.m_security.IsValid())
+	{
+		return false;
+	}
 	value.m_nSequence = sequence;
-	value.m_fLastPrice = static_cast<double>(quote.last_price()) / fScale;
-	value.m_fPreClose = static_cast<double>(quote.pre_close()) / fScale;
+	value.m_fLastPrice = ScaledPrice(quote.last_price(), quote.price_scale());
+	value.m_fPreClose = ScaledPrice(quote.pre_close(), quote.price_scale());
 	value.m_nVolume = quote.volume();
 	value.m_turnover = quote.turnover();
-	value.m_open = quote.open_price() / fScale;
-	value.m_high = quote.high_price() / fScale;
-	value.m_low = quote.low_price() / fScale;
+	value.m_open = ScaledPrice(quote.open_price(), quote.price_scale());
+	value.m_high = ScaledPrice(quote.high_price(), quote.price_scale());
+	value.m_low = ScaledPrice(quote.low_price(), quote.price_scale());
 	value.m_exchange_time = quote.exchange_time_ms();
 	value.m_bStale = quote.stale();
 	++m_runtimeMetrics.m_nQuoteAccepted;
@@ -1203,12 +1218,33 @@ bool CHQService::OnQuoteReply(const CRequest& req)
 bool CHQService::OnSubscriptionAck(const CRequest& req)
 {
 	const _TyReqData& message = req.GetData();
+	std::lock_guard<std::mutex> lock(m_mtx_subscriptions);
 	if (!message.has_subscription_ack())
 	{
-		return false;
+		bool bMatched = false;
+		for (auto mIter = m_subscriptionRequests.begin(); m_subscriptionRequests.end() != mIter;)
+		{
+			if (req.GetId() == mIter->second)
+			{
+				bMatched = true;
+				if (_TyRequest::MARKET_UNSUBSCRIBE == req.GetType())
+				{
+					m_cancelingSubscriptions.erase(mIter->first);
+				}
+				else
+				{
+					m_confirmedSubscriptions.erase(mIter->first);
+				}
+				mIter = m_subscriptionRequests.erase(mIter);
+			}
+			else
+			{
+				++mIter;
+			}
+		}
+		return bMatched;
 	}
 	const _TySubscriptionAck& ack = message.subscription_ack();
-	std::lock_guard<std::mutex> lock(m_mtx_subscriptions);
 	for (const auto& result : ack.results())
 	{
 		if (hqmarket::market::v1::CHANNEL_QUOTE != result.channel() && hqmarket::market::v1::CHANNEL_DEPTH != result.channel())

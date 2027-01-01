@@ -1,9 +1,10 @@
 #include "CRegisterDialog.h"
 
+#include "../basic/QtCallbackBridge.h"
 #include "../system/CHostMgr.h"
 
 #include "CMessageDialog.h"
-#include <QMetaObject>
+#include <QPointer>
 #include <QPushButton>
 
 #include <optional>
@@ -19,27 +20,28 @@ CRegisterDialog::CRegisterDialog(CTraderServices& services, QWidget* parent) : C
 		CSinglePixelBorder::Install(*pEdit);
 	}
 	connect(m_ui.loginButton, &QPushButton::clicked, this, &CRegisterDialog::Register);
-	m_callbackId = m_pServices->m_login.Subscribe([this](const AuthEvent& event)
+	QPointer<CRegisterDialog> safeThis(this);
+	m_callbackId = m_pServices->m_login.Subscribe([safeThis](const AuthEvent& event)
 	{
 		if (AuthOperation::Register != event.m_operation)
 		{
 			return;
 		}
-		QMetaObject::invokeMethod(this, [this, event]()
+		PostToQt(safeThis, [event](CRegisterDialog* pSelf)
 		{
 			if (AuthState::Success == event.m_state)
 			{
-				m_registrationPending = false;
-				CMessageDialog::Show(this, QString::fromStdString(event.m_message), "注册成功");
-				accept();
+				pSelf->m_registrationPending = false;
+				CMessageDialog::Show(pSelf, QString::fromStdString(event.m_message), "注册成功");
+				pSelf->accept();
 			}
 			else if (AuthState::Failed == event.m_state)
 			{
-				m_registrationPending = false;
-				m_ui.loginButton->setEnabled(true);
-				CMessageDialog::Show(this, QString::fromStdString(event.m_message), "注册失败");
+				pSelf->m_registrationPending = false;
+				pSelf->m_ui.loginButton->setEnabled(true);
+				CMessageDialog::Show(pSelf, QString::fromStdString(event.m_message), "注册失败");
 			}
-		}, Qt::QueuedConnection);
+		});
 	});
 }
 

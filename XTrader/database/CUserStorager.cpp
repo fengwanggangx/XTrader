@@ -41,6 +41,10 @@ std::vector<CUserInfo> CUserStorager::LoadUsers() const
 	std::string strSql = "SELECT user, password, create_time, update_time, last_success_time FROM user ORDER BY last_success_time DESC, user ASC";
 
 	db::_TyDBPtr db = CDBEngine::InstanceRef().GetDBPtr(db::em_database::sqlite);
+	if (nullptr == db)
+	{
+		return {};
+	}
 	const db::CQueryTable& table = db->ExecQuery(strSql);
 	if (table.IsEmpty())
 	{
@@ -73,6 +77,10 @@ bool CUserStorager::SaveUser(const std::string& strUser, const std::vector<std::
 		return false;
 	}
 	db::_TyDBPtr db = CDBEngine::InstanceRef().GetDBPtr(db::em_database::sqlite);
+	if (nullptr == db)
+	{
+		return false;
+	}
 	std::string strTimestamp = std::to_string(nTimestamp);
 	std::string strSQL = "INSERT INTO user(user,password,create_time,update_time,last_success_time) VALUES(" + QuoteText(strUser) + "," + BlobLiteral(password) + "," + strTimestamp + "," + strTimestamp + "," + strTimestamp + ") ON CONFLICT(user) DO UPDATE SET password=excluded.password,update_time=excluded.update_time,last_success_time=excluded.last_success_time";
 	return 0 == db->ExecUpdate(strSQL);
@@ -81,5 +89,9 @@ bool CUserStorager::SaveUser(const std::string& strUser, const std::vector<std::
 bool CUserStorager::DeleteUser(const std::string& strUser) const
 {
 	db::_TyDBPtr db = CDBEngine::InstanceRef().GetDBPtr(db::em_database::sqlite);
+	if (nullptr == db)
+	{
+		return false;
+	}
 	return 0 == db->ExecUpdate("DELETE FROM user WHERE user=" + QuoteText(strUser));
 }
